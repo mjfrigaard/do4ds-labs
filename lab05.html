@@ -6,7 +6,7 @@
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
-<meta name="dcterms.date" content="2026-11-28">
+<meta name="dcterms.date" content="2026-11-29">
 <meta name="description" content="DevOps for Data Science: Lab Solutions">
 
 <title>Lab 5: Deployments and Code Promotion – DO4DS: Lab Solutions</title>
@@ -27,6 +27,41 @@ ul.task-list li input[type="checkbox"] {
   width: 0.8em;
   margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
   vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
 }
 </style>
 
@@ -52,7 +87,7 @@ ul.task-list li input[type="checkbox"] {
 <script src="site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
 <link href="site_libs/bootstrap/bootstrap-9f4d274a4e7f1b37f753c200113fea25.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
-<link href="site_libs/bootstrap/bootstrap-dark-f0f5794e0ffe979a8df4889c6f094031.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="site_libs/bootstrap/bootstrap-dark-075efeefd878a16e0b39073d1d231849.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
 <script id="quarto-search-options" type="application/json">{
   "location": "sidebar",
   "copy-button": false,
@@ -681,6 +716,7 @@ ul.task-list li input[type="checkbox"] {
   <li><a href="#artifact-immutability" id="toc-artifact-immutability" class="nav-link" data-scroll-target="#artifact-immutability">Artifact immutability</a></li>
   <li><a href="#environment-drift" id="toc-environment-drift" class="nav-link" data-scroll-target="#environment-drift">Environment drift</a></li>
   <li><a href="#environment-parity" id="toc-environment-parity" class="nav-link" data-scroll-target="#environment-parity">Environment parity</a></li>
+  <li><a href="#code-promotion-without-git" id="toc-code-promotion-without-git" class="nav-link" data-scroll-target="#code-promotion-without-git">Code promotion without Git</a></li>
   </ul></li>
   <li><a href="#git-cicd" id="toc-git-cicd" class="nav-link" data-scroll-target="#git-cicd">Git &amp; CI/CD</a></li>
   <li><a href="#git-github-cicd-actions-version-control" id="toc-git-github-cicd-actions-version-control" class="nav-link" data-scroll-target="#git-github-cicd-actions-version-control">Git, GitHub, CI/CD, Actions, &amp; Version Control</a></li>
@@ -706,7 +742,7 @@ ul.task-list li input[type="checkbox"] {
     <div>
     <div class="quarto-title-meta-heading">Published</div>
     <div class="quarto-title-meta-contents">
-      <p class="date">2026-11-28</p>
+      <p class="date">2026-11-29</p>
     </div>
   </div>
   
@@ -718,34 +754,33 @@ ul.task-list li input[type="checkbox"] {
 </header>
 
 
+<p>This lab answers the comprehension questions from <a href="https://do4ds.com/chapters/sec1/1-5-deployments.html">Chapter 5</a> of DO4DS (Deployments and Code Promotion). <a href="./lab04.html">Lab 4</a> covered how to log and monitor an app once it’s running. This lab steps back to how that code reaches production: promotion through dev, test, and prod environments with Git and CI/CD. The DO4DS <a href="https://do4ds.com/chapters/sec1/1-5-deployments.html#lab5">fifth lab</a> publishes the Quarto website from Labs 1 to 4 to GitHub Pages and uses GitHub Actions to rerender it on every change.</p>
+<p>The original file in the DO4DS <a href="https://github.com/alexkgold/do4ds/tree/main/_labs/lab5"><code>_labs/lab5</code></a> folder is below:</p>
+<div style="font-style: italic;">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="annotated-cell-1"><pre class="sourceCode default code-annotation-code code-with-copy code-annotated"><code class="sourceCode default"><button class="code-annotation-anchor" data-target-cell="annotated-cell-1" data-target-annotation="1">1</button><span id="annotated-cell-1-1" class="code-annotation-target"><a href="#annotated-cell-1-1" aria-hidden="true" tabindex="-1"></a>└── publish-r-py.yml</span><div class="code-annotation-gutter-bg"></div><div class="code-annotation-gutter"></div></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<dl class="code-annotation-container-hidden code-annotation-container-grid">
+<dt data-target-cell="annotated-cell-1" data-target-annotation="1">1</dt>
+<dd>
+<span data-code-cell="annotated-cell-1" data-code-lines="1" data-code-annotation="1">GitHub Actions workflow that sets up R (with <code>renv</code>) and Python, renders the Quarto site, and publishes it to the <code>gh-pages</code> branch</span>
+</dd>
+</dl>
+</div>
 <section id="comprehension-questions" class="level2">
 <h2 class="anchored" data-anchor-id="comprehension-questions">Comprehension questions</h2>
-<p>The questions below come from the <a href="https://do4ds.com/chapters/sec1/1-5-deployments.html">Deployments and Code Promotion</a> chapter. Lab 4 covered how to log and monitor an app once it’s running. This lab steps back to how that code reaches production: promotion through dev, test, and prod environments with Git and CI/CD.</p>
 <section id="data-science-environments" class="level3">
 <h3 class="anchored" data-anchor-id="data-science-environments">Data Science Environments</h3>
 <blockquote class="blockquote">
-<p><strong><em>Write down a mental map of the relationship between the three environments for data science. Include the following terms: Git Promote, CI/CD, automation, deployment, dev, test, prod.</em></strong></p>
+<p>“<em>Write down a mental map of the relationship between the three environments for data science. Include the following terms: Git Promote, CI/CD, automation, deployment, dev, test, prod.</em>”</p>
 </blockquote>
 <p>The three environments for data science are: development, test, and production (not to be confused with the three <em>layers</em> of data science environments<a href="#fn1" class="footnote-ref" id="fnref1" role="doc-noteref"><sup>1</sup></a>).</p>
 <p>The figures from the <a href="https://do4ds.com/chapters/sec1/1-5-deployments.html#separate-the-prod-environment">chapter</a> do an excellent job illustrating these environments, but I’ve added a mindmap:</p>
-<style>
-
-.codeStyle span:not(.nodeLabel) {
-  font-family: monospace;
-  font-size: 1.5em;
-  font-weight: bold;
-  color: #d80808 !important;
-  background-color: #ffffff;
-  padding: 0.2em;
-}
-</style>
 <div class="cell" data-fig-width="7" data-layout-align="center">
 <div class="cell-output-display">
 <div>
 <p></p><figure class="figure"><p></p>
 <div>
 
-<pre class="mermaid mermaid-js">%%{init: {'theme': 'base', 'look': 'classic', 'themeVariables': {'fontFamily': 'monospace'}}}%%
+<pre class="mermaid mermaid-js">%%{init: {'theme': 'base', 'look': 'classic', 'themeVariables': {'fontFamily': 'monospace', 'fontSize': '16px'}}}%%
 mindmap
   root((Code&lt;br&gt;Promotion))
     Dev
@@ -792,22 +827,25 @@ mindmap
 <section id="git-data-science" class="level3">
 <h3 class="anchored" data-anchor-id="git-data-science">Git &amp; Data Science</h3>
 <blockquote class="blockquote">
-<p><strong><em>Why is Git so important to a good code promotion strategy?</em></strong></p>
+<p>“<em>Why is Git so important to a good code promotion strategy?</em>”</p>
 </blockquote>
-<p>Code promotion is the process of tagging Git commits as ‘ready for production.’ This creates a reference point that can trigger tests (in the <code>test</code> branch) or a production deployment pipeline (in the <code>prod</code> branch). Without version control, untracked changes have no canonical record. Git and code promotion together ensure consistency across all three environments (dev, test, and prod) and reduce human error in deployment.</p>
+<p>Code promotion moves code from dev through test to prod, combining human approvals with automated tests and deployments. Git records each step: merging or tagging a commit as ready for production creates a reference point that can trigger tests (in the <code>test</code> branch) or a production deployment pipeline (in the <code>prod</code> branch). Without version control, untracked changes have no canonical record. Git and code promotion together ensure consistency across all three environments (dev, test, and prod) and reduce human error in deployment.</p>
 <section id="artifact-immutability" class="level4">
 <h4 class="anchored" data-anchor-id="artifact-immutability">Artifact immutability</h4>
 <p>With Git, all changes are identified by commit SHAs or tagged releases. Before any changes can be merged into a <code>prod</code> branch, approval is required (the branch is protected). This <strong>artifact immutability</strong> connects builds as they are promoted across environments, which makes it much harder for untested or unreviewed code to reach production.</p>
 </section>
 <section id="environment-drift" class="level4">
 <h4 class="anchored" data-anchor-id="environment-drift">Environment drift</h4>
-<p>Environment drift is when the production code differs from the tested code. Without a code promotion strategy and version control, the code would need to be rebuilt in each environment, so the tested code wouldn’t necessarily be the code deployed into production. In DevOps, environment drift is the enemy because it can lead to unpredictable behavior and makes debugging difficult.</p>
+<p>Environment drift is when the production code differs from the tested code. Without a code promotion strategy and version control, the code would need to be rebuilt in each environment. The tested code then isn’t necessarily the code deployed into production. Drift also happens when the environments themselves (package versions, system libraries, settings) fall out of sync, which is why DO4DS builds them with environments as code. In DevOps, environment drift is the enemy because it can lead to unpredictable behavior and makes debugging difficult.</p>
 </section>
 <section id="environment-parity" class="level4">
 <h4 class="anchored" data-anchor-id="environment-parity">Environment parity</h4>
-<p>Git enables environment parity. When used properly, our three environments (<code>dev</code>, <code>test</code>, and <code>prod</code>) differ only by data and credentials. Changes are promoted, not re-created. When production code breaks, developers can use Git to roll back to a previous version (via commit SHAs or tagged releases), avoiding ad hoc changes directly in <code>prod</code>.</p>
+<p>Git enables environment parity. When used properly, our three environments (<code>dev</code>, <code>test</code>, and <code>prod</code>) differ only by data and credentials. Changes are promoted, not re-created. When production code breaks, developers can use Git to roll back to a previous version (via commit SHAs or tagged releases). That avoids ad hoc changes directly in <code>prod</code>.</p>
+</section>
+<section id="code-promotion-without-git" class="level4">
+<h4 class="anchored" data-anchor-id="code-promotion-without-git">Code promotion without Git</h4>
 <blockquote class="blockquote">
-<p><strong><em>Can you have a code promotion strategy without Git?</em></strong></p>
+<p>“<em>Can you have a code promotion strategy without Git?</em>”</p>
 </blockquote>
 <p>Code promotion can be done without Git, but you would need to find a way to:</p>
 <ul>
@@ -826,7 +864,7 @@ mindmap
 <section id="git-cicd" class="level3">
 <h3 class="anchored" data-anchor-id="git-cicd">Git &amp; CI/CD</h3>
 <blockquote class="blockquote">
-<p><strong><em>What is the relationship between Git and CI/CD?</em></strong></p>
+<p>“<em>What is the relationship between Git and CI/CD?</em>”</p>
 </blockquote>
 <p>A CI/CD pipeline is an automated process that builds, tests, and deploys code. In CI/CD systems, Git events define the code promotion workflow, not the pipeline itself. The pipeline simply reacts to Git events, while the promotion logic lives in the branches, tags, and merge policies. This enables a “build once, promote many times” strategy where the same tested artifact moves across environments.</p>
 <p>Git provides the code change and approval history, with pipeline results tied to specific commits. Each release is tagged, making it straightforward to track what changed and when. That traceability is critical for debugging and accountability. Git serves as the gatekeeper for CI/CD policies and integrates directly with enforcement mechanisms.</p>
@@ -837,7 +875,7 @@ mindmap
 <p></p><figure class="figure"><p></p>
 <div>
 
-<pre class="mermaid mermaid-js">%%{init: {'theme': 'base', 'look': 'classic', 'themeVariables': {'fontFamily': 'monospace'}}}%%
+<pre class="mermaid mermaid-js">%%{init: {'theme': 'base', 'look': 'classic', 'themeVariables': {'fontFamily': 'monospace', 'fontSize': '16px'}}}%%
 flowchart LR
     GitEv(["Git Event&lt;br&gt;(push, PR, merge)"]) --&gt;|"triggers"| CICD("CI/CD Pipeline")
     CICD --&gt; CI("Continuous&lt;br&gt;Integration (CI)&lt;br&gt;&lt;em&gt;Build &amp; Test&lt;/em&gt;")
@@ -882,7 +920,7 @@ flowchart LR
 </tbody>
 </table>
 <blockquote class="blockquote">
-<p><strong><em>What’s the benefit of using Git and CI/CD together?</em></strong></p>
+<p>“<em>What’s the benefit of using Git and CI/CD together?</em>”</p>
 </blockquote>
 <p>Without Git, CI/CD has no reliable source to build from. Without CI/CD, Git changes require manual promotion between environments, which is slow and error-prone.</p>
 <div class="cell" data-fig-width="7" data-layout-align="center">
@@ -891,7 +929,7 @@ flowchart LR
 <p></p><figure class="figure"><p></p>
 <div>
 
-<pre class="mermaid mermaid-js">%%{init: {'theme': 'base', 'look': 'classic', 'themeVariables': {'fontFamily': 'monospace'}}}%%
+<pre class="mermaid mermaid-js">%%{init: {'theme': 'base', 'look': 'classic', 'themeVariables': {'fontFamily': 'monospace', 'fontSize': '16px'}}}%%
 
 gitGraph
    commit id: "Initial codebase"
@@ -930,20 +968,21 @@ gitGraph
 <li><strong><code>main</code></strong> only receives code that has passed full UAT and system testing, acting as the <strong>gatekeeper</strong></li>
 <li><strong><code>prod</code></strong> branches from <code>main</code> after a release is tagged, representing exactly what is live at any given time and making rollbacks straightforward</li>
 </ul>
+<p>DO4DS suggests a lighter layout with two long-running branches: <code>main</code> is prod, and <code>test</code> is pre-prod. New work happens in short-lived feature branches that merge into <code>test</code>, and only <code>test</code> merges into <code>main</code>. The graph above keeps <code>main</code> and <code>prod</code> apart, and the <a href="./publish-r-py.html">GitHub Actions as CI/CD</a> workflows use the same <code>test</code> and <code>prod</code> names.</p>
 </section>
 <section id="git-github-cicd-actions-version-control" class="level3">
 <h3 class="anchored" data-anchor-id="git-github-cicd-actions-version-control">Git, GitHub, CI/CD, Actions, &amp; Version Control</h3>
 <blockquote class="blockquote">
-<p><strong><em>Write out a mental map of the relationship of the following terms: Git, GitHub, CI/CD, GitHub Actions, Version Control.</em></strong></p>
+<p>“<em>Write out a mental map of the relationship of the following terms: Git, GitHub, CI/CD, GitHub Actions, Version Control.</em>”</p>
 </blockquote>
-<p>The map below nests these terms from the most general (version control) to the most specific (CI/CD):</p>
+<p>The map below nests these terms from the most general (version control) to the most specific. CI/CD sits under GitHub Actions because Actions is how GitHub runs CI/CD; the practice itself also runs on other tools (GitLab CI/CD or Jenkins, for example).</p>
 <div class="cell" data-fig-width="7" data-layout-align="center">
 <div class="cell-output-display">
 <div>
 <p></p><figure class="figure"><p></p>
 <div>
 
-<pre class="mermaid mermaid-js">%%{init: {'theme': 'base', 'look': 'classic', 'themeVariables': {'fontFamily': 'monospace'}}}%%
+<pre class="mermaid mermaid-js">%%{init: {'theme': 'base', 'look': 'classic', 'themeVariables': {'fontFamily': 'monospace', 'fontSize': '16px'}}}%%
 
 mindmap
   root((Code&lt;br&gt;Management))
@@ -984,15 +1023,16 @@ mindmap
 <li><p>Code moves through three environments: dev for writing and experimenting, test for validating against a mirror of production, and prod for serving end users. Code promotion moves the same tested code between them instead of rebuilding it in each one.</p></li>
 <li><p>Git is what makes promotion reliable. Commit SHAs and tagged releases give every artifact a canonical record, protected branches gate what reaches <code>prod</code>, and rollbacks don’t require ad hoc changes in production.</p></li>
 <li><p>CI/CD pipelines react to Git events (pushes, pull requests, merges) by building, testing, and deploying code. The promotion logic lives in Git’s branches, tags, and merge policies; CI/CD automates the response.</p></li>
+<li><p>The original DO4DS <code>publish-r-py.yml</code> workflow runs on every push to <code>main</code>. It sets up R (with <code>renv</code>) and Python, renders the Quarto site, and publishes it to the <code>gh-pages</code> branch.</p></li>
 </ol>
-<p>In the next chapter, we’ll put this into practice with <a href="./publish-r-py.html">GitHub Actions as CI/CD</a>.</p>
+<p>Next, <a href="./publish-r-py.html">GitHub Actions as CI/CD</a> puts this into practice. GitHub Actions publishes a Quarto site and runs the <code>pytest</code> and <code>testthat</code> suites before code reaches <code>prod</code>.</p>
 
 
 </section>
 <section id="footnotes" class="footnotes footnotes-end-of-document" role="doc-endnotes">
 <hr>
 <ol>
-<li id="fn1"><p>See <a href="https://do4ds.com/chapters/sec1/1-1-env-as-code.html#environments-have-layers">Environments Have Layers</a> in the do4ds book.<a href="#fnref1" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn1"><p>See <a href="https://do4ds.com/chapters/sec1/1-1-env-as-code.html#environments-have-layers">Environments Have Layers</a> in DO4DS.<a href="#fnref1" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
 </ol>
 </section>
 
