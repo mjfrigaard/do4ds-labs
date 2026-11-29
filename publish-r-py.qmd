@@ -10,7 +10,7 @@ source("_common.R")
 #| label: co_box_rev
 #| echo: false
 #| results: asis
-#| eval: true
+#| eval: false
 co_box(
   color = "o",
   look = "default", 
@@ -22,7 +22,7 @@ co_box(
 )
 ```
 
-In this lab, we're going to cover using GitHub Actions (or just Actions) for deploying R or Python code (i.e., models, APIs, apps, etc) to a published website. View the original lab file [here](https://github.com/alexkgold/do4ds/tree/main/_labs/lab05).
+[Lab 5](lab05.qmd) showed how CI/CD pipelines react to Git events by building, testing, and deploying code. This chapter puts that into practice with GitHub Actions (or just Actions). Actions can deploy R or Python code (e.g., models, APIs, and apps) to a published website. View the original lab file, [`publish-r-py.yml`](https://github.com/alexkgold/do4ds/blob/main/_labs/lab5/publish-r-py.yml).
 
 To help explain/demonstrate GitHub Actions, I'll cover a few examples I use often. 
 
@@ -36,7 +36,7 @@ This book is published using GitHub Pages, which is a free hosting service provi
 quarto publish gh-pages 
 ```
 
-The lab for this section will accomplish the same thing, but does so using a GitHub Action workflow file. However, `quarto publish gh-pages` (the command I used) never creates workflow files because it renders and pushes from your machine. This _local setup_ means Quarto renders the files locally, then pushes the rendered HTML directly to the `gh-pages` branch. The commit log for this branch confirms it:
+The lab for this section will accomplish the same thing, but does so using a GitHub Action workflow file. However, `quarto publish gh-pages` (the command I used before this book moved to CI) never creates workflow files because it renders and pushes from your machine. This _local setup_ means Quarto renders the files locally, then pushes the rendered HTML directly to the `gh-pages` branch. The commit log for this branch confirms it:
 
 ```{bash}
 #| eval: false
@@ -47,33 +47,30 @@ git log gh-pages --oneline -5
 # ...
 ```
 
-The `Built site for gh-pages` messages are Quarto's signature commit message when it pushes to the branch itself. **No workflow file is involved.**
+The `Built site for gh-pages` messages are Quarto's signature commit message when it pushes to the branch itself. I made these commits from my machine, so **no workflow file is involved.** Quarto writes the same message when it publishes from CI, but those commits list `Quarto GHA Workflow Runner` as the author.
 
-To convert this to CI publishing, we need to create and commit two files so GitHub Actions can render and deploy on every push to `main`:
-
-1. `.github/workflows/publish.yml`: the Actions workflow that triggers the build
-2. `_publish.yml`: the Quarto publish configuration that tells Quarto where to deploy
+To convert this to CI publishing, we need to create and commit one workflow file, `.github/workflows/book.yml`, so GitHub Actions can render and deploy on every push to `main`. The other workflow in that folder, `publish.yml`, belongs to Lab 7: it publishes the models to S3 and is covered in [GitHub Actions and S3](gha-s3.qmd).
 
 ### Workflow file
 
-Create `.github/workflows/publish.yml` with the following:
+Create `.github/workflows/book.yml` with the following:
 
 ```yaml
-# .github/workflows/publish.yml
+# .github/workflows/book.yml
 
-name: Publish to GitHub Pages
+name: Publish Book
 
 on:
   push:
     branches: [main]
   workflow_dispatch:
 
-jobs:
-  publish:
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
+permissions:
+  contents: write
 
+jobs:
+  publish-book:
+    runs-on: ubuntu-latest
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -81,7 +78,7 @@ jobs:
       - name: Set up Quarto
         uses: quarto-dev/quarto-actions/setup@v2
 
-      - name: Render and publish
+      - name: Render and publish to gh-pages
         uses: quarto-dev/quarto-actions/publish@v2
         with:
           target: gh-pages
@@ -91,41 +88,11 @@ jobs:
 
 The `workflow_dispatch` trigger lets you kick off a manual build from the GitHub Actions UI without needing to push a commit.
 
-### `_publish.yml`
+### How the workflow publishes the book
 
-Create `_publish.yml` at the project root and include the following:
+`book.yml` listens for a push to `main`, spins up a runner, installs Quarto, and then renders and publishes the book with `quarto-actions/publish@v2`. The `target: gh-pages` line tells Quarto where to deploy, so the workflow needs no other configuration file.
 
-```yaml
-- source: project
-  gh-pages:
-    branch: gh-pages
-```
-
-This tells Quarto to publish the rendered output to the `gh-pages` branch. Quarto reads this file during the publish step so it knows where to send the output without requiring any flags on the command line.
-
-### How the two files divide the work
-
-The two files divide the work cleanly between Quarto and GitHub Actions:
-
-* `_publish.yml` records the publish target so the project is reproducibly configured regardless of who (or what) runs the `publish` command. 
-
-* `.github/workflows/publish.yml` listens for a push to `main`, spins up a runner, installs Quarto, and then calls `quarto publish` using the settings in `_publish.yml`.
-
-The `GITHUB_TOKEN` is provided automatically by GitHub for every workflow run, so no manual secret setup is needed. Once both files are committed and pushed, every subsequent push to `main` will trigger a fresh render and deploy.
-
-```{=html}
-<style>
-
-.codeStyle span:not(.nodeLabel) {
-  font-family: monospace;
-  font-size: 1.5em;
-  font-weight: bold;
-  color: #d80808 !important;
-  background-color: #ffffff;
-  padding: 0.2em;
-}
-</style>
-```
+The `GITHUB_TOKEN` is provided automatically by GitHub for every workflow run, so no manual secret setup is needed. `permissions: contents: write` lets that token push the rendered site to the `gh-pages` branch. Once the file is committed and pushed, every subsequent push to `main` will trigger a fresh render and deploy.
 
 ```{mermaid}
 %%| fig-cap: 'Publishing to GitHub pages'
@@ -153,10 +120,29 @@ flowchart TD
 
 ```
 
+The `gitGraph` below shows what each push leaves behind. Every commit pushed to `main` triggers `book.yml`, and the runner adds a `Built site for gh-pages` commit with the rendered HTML to `gh-pages`. The two branches never merge: `gh-pages` holds only the rendered site.
+
+```{mermaid}
+%%| fig-cap: 'Pushes to main and the gh-pages builds'
+%%| fig-align: 'center'
+%%{init: {'theme': 'base', 'look': 'classic', 'themeVariables': {'fontFamily': 'monospace', 'fontSize': '16px', 'commitLabelFontSize': '14px'}}}%%
+gitGraph
+    commit id: "add book.yml"
+    branch gh-pages
+    commit id: "Built site 1"
+    checkout main
+    commit id: "edit chapter"
+    checkout gh-pages
+    commit id: "Built site 2"
+    checkout main
+    commit id: "fix typo"
+    checkout gh-pages
+    commit id: "Built site 3"
+```
 
 ## Running Tests (Python)
 
-You can also use GitHub Actions to run tests on your code. For example, if we had Shiny for Python package, we could set up a workflow to run unit tests when the code is pushed to the `test` branch, and only promote to the `prod` branch if the tests pass. We'll use the application from [*Python App Logging*](app-log-py.qmd).[^py-app-log]
+You can also use GitHub Actions to run tests on your code. Suppose we had a Shiny for Python package. We could set up a workflow that runs unit tests when the code is pushed to the `test` branch. The code moves to the `prod` branch only if the tests pass. We'll use the application from [*Python App Logging*](app-log-py.qmd).[^py-app-log]
 
 [^py-app-log]: The original app is in [`_labs/lab04/Python/app/`](https://github.com/mjfrigaard/do4ds-labs/tree/main/_labs/lab04/Python/app). The refactored package used here is in [`_labs/lab05/cicd/Python/penguin_predictor/`](https://github.com/mjfrigaard/do4ds-labs/tree/main/_labs/lab05/cicd/Python/penguin_predictor).
 
@@ -199,7 +185,7 @@ jobs:
 
 * The workflow above triggers on **pushes** to `test` (from `dev`) and on **pull requests** targeting `prod`
 * `pip install -e ".[test]"` installs the `penguin_predictor` package and its test dependencies (`pytest`) from `pyproject.toml`
-* To enforce that tests must pass before merging to `prod`, enable branch protection rules in GitHub (Settings > Branches > Add rule for `prod`) and require this workflow as a status check
+* A failing workflow doesn't block a merge on its own. To require passing tests before merging to `prod`, enable branch protection rules in GitHub (Settings > Branches > Add rule for `prod`) and require this workflow as a status check
 
 ```{mermaid}
 %%| fig-cap: 'Running tests'
@@ -222,11 +208,34 @@ flowchart TD
 
 ```
 
+The `gitGraph` below shows the same promotion as commits on each branch. The first push to `test` fails `pytest`, a fix on `dev` passes, and the pull request merges `test` into `prod`:
+
+```{mermaid}
+%%| fig-cap: 'Python test promotion as commits'
+%%| fig-align: 'center'
+%%{init: {'theme': 'base', 'look': 'classic', 'themeVariables': {'fontFamily': 'monospace', 'fontSize': '16px', 'commitLabelFontSize': '13px'}, 'gitGraph': {'mainBranchName': 'prod'}}}%%
+
+gitGraph
+    commit id: "init package"
+    branch test
+    commit id: "add python-tests.yml"
+    branch dev
+    commit id: "add tests"
+    checkout test
+    merge dev id: "pytest fails" type: REVERSE
+    checkout dev
+    commit id: "fix encode_inputs()"
+    checkout test
+    merge dev id: "pytest passes" type: HIGHLIGHT
+    checkout prod
+    merge test id: "PR merged"
+```
+
 ## Running Tests (R)
 
-The R equivalent lives in [`_labs/lab05/cicd/R/penguinpredictor/`](https://github.com/mjfrigaard/do4ds-labs/tree/main/_labs/lab05/cicd/R/penguinpredictor).[^r-pkg] It follows the same pattern as the Python package: pure functions are extracted from the Shiny app into a proper R package so they can be tested with `testthat` independently of the UI.
+The R equivalent lives in [`_labs/lab05/cicd/R/penguinpredictor/`](https://github.com/mjfrigaard/do4ds-labs/tree/main/_labs/lab05/cicd/R/penguinpredictor).[^r-pkg] It follows the same pattern as the Python package. Pure functions are extracted from the Shiny app into a proper R package, so `testthat` can test them independently of the UI.
 
-[^r-pkg]: The package name `penguinpredictor` follows R conventions (no underscores in package names).
+[^r-pkg]: R package names can only contain letters, numbers, and periods, so the R version is `penguinpredictor` (no underscore).
 
 The package structure mirrors a standard R package:
 
@@ -286,6 +295,7 @@ jobs:
           extra-packages: |
             any::testthat
             any::pkgload
+            local::.
 
       - name: Run tests
         run: Rscript -e "testthat::test_dir('tests/testthat', package = 'penguinpredictor', load_package = 'installed')"
@@ -295,14 +305,15 @@ jobs:
 
 * The workflow triggers on **pushes** to `test` and on **pull requests** targeting `prod`, identical to the Python version
 * `r-lib/actions/setup-r-dependencies@v2` reads `DESCRIPTION` and installs declared packages (the R equivalent of `pip install -e ".[test]"`)
-* The system dependency step (`libcurl4-openssl-dev`, `libssl-dev`) is needed because `httr2` links against these libraries on Linux runners
-* Tests run via `testthat::test_dir()` with `load_package = 'installed'`, which installs the package before running tests rather than sourcing the files directly
+* The system dependency step (`libcurl4-openssl-dev`, `libssl-dev`) is needed because `httr2` imports the `curl` and `openssl` packages, which link against these libraries on Linux runners
+* Tests run via `testthat::test_dir()` with `load_package = 'installed'`, which loads the installed package with `library()` rather than sourcing the files directly. `local::.` in the dependencies step installs the package on the runner first
 
 ```{mermaid}
 %%| fig-cap: 'Running R tests'
 %%| fig-width: 7.0
 %%| fig-align: 'center'
 %%{init: {'theme': 'base', 'look': 'classic', 'themeVariables': {'fontFamily': 'monospace'}}}%%
+
 flowchart TD
     DevBr(["<code>dev</code> branch"]) -->|"push to test"| TestBr("<code>test</code> branch")
     TestBr -->|"triggers"| GHA("GitHub Actions<br>Run <code>testthat</code> suite")
@@ -318,19 +329,42 @@ flowchart TD
     style ProdBr fill:#2A6F77,stroke:#000000,stroke-width:1px,color:#ffffff
 ```
 
+The `gitGraph` below shows the same promotion as commits on each branch. The first push to `test` fails `testthat`, a fix on `dev` passes, and the pull request merges `test` into `prod`:
+
+```{mermaid}
+%%| fig-cap: 'R test promotion as commits'
+%%| fig-align: 'center'
+%%{init: {'theme': 'base', 'look': 'classic', 'themeVariables': {'fontFamily': 'monospace', 'fontSize': '16px', 'commitLabelFontSize': '14px'}, 'gitGraph': {'mainBranchName': 'prod'}}}%%
+
+gitGraph
+    commit id: "init package"
+    branch test
+    commit id: "add r-tests.yml"
+    branch dev
+    commit id: "add tests"
+    checkout test
+    merge dev id: "testthat fails" type: REVERSE
+    checkout dev
+    commit id: "fix validate_inputs()"
+    checkout test
+    merge dev id: "testthat passes" type: HIGHLIGHT
+    checkout prod
+    merge test id: "PR merged"
+```
+
 ## A note on workflow file placement
 
-Both workflow files are reference copies and won't execute when this book is pushed to GitHub. The Python copy is in [`.github/workflows/python-tests.yml`](https://github.com/mjfrigaard/do4ds-labs/tree/main/_labs/lab05/cicd/Python/penguin_predictor), and the R copy is in [`.github/workflows/r-tests.yml`](https://github.com/mjfrigaard/do4ds-labs/tree/main/_labs/lab05/cicd/R/penguinpredictor).
+Both workflow files are reference copies and won't execute when this book is pushed to GitHub. The Python copy is in [`.github/workflows/python-tests.yml`](https://github.com/mjfrigaard/do4ds-labs/blob/main/_labs/lab05/cicd/Python/penguin_predictor/.github/workflows/python-tests.yml), and the R copy is in [`.github/workflows/r-tests.yml`](https://github.com/mjfrigaard/do4ds-labs/blob/main/_labs/lab05/cicd/R/penguinpredictor/.github/workflows/r-tests.yml).
 
 GitHub Actions only picks up workflow files located in the repository root's `.github/workflows/` directory, so anything nested deeper is treated as an ordinary text file.
+
+### Workflow files in a standalone repository
 
 If these app-packages were their own projects, the same workflow file would go at the root of the repository:
 
 ::: {style="font-style: italic;"}
 
-```{bash}
-#| eval: false 
-#| code-fold: false 
+```{verbatim}
 penguin_predictor/
 ├── app.py
 ├── .github/
@@ -338,13 +372,15 @@ penguin_predictor/
 │       └── python-tests.yml #<1>
 ├── .gitignore
 ├── penguin_predictor/
+│   ├── __init__.py
 │   ├── data.py
 │   └── logging_setup.py
 ├── pyproject.toml
+├── README.md
 ├── requirements.txt
 └── tests/
+    ├── __init__.py
     └── test_data.py
-
 ```
 1. GitHub Actions reads this
 
@@ -354,9 +390,7 @@ The R package follows the same layout:
 
 ::: {style="font-style: italic;"}
 
-```{bash}
-#| eval: false 
-#| code-fold: false 
+```{verbatim}
 penguinpredictor/
 ├── app.R
 ├── DESCRIPTION
@@ -370,6 +404,7 @@ penguinpredictor/
 │   └── logging_setup.R
 ├── .Rbuildignore
 ├── README.md
+├── renv.lock
 └── tests
     └── testthat
         └── test-data.R
@@ -382,7 +417,7 @@ With that structure in place, every push to `test` and every pull request target
 
 ## Recap
 
-1. `quarto publish gh-pages` renders locally and pushes the HTML straight to the `gh-pages` branch, so no workflow file is involved. Publishing through CI takes two files: `.github/workflows/publish.yml` triggers the build on every push to `main`, and `_publish.yml` tells Quarto where to deploy.
+1. `quarto publish gh-pages` renders locally and pushes the HTML straight to the `gh-pages` branch, so no workflow file is involved. Publishing through CI takes one workflow file: `.github/workflows/book.yml` renders and deploys the book on every push to `main`.
 
 2. The Python and R test workflows follow the same pattern: both run on pushes to `test` and on pull requests targeting `prod`. Python installs the package with `pip install -e ".[test]"` and runs `pytest`, while R installs dependencies with `r-lib/actions/setup-r-dependencies@v2` and runs `testthat`. Requiring the workflow as a status check in a branch protection rule for `prod` blocks promotion when tests fail.
 

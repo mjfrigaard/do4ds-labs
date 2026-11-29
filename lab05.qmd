@@ -10,7 +10,7 @@ source("_common.R")
 #| label: co_box_rev
 #| echo: false
 #| results: asis
-#| eval: true
+#| eval: false
 co_box(
   color = "o",
   look = "default", 
@@ -22,39 +22,36 @@ co_box(
 )
 ```
 
-## Comprehension questions
+This lab answers the comprehension questions from [Chapter 5](https://do4ds.com/chapters/sec1/1-5-deployments.html) of DO4DS (Deployments and Code Promotion). [Lab 4](lab04.qmd) covered how to log and monitor an app once it's running. This lab steps back to how that code reaches production: promotion through dev, test, and prod environments with Git and CI/CD. The DO4DS [fifth lab](https://do4ds.com/chapters/sec1/1-5-deployments.html#lab5) publishes the Quarto website from Labs 1 to 4 to GitHub Pages and uses GitHub Actions to rerender it on every change.
 
-The questions below come from the [Deployments and Code Promotion](https://do4ds.com/chapters/sec1/1-5-deployments.html) chapter. Lab 4 covered how to log and monitor an app once it's running. This lab steps back to how that code reaches production: promotion through dev, test, and prod environments with Git and CI/CD.
+The original file in the DO4DS [`_labs/lab5`](https://github.com/alexkgold/do4ds/tree/main/_labs/lab5) folder is below:
+
+::: {style="font-style: italic;"}
+
+```{verbatim}
+└── publish-r-py.yml #<1>
+```
+1.  GitHub Actions workflow that sets up R (with `renv`) and Python, renders the Quarto site, and publishes it to the `gh-pages` branch
+
+:::
+
+## Comprehension questions
 
 ### Data Science Environments
 
-> ***Write down a mental map of the relationship between the three environments for data science. Include the following terms: Git Promote, CI/CD, automation, deployment, dev, test, prod.***
+> "*Write down a mental map of the relationship between the three environments for data science. Include the following terms: Git Promote, CI/CD, automation, deployment, dev, test, prod.*"
 
 The three environments for data science are: development, test, and production (not to be confused with the three *layers* of data science environments[^layers]).
 
 The figures from the [chapter](https://do4ds.com/chapters/sec1/1-5-deployments.html#separate-the-prod-environment) do an excellent job illustrating these environments, but I've added a mindmap:
 
-[^layers]: See [Environments Have Layers](https://do4ds.com/chapters/sec1/1-1-env-as-code.html#environments-have-layers) in the do4ds book.
-
-```{=html}
-<style>
-
-.codeStyle span:not(.nodeLabel) {
-  font-family: monospace;
-  font-size: 1.5em;
-  font-weight: bold;
-  color: #d80808 !important;
-  background-color: #ffffff;
-  padding: 0.2em;
-}
-</style>
-```
+[^layers]: See [Environments Have Layers](https://do4ds.com/chapters/sec1/1-1-env-as-code.html#environments-have-layers) in DO4DS.
 
 ```{mermaid}
 %%| fig-cap: 'Data Science Environments'
 %%| fig-width: 7.0
 %%| fig-align: 'center'
-%%{init: {'theme': 'base', 'look': 'classic', 'themeVariables': {'fontFamily': 'monospace'}}}%%
+%%{init: {'theme': 'base', 'look': 'classic', 'themeVariables': {'fontFamily': 'monospace', 'fontSize': '16px'}}}%%
 mindmap
   root((Code<br>Promotion))
     Dev
@@ -96,9 +93,9 @@ The 'live' environment that serves the end users is the production environment (
 
 ### Git & Data Science 
 
-> ***Why is Git so important to a good code promotion strategy?***
+> "*Why is Git so important to a good code promotion strategy?*"
 
-Code promotion is the process of tagging Git commits as ‘ready for production.’ This creates a reference point that can trigger tests (in the `test` branch) or a production deployment pipeline (in the `prod` branch). Without version control, untracked changes have no canonical record. Git and code promotion together ensure consistency across all three environments (dev, test, and prod) and reduce human error in deployment.
+Code promotion moves code from dev through test to prod, combining human approvals with automated tests and deployments. Git records each step: merging or tagging a commit as ready for production creates a reference point that can trigger tests (in the `test` branch) or a production deployment pipeline (in the `prod` branch). Without version control, untracked changes have no canonical record. Git and code promotion together ensure consistency across all three environments (dev, test, and prod) and reduce human error in deployment.
 
 #### Artifact immutability 
 
@@ -106,14 +103,15 @@ With Git, all changes are identified by commit SHAs or tagged releases. Before a
 
 #### Environment drift
 
-Environment drift is when the production code differs from the tested code. Without a code promotion strategy and version control, the code would need to be rebuilt in each environment, so the tested code wouldn't necessarily be the code deployed into production. In DevOps, environment drift is the enemy because it can lead to unpredictable behavior and makes debugging difficult. 
+Environment drift is when the production code differs from the tested code. Without a code promotion strategy and version control, the code would need to be rebuilt in each environment. The tested code then isn't necessarily the code deployed into production. Drift also happens when the environments themselves (package versions, system libraries, settings) fall out of sync, which is why DO4DS builds them with environments as code. In DevOps, environment drift is the enemy because it can lead to unpredictable behavior and makes debugging difficult. 
 
 #### Environment parity
 
-Git enables environment parity. When used properly, our three environments (`dev`, `test`, and `prod`) differ only by data and credentials. Changes are promoted, not re-created. When production code breaks, developers can use Git to roll back to a previous version (via commit SHAs or tagged releases), avoiding ad hoc changes directly in `prod`.
+Git enables environment parity. When used properly, our three environments (`dev`, `test`, and `prod`) differ only by data and credentials. Changes are promoted, not re-created. When production code breaks, developers can use Git to roll back to a previous version (via commit SHAs or tagged releases). That avoids ad hoc changes directly in `prod`.
 
+#### Code promotion without Git
 
-> ***Can you have a code promotion strategy without Git?***
+> "*Can you have a code promotion strategy without Git?*"
 
 Code promotion can be done without Git, but you would need to find a way to:
 
@@ -130,7 +128,7 @@ You would also need substitutes for:
 
 ### Git & CI/CD
 
-> ***What is the relationship between Git and CI/CD?***
+> "*What is the relationship between Git and CI/CD?*"
 
 A CI/CD pipeline is an automated process that builds, tests, and deploys code. In CI/CD systems, Git events define the code promotion workflow, not the pipeline itself. The pipeline simply reacts to Git events, while the promotion logic lives in the branches, tags, and merge policies. This enables a "build once, promote many times" strategy where the same tested artifact moves across environments.
 
@@ -142,7 +140,7 @@ Using Git turns CI/CD into a system, not a script.
 %%| fig-cap: 'Git & CI/CD'
 %%| fig-width: 7.0
 %%| fig-align: 'center'
-%%{init: {'theme': 'base', 'look': 'classic', 'themeVariables': {'fontFamily': 'monospace'}}}%%
+%%{init: {'theme': 'base', 'look': 'classic', 'themeVariables': {'fontFamily': 'monospace', 'fontSize': '16px'}}}%%
 flowchart LR
     GitEv(["Git Event<br>(push, PR, merge)"]) -->|"triggers"| CICD("CI/CD Pipeline")
     CICD --> CI("Continuous<br>Integration (CI)<br><em>Build & Test</em>")
@@ -168,7 +166,7 @@ Think of Git as the source of truth and CI/CD as an automated response to change
 
 
 
-> ***What’s the benefit of using Git and CI/CD together?***
+> "*What’s the benefit of using Git and CI/CD together?*"
 
 Without Git, CI/CD has no reliable source to build from. Without CI/CD, Git changes require manual promotion between environments, which is slow and error-prone.
 
@@ -176,7 +174,7 @@ Without Git, CI/CD has no reliable source to build from. Without CI/CD, Git chan
 %%| fig-cap: 'Promotion across branches'
 %%| fig-width: 7.0
 %%| fig-align: 'center'
-%%{init: {'theme': 'base', 'look': 'classic', 'themeVariables': {'fontFamily': 'monospace'}}}%%
+%%{init: {'theme': 'base', 'look': 'classic', 'themeVariables': {'fontFamily': 'monospace', 'fontSize': '16px'}}}%%
 
 gitGraph
    commit id: "Initial codebase"
@@ -211,17 +209,19 @@ In the `gitGraph` above:
 * **`main`** only receives code that has passed full UAT and system testing, acting as the **gatekeeper**
 * **`prod`** branches from `main` after a release is tagged, representing exactly what is live at any given time and making rollbacks straightforward
 
+DO4DS suggests a lighter layout with two long-running branches: `main` is prod, and `test` is pre-prod. New work happens in short-lived feature branches that merge into `test`, and only `test` merges into `main`. The graph above keeps `main` and `prod` apart, and the [GitHub Actions as CI/CD](publish-r-py.qmd) workflows use the same `test` and `prod` names.
+
 ### Git, GitHub, CI/CD, Actions, & Version Control 
 
-> ***Write out a mental map of the relationship of the following terms: Git, GitHub, CI/CD, GitHub Actions, Version Control.***
+> "*Write out a mental map of the relationship of the following terms: Git, GitHub, CI/CD, GitHub Actions, Version Control.*"
 
-The map below nests these terms from the most general (version control) to the most specific (CI/CD):
+The map below nests these terms from the most general (version control) to the most specific. CI/CD sits under GitHub Actions because Actions is how GitHub runs CI/CD; the practice itself also runs on other tools (GitLab CI/CD or Jenkins, for example).
 
 ```{mermaid}
 %%| fig-cap: 'Git, GitHub, CI/CD, Actions, & Version Control'
 %%| fig-width: 7.0
 %%| fig-align: 'center'
-%%{init: {'theme': 'base', 'look': 'classic', 'themeVariables': {'fontFamily': 'monospace'}}}%%
+%%{init: {'theme': 'base', 'look': 'classic', 'themeVariables': {'fontFamily': 'monospace', 'fontSize': '16px'}}}%%
 
 mindmap
   root((Code<br>Management))
@@ -258,7 +258,9 @@ mindmap
 
 3. CI/CD pipelines react to Git events (pushes, pull requests, merges) by building, testing, and deploying code. The promotion logic lives in Git's branches, tags, and merge policies; CI/CD automates the response.
 
-In the next chapter, we'll put this into practice with [GitHub Actions as CI/CD](publish-r-py.qmd).
+4. The original DO4DS `publish-r-py.yml` workflow runs on every push to `main`. It sets up R (with `renv`) and Python, renders the Quarto site, and publishes it to the `gh-pages` branch.
+
+Next, [GitHub Actions as CI/CD](publish-r-py.qmd) puts this into practice. GitHub Actions publishes a Quarto site and runs the `pytest` and `testthat` suites before code reaches `prod`.
 
 
 
