@@ -61,4 +61,4 @@ systemctl --user start docker-desktop
 
 ## Login 
 
-See the [Docker Desktop login instructions](https://docs.docker.com/desktop/setup/sign-in/#credentials-management-for-linux-users).
+See the [Docker Desktop login instructions](https://docs.docker.com/desktop/setup/install/linux/#signing-in-with-docker-desktop-for-linux).

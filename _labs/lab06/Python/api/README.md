@@ -90,11 +90,11 @@ Run the container, mounting the model directory from the host:
 docker run --rm -d \
   -p 8080:8080 \
   --name penguin-model-py \
-  -v "$(pwd)/models":/data/model \
+  -v "$(pwd)/models":/app/models \
   penguin-model-py
 ```
 
-The `-v` flag mounts the local `models/` folder into the container at `/data/model`, which is where `MODEL_PATH` points by default. This keeps the model outside the image so it can be updated without a rebuild.
+The image already holds a copy of `models/`, so the container runs without the `-v` flag. The `-v` flag mounts the local `models/` folder over that copy at `/app/models`, where `MODEL_PATH` points. A new model version on the host then reaches the API without a rebuild.
 
 Test the running container:
 
