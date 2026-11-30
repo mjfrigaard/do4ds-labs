@@ -10,7 +10,7 @@ source("_common.R")
 #| label: co_box_rev
 #| echo: false
 #| results: asis
-#| eval: true
+#| eval: false
 co_box(
   color = "o",
   look = "default", 
@@ -22,7 +22,7 @@ co_box(
 )
 ```
 
-In this lab, we'll put the Python `vetiver` API from [Lab 6](lab06.qmd) in a Docker container. We'll run the API locally first, then build the image and run it with the model mounted from the host.
+In [Lab 6](lab06.qmd), we installed Docker Desktop and moved the Python and R APIs into `_labs/lab06/`. This chapter puts the Python `vetiver` API from [Lab 3](py-app-api.qmd) in a Docker container. We'll run the API locally first, then build the image and run it with the model mounted from the host.
 
 ## Set up
 
@@ -59,7 +59,7 @@ Python 3.12.3
 
 :::
 
-Create virtual environment using `venv`:
+Create a virtual environment using `venv`:
 
 ```{bash}
 #| eval: false 
@@ -83,22 +83,9 @@ pip install -r requirements.txt
 
 ## Build model (optional)
 
-We don't have to, but if we want to run `model.py`, we'll also need `palmerpenguins` and `duckdb`.
+We don't have to, but we can rebuild the model with `model.py`. It also needs `palmerpenguins` and `duckdb`, and `requirements.txt` already installed both.
 
-```{bash}
-#| eval: false 
-#| code-fold: false
-pip install palmerpenguins
-```
-
-
-```{bash}
-#| eval: false 
-#| code-fold: false
-pip install duckdb
-```
-
-Now we can run the `model.py` script:
+Run the [`model.py`](https://github.com/mjfrigaard/do4ds-labs/blob/main/_labs/lab06/Python/api/mod-api.py) script:
 
 ```{bash}
 #| eval: false 
@@ -108,9 +95,9 @@ python3 model.py
 
 This will create a new model in `models/` (if something changed).
 
-```{bash}
-#| eval: false 
-#| code-fold: false
+::: {style="font-style: italic;"}
+
+```{verbatim}
   species     island  bill_length_mm  bill_depth_mm  flipper_length_mm  body_mass_g     sex  year
 0  Adelie  Torgersen            39.1           18.7              181.0       3750.0    male  2007
 1  Adelie  Torgersen            39.5           17.4              186.0       3800.0  female  2007
@@ -140,6 +127,10 @@ Writing pin:
 Name: 'penguin_model'
 Version: 20260618T104900Z-91fdd
 ```
+
+:::
+
+`palmerpenguins` also prints a `UserWarning` that `pkg_resources` is deprecated; it's harmless, and `requirements.txt` pins `setuptools` below 81 so the import still works. If the model hasn't changed, `vetiver` skips the write and prints `The hash of pin "penguin_model" has not changed. Your pin will not be stored.` instead of `Writing pin:`.
 
 ## Run the API
 
@@ -229,7 +220,7 @@ if __name__ == "__main__":
 ```
 1. Set environment variable **BEFORE** importing pins  
 2. Import packages     
-3. load model from `MODEL_PATH` environment variable (default: local `models/` for dev)    
+3. Load model from `MODEL_PATH` environment variable (default: local `models/` for dev)    
 4. Read pinned model      
 5. Check model for the features it expects 
 6. Define prototype value logic (realistic penguin bill length, default to Gentoo species, default to male, default for other dummy variables) 
@@ -237,7 +228,7 @@ if __name__ == "__main__":
 8. Fallback when model doesn't have feature names   
 9. Wrap as `VetiverModel`    
 10. Create `VetiverAPI` and extract `FastAPI` app
-11. Print API info
+11. Print API info and start the server on port 8080
 
 Finally, run the API using:
 
@@ -247,7 +238,34 @@ Finally, run the API using:
 python3 mod-api.py
 ```
 
-View the API using the following URLS:
+The API prints the model details, then `uvicorn` reports the server address:
+
+::: {style="font-style: italic;"}
+
+```{verbatim}
+:-] Successfully loaded model: <class 'sklearn.linear_model._base.LinearRegression'>
+Model expects features: ['bill_length_mm', 'species_Chinstrap', 'species_Gentoo', 'sex_male']
+Prototype data shape: (1, 4)
+Prototype columns: ['bill_length_mm', 'species_Chinstrap', 'species_Gentoo', 'sex_male']
+Sample data:
+   bill_length_mm  species_Chinstrap  species_Gentoo  sex_male
+0            45.0                  0               1         1
+:-] Created VetiverModel: <class 'vetiver.vetiver_model.VetiverModel'>
+FastAPI app type: <class 'fastapi.applications.FastAPI'>
+:-] Starting Penguin Model API...
+:-] API Documentation: http://127.0.0.1:8080/docs
+:-] Health Check: http://127.0.0.1:8080/ping
+:-] Model Info: http://127.0.0.1:8080/metadata
+INFO:     Started server process [82243]
+INFO:     Waiting for application startup.
+INFO:     VetiverAPI starting...
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://0.0.0.0:8080 (Press CTRL+C to quit)
+```
+
+:::
+
+View the API using the following URLs:
 
 <http://127.0.0.1:8080/>
 
@@ -257,7 +275,7 @@ View the API using the following URLS:
 
 ### Testing API (optional)
 
-We can perform  some terminal testing, too (in a new terminal).
+We can perform some terminal testing, too (in a new terminal).
 
 Test health check:
 
@@ -266,6 +284,14 @@ Test health check:
 #| code-fold: false
 curl http://127.0.0.1:8080/ping
 ```
+
+::: {style="font-style: italic;"}
+
+```{verbatim}
+{"ping":"pong"}
+```
+
+:::
 
 
 Test prediction using the following:
@@ -278,6 +304,16 @@ curl -X POST "http://localhost:8080/predict" \
   -d '[{"bill_length_mm": 45.0, "species_Chinstrap": 0, "species_Gentoo": 1, "sex_male": 1}]'
 ```
 
+The response holds the predicted body mass in grams:
+
+::: {style="font-style: italic;"}
+
+```{verbatim}
+{"predict":[5275.663941169738]}
+```
+
+:::
+
 `vetiver` typically expects data as a list of observation records. The outer `[...]` wraps a single record so it becomes one row in the `DataFrame`.
 
 
@@ -285,18 +321,30 @@ Make sure to quit (<kbd>Ctrl</kbd> + <kbd>c</kbd>) the API before building the D
 
 ## Docker
 
-Start docker: 
+Create a `Dockerfile` in the [`_labs/lab06/Python/api/` project root folder](https://github.com/mjfrigaard/do4ds-labs/blob/main/_labs/lab06/Python/api/):
 
-```{bash}
-#| eval: false 
-#| code-fold: false
-systemctl --user start docker-desktop
+::: {style="font-style: italic;"}
+
+```{verbatim}
+├── api.Rproj
+├── Dockerfile #<1> 
+├── mod-api.py
+├── model.py
+├── models
+├── my-db.duckdb
+├── README.md
+├── requirements-api.txt
+└── requirements.txt
+
+2 directories, 8 files
 ```
+1. The new `Dockerfile`
 
-Create a `Dockerfile` and enter the following: 
+:::
+
+Enter the following: 
 
 ```Dockerfile
-
 FROM python:3.11-slim #<1>
 
 WORKDIR /app #<2>
@@ -305,28 +353,40 @@ COPY requirements-api.txt . #<3>
 RUN pip install --no-cache-dir -r requirements-api.txt #<4>
 
 COPY mod-api.py . #<5>
+COPY models models/ #<6>
 
-ENV MODEL_PATH=/data/model #<6>
-ENV PINS_ALLOW_PICKLE_READ=1 #<7>
+ENV MODEL_PATH=/app/models #<7>
+ENV PINS_ALLOW_PICKLE_READ=1 #<8>
 
-EXPOSE 8080 #<8>
+EXPOSE 8080 #<9>
 
-CMD ["python3", "mod-api.py"] #<9>
+CMD ["python3", "mod-api.py"] #<10>
 ```
 1. official Python 3.11 slim image as the base   
 2. working directory inside the container to /app  
 3. copies the API requirements file from the host into the container  
 4. installs Python dependencies
 5. copies the `FastAPI` application script into the container  
-6. sets an environment variable pointing to where the model will be mounted  
-7. enables Vetiver to read pickle model files  
-8. exposes port 8080 so the API can be accessed externally  
-9. runs the FastAPI application when the container starts  
+6. copies the pinned model board (`models/`) into the image at `/app/models`  
+7. sets an environment variable pointing to the model board  
+8. lets `pins` read pickle (`joblib`) model files  
+9. exposes port 8080 so the API can be accessed externally  
+10. runs the FastAPI application when the container starts  
 
 
 The `python:3.11-slim` base image minimizes container size. It runs Python 3.11 rather than the local 3.12.3. The mismatch is safe because `requirements-api.txt` pins the same `scikit-learn` version (1.6.1) used to train the model.
 
-The `--no-cache-dir` flag stops `pip` from caching downloaded packages, which keeps the image smaller. The `ENV` lines are environment variables (path to data and pickle files). `EXPOSE` only documents that the API listens on port 8080 (the port set in `mod-api.py`); the `-p` flag in `docker run` publishes it.
+The `--no-cache-dir` flag stops `pip` from caching downloaded packages, which keeps the image smaller. The `ENV` lines are environment variables (the path to the model board and the pickle setting). `EXPOSE` only documents that the API listens on port 8080 (the port set in `mod-api.py`); the `-p` flag in `docker run` publishes it.
+
+Start Docker Desktop: 
+
+```{bash}
+#| eval: false 
+#| code-fold: false
+systemctl --user start docker-desktop
+```
+
+![](img/lab6-docker-desktop-start.png){width='100%'}
 
 ### Build the image
 
@@ -338,7 +398,7 @@ Build the image (run from `Python/api/`):
 docker build -t penguin-model-py .
 ```
 
-In the Terminal, you should see something like: 
+In the Positron/RStudio Terminal, you should see something like: 
 
 ![](img/lab6-python-docker-build-terminal.png){width='100%'}
 
@@ -356,12 +416,12 @@ Run the container, mounting the model directory from the host:
 docker run --rm -d \
   -p 8080:8080 \
   --name penguin-model-py \
-  -v "$(pwd)/models":/data/model \
+  -v "$(pwd)/models":/app/models \
   penguin-model-py
 ```
 
 
-The `-v` flag mounts the local `models/` folder into the container at `/data/model`, which is where `MODEL_PATH` points by default. This keeps the model outside the image so it can be updated without a rebuild.
+The image already holds a copy of `models/`, so the container runs without the `-v` flag. The `-v` flag mounts the local `models/` folder over that copy at `/app/models`, where `MODEL_PATH` points. A new model version on the host then reaches the API without a rebuild.
 
 In Docker Desktop, click on the **Containers** tab and you'll see the container running:
 
@@ -385,6 +445,8 @@ The response should be:
 ```
 
 :::
+
+### Stop the container
 
 To stop the container, run the following: 
 
@@ -410,9 +472,7 @@ The finished `api/` folder now looks like this:
 
 ::: {style="font-style: italic;"}
 
-```{bash}
-#| eval: false 
-#| code-fold: false
+```{verbatim}
 ├── api.Rproj
 ├── Dockerfile #<1> 
 ├── mod-api.py #<2>
@@ -426,8 +486,8 @@ The finished `api/` folder now looks like this:
 5 directories, 12 files
 ```
 1. Container definition to build and run the API in Docker.
-2. `FastAPI` application that loads the ML model and exposes `REST` endpoints (`ping`, `metadata`, `predict`).
-3. Script that trains a linear regression model on Palmer penguin data and saves it using `Vetiver` pins.  
+2. `FastAPI` application that loads the ML model and exposes REST endpoints (`ping`, `metadata`, `predict`).
+3. Script that trains a linear regression model on Palmer penguin data and pins it with `vetiver` and `pins`.  
 4. Directory containing timestamped model versions with `.joblib` model files and `data.txt` metadata.  
 5. DuckDB database file storing the Palmer penguins dataset.  
 6. Setup and usage instructions for running the API locally and in Docker.
@@ -438,11 +498,11 @@ The finished `api/` folder now looks like this:
 
 ## Recap
 
-1. The `Dockerfile` starts from `python:3.11-slim`, installs only the API dependencies from `requirements-api.txt`, copies `mod-api.py`, and sets `MODEL_PATH` and `PINS_ALLOW_PICKLE_READ` as environment variables. The same pickle setting sits at the top of `mod-api.py`, before `pins` is imported, so the API can read the pinned model.
+1. The `Dockerfile` starts from `python:3.11-slim`, installs only the API dependencies from `requirements-api.txt`, copies `mod-api.py` and `models/`, and sets `MODEL_PATH` and `PINS_ALLOW_PICKLE_READ` as environment variables. The same pickle setting sits at the top of `mod-api.py`, before `pins` is imported, so the API can read the pinned model.
 
-2. The model isn't baked into the image. Running the container with `-v "$(pwd)/models":/data/model` mounts the local `models/` folder where `MODEL_PATH` points, so a new model version doesn't require a rebuild.
+2. The image carries a copy of the model board. Running the container with `-v "$(pwd)/models":/app/models` mounts the local `models/` folder over it, where `MODEL_PATH` points, so a new model version doesn't require a rebuild.
 
 3. A `{"ping":"pong"}` response from `curl http://localhost:8080/ping` confirms the API is running inside the container. Because we started it with `--rm`, `docker stop` also removes the container.
 
-In the next lab, we'll run the R api in a Docker container. 
+In the [next chapter](r-api-docker.qmd), we'll run the R API in a Docker container. 
 

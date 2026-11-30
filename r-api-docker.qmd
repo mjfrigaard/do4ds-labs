@@ -10,7 +10,7 @@ source("_common.R")
 #| label: co_box_rev
 #| echo: false
 #| results: asis
-#| eval: true
+#| eval: false
 co_box(
   color = "o",
   look = "default", 
@@ -26,13 +26,13 @@ The previous chapter put the Python API in a Docker container. This chapter does
 
 ## Set up
 
-The original [lab 6 files](https://github.com/alexkgold/do4ds/tree/main/_labs/lab6) are only available for the Python API, but I've created both Python and R versions. You can access and run the R API from the [`R/api/` folder](https://github.com/mjfrigaard/do4ds-labs/tree/main/_labs/lab06/R/api).
+The original [lab 6 files](https://github.com/alexkgold/do4ds/tree/main/_labs/lab6) are only available for the Python API, but I've created both Python and R versions. You should access and run the R API from the [`_labs/lab06/R/api` folder](https://github.com/mjfrigaard/do4ds-labs/tree/main/_labs/lab06/R/api).
 
-With R, we don't have to confirm the R version (or create a virtual environment), because `renv` is handling our project-level dependencies. 
+With R, we don't have to create a virtual environment, because `renv` is handling our project-level dependencies. `renv` doesn't install R itself, though. `renv.lock` records R 4.6.0, so check `R --version` before restoring the packages.
 
-## Build model (optional)
+## Build the model
 
-Rebuilding the model is optional; run `model.R` to refresh the pin:
+From [`_labs/lab06/R/api`](https://github.com/mjfrigaard/do4ds-labs/tree/main/_labs/lab06/R/api), the `models/` folder is tracked, so a fresh clone already has the pin. Rerunning [`model.R`](https://github.com/mjfrigaard/do4ds-labs/blob/main/_labs/lab06/R/api/model.R) is optional and writes a new version:
 
 ```{r}
 #| eval: false 
@@ -44,9 +44,10 @@ We should see something like this:
 
 ::: {style="font-style: italic;"}
 
-```{bash}
-#| eval: false 
-#| code-fold: false 
+```{verbatim}
+Loaded 333 observations from DuckDB
+
+
 === Model Training Complete ===
 Formula:
 body_mass_g ~ bill_length_mm + species + sex
@@ -63,7 +64,7 @@ Vetiver prototype (API will expect this format):
 # A tibble: 0 × 3
 # ℹ 3 variables: bill_length_mm <dbl>, species <fct>, sex <fct>
 
-Replacing version '20251218T152129Z-74445' with '20260628T205736Z-8856d'
+Replacing version '20260628T205736Z-8856d' with '20261130T170455Z-d2aea'
 Writing to pin 'penguin_model'
 
 Create a Model Card for your published model
@@ -80,7 +81,7 @@ This message is displayed once per session.
 
 ## Run the API
 
-We can run the API with the `plumber.R` file:
+We can run the API with the [`plumber.R`](https://github.com/mjfrigaard/do4ds-labs/blob/main/_labs/lab06/R/api/plumber.R) file:
 
 ```{r}
 #| eval: false 
@@ -94,7 +95,7 @@ The API is now running on <http://127.0.0.1:8080>:
 
 ## Testing the API
 
-We can perform some terminal testing, too (in a new terminal).
+We can perform some terminal testing, too (in a new terminal). `curl` prints each response on a single line; the responses below are formatted for reading.
 
 Test health check:
 
@@ -106,13 +107,13 @@ curl http://127.0.0.1:8080/ping
 
 ::: {style="font-style: italic;"}
 
-```json
+```{verbatim}
 {
   "status": [
     "alive"
   ],
   "timestamp": [
-    "2026-06-28 14:15:15"
+    "2026-11-30 10:11:30"
   ]
 }
 ```
@@ -130,22 +131,22 @@ curl http://127.0.0.1:8080/health
 
 ::: {style="font-style: italic;"}
 
-```json
+```{verbatim}
 {
   "status": [
     "healthy"
   ],
   "timestamp": [
-    "2026-06-28 14:16:04"
+    "2026-11-30 10:07:55"
   ],
   "model_name": [
     "penguin_model"
   ],
   "model_version": [
-    "20260628T205736Z-8856d"
+    "20261130T170455Z-d2aea"
   ],
   "r_version": [
-    "R version 4.6.0 (2026-04-24)"
+    "R version 4.6.2 (2026-10-29)"
   ]
 }
 ```
@@ -164,7 +165,7 @@ curl -X POST "http://localhost:8080/predict-validated" \
 
 ::: {style="font-style: italic;"}
 
-```json
+```{verbatim}
 {
   "prediction": [
     5275.6639
@@ -181,17 +182,19 @@ curl -X POST "http://localhost:8080/predict-validated" \
     ]
   },
   "model_version": [
-    "20260628T205736Z-8856d"
+    "20261130T170455Z-d2aea"
   ],
   "timestamp": [
-    "2026-06-28 14:16:33"
+    "2026-11-30 10:08:09"
   ]
 }
 ```
 
 :::
 
-Our `plumber.R` defines a `/predict-validated` endpoint that checks for required fields and valid factor levels, ensuring the input matches the model's expectations.
+Our `plumber.R` defines a `/predict-validated` endpoint that checks for required fields, valid factor levels, and a `bill_length_mm` between 30 and 60, ensuring the input matches the model's expectations.
+
+### Stop the API
 
 Make sure to quit the API before building the Docker image and running the model in the container. `plumber.R` assigns the API to `app`, so from the R session that started it:
 
@@ -203,18 +206,30 @@ app$stop()
 
 ## Docker 
 
-Start docker: 
+Create a `Dockerfile` in [`_labs/lab06/R/api`](https://github.com/mjfrigaard/do4ds-labs/tree/main/_labs/lab06/R/api): 
 
-```{bash}
-#| eval: false 
-#| code-fold: false
-systemctl --user start docker-desktop
+::: {style="font-style: italic;"}
+
+```{verbatim}
+├── api.Rproj
+├── Dockerfile #<1>
+├── model.R
+├── models
+├── my-db.duckdb
+├── plumber.R
+├── README.md
+├── renv
+└── renv.lock
+
+3 directories, 7 files
 ```
+1. New `Dockerfile`
 
-Create a `Dockerfile` with the following: 
+:::
+
+Enter the following: 
 
 ```Dockerfile
-
 FROM rocker/r-ver:4.6.0 #<1>
 
 RUN apt-get update && apt-get install -y --no-install-recommends \ #<2>
@@ -233,7 +248,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \ #<2>
     libx11-dev \ #<8> 
     pandoc \ #<9>
     xz-utils \ #<10>
-    libuv1-dev \ # <11>
+    libuv1-dev \ #<11>
+    cargo \
+    rustc \
     && rm -rf /var/lib/apt/lists/* #<11>
 
 WORKDIR /app #<12>
@@ -252,17 +269,17 @@ EXPOSE 8080 #<17>
 
 CMD ["Rscript", "plumber.R"] #<18>
 ```
-1. Base image: R 4.6.0 from Rocker project (Debian/Ubuntu-based)   
+1. Base image: R 4.6.0 from the Rocker project (Ubuntu 24.04, `noble`)   
 2. Install system-level build dependencies required by R packages. 
 3. OpenSSL and crypto libraries for `httr`, `curl`, `openssl` R packages  
 4. XML parsing for `xml2` package    
 5. Font rendering libraries for `ragg`, `svglite`, `systemfonts` packages
 6. Build tools for native compilation of R packages  
 7. Cryptography library for `sodium` package  
-8. X11 libraries for `clipr` package  
-9. Document conversion for `knitr` package   
-10. Compression utilities for `duckdb` package extraction   
-11. `libuv` library for `fs` package      
+8. X11 development libraries (no package in `renv.lock` lists them; `clipr` calls `xclip` or `xsel` at runtime)  
+9. Pandoc document converter (`knitr` doesn't need it, and `rmarkdown` isn't in `renv.lock`)   
+10. `xz` compression tools, which `duckdb` needs when it builds from source   
+11. `libuv` library for the `fs` package, and the Rust toolchain (`cargo`, `rustc`) for `waysign`, which `plumber2` needs through `routr`; then delete the `apt` package lists to keep the layer small      
 12. Set working directory for the application  
 13. Copy `renv` bootstrap files first (before application code) to leverage Docker's layer caching      
 14. Restore R package dependencies from `renv.lock`.      
@@ -273,9 +290,19 @@ CMD ["Rscript", "plumber.R"] #<18>
 
 Using `--no-install-recommends` minimizes the image size. We're copying `.Rprofile` and `renv` so the R package installation layer won't rebuild unless `renv.lock` or bootstrap files change. The `.Rprofile` automatically sources `renv/activate.R`, which bootstraps `renv` and configures `.libPaths()` to use the project-local library before `restore()` runs. Placing `COPY plumber.R .` after `restore()` avoids reinstalling packages when only the app code changes.
 
+Start Docker Desktop: 
+
+```{bash}
+#| eval: false 
+#| code-fold: false
+systemctl --user start docker-desktop
+```
+
+![](img/lab6-docker-desktop-start.png){width='100%'}
+
 ### Build the image
 
-Build the image (run this from new Terminal in `_labs/lab06/R/api/` directory):
+Build the image (run this from a new terminal in the `_labs/lab06/R/api/` folder):
 
 ```{bash}
 #| eval: false 
@@ -289,7 +316,7 @@ In the Terminal, you should see something like:
 
 ![](img/lab6-r-docker-build.png){width='100%'}
 
-Just like with the Python API, docker is installing the dependencies and setting up the image.[^install-time]
+Just like with the Python API, Docker is installing the dependencies and setting up the image.[^install-time]
 
 [^install-time]: I noticed the install time for the `plumber2` API was quite a bit longer than the Python/`FastAPI`. For example, `duckdb` took quite a bit of time to install, and some additional dependencies were required.   
 
@@ -311,9 +338,9 @@ docker run --rm -d \
   penguin-model-r
 ```
 
-The `-v` flag mounts the local `models/` folder into the container at `/data/model`, which is where `MODEL_PATH` points by default in `plumber.R`. This keeps the model outside the image so it can be updated without a rebuild.
+The `-v` flag mounts the local `models/` folder into the container at `/data/model`, which is where the `Dockerfile` sets `MODEL_PATH` (`plumber.R` falls back to `models/` only when `MODEL_PATH` is unset). This keeps the model outside the image so it can be updated without a rebuild.
 
-In the Desktop, we'll see R container running:
+In Docker Desktop, we'll see the R container running:
 
 ![](img/lab6-r-docker-desktop-container.png){width='100%'}
 
@@ -329,18 +356,15 @@ The response should be:
 
 ::: {style="font-style: italic;"}
 
-```json
-{
-  "status": [
-  "alive"
-  ],
-  "timestamp": [
-  "2026-06-28 14:15:00"
-  ]
-}
+```{verbatim}
+{"status":["alive"],"timestamp":["2026-11-30 18:11:05"]}
 ```
 
 :::
+
+The timestamp is in UTC, the container's time zone, so it can differ from the clock on the host.
+
+### Stop the container
 
 To stop the container, run the following: 
 
@@ -365,9 +389,7 @@ docker kill penguin-model-r
 
 ::: {style="font-style: italic;"}
 
-```{bash}
-#| eval: false 
-#| code-fold: false 
+```{verbatim}
 ├── api.Rproj
 ├── Dockerfile #<1>
 ├── model.R #<2> 
@@ -386,9 +408,9 @@ docker kill penguin-model-r
 ```
 1. Defines the container image to deploy this API (base image, dependencies, startup command)   
 2. Script that trains and serializes the penguin regression model (`lm()`)  
-3. Versioned, saved model artifact (the timestamp-named directory is a `vetiver` model board pin)
+3. The `pins` board that holds the `penguin_model` pin (each timestamp-named folder inside it is one version of the model)
 4. Local DuckDB database file with the `penguins` table that `model.R` creates and queries for training data.
-5. The main API definition: declares endpoints using `plumber` decorators (`#* @get`, `#* @post`, etc.) 
+5. The main API definition: adds endpoints with `plumber2::api_get()` and `plumber2::api_post()` and starts the API with `plumber2::api_run()` 
 6. Project documentation  
 7. Bootstrap script that initializes `renv` when the project is opened
 8. Project-local R package library managed by `renv`  

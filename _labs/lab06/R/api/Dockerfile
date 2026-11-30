@@ -17,6 +17,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     pandoc \
     xz-utils \
     libuv1-dev \
+    cargo \
+    rustc \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
