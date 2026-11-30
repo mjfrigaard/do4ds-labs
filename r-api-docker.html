@@ -6,7 +6,7 @@
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
-<meta name="dcterms.date" content="2026-11-29">
+<meta name="dcterms.date" content="2026-11-30">
 <meta name="description" content="DevOps for Data Science: Lab Solutions">
 
 <title>R API in a container – DO4DS: Lab Solutions</title>
@@ -703,13 +703,17 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
    
   <ul>
   <li><a href="#set-up" id="toc-set-up" class="nav-link active" data-scroll-target="#set-up">Set up</a></li>
-  <li><a href="#build-model-optional" id="toc-build-model-optional" class="nav-link" data-scroll-target="#build-model-optional">Build model (optional)</a></li>
+  <li><a href="#build-the-model" id="toc-build-the-model" class="nav-link" data-scroll-target="#build-the-model">Build the model</a></li>
   <li><a href="#run-the-api" id="toc-run-the-api" class="nav-link" data-scroll-target="#run-the-api">Run the API</a></li>
-  <li><a href="#testing-the-api" id="toc-testing-the-api" class="nav-link" data-scroll-target="#testing-the-api">Testing the API</a></li>
+  <li><a href="#testing-the-api" id="toc-testing-the-api" class="nav-link" data-scroll-target="#testing-the-api">Testing the API</a>
+  <ul>
+  <li><a href="#stop-the-api" id="toc-stop-the-api" class="nav-link" data-scroll-target="#stop-the-api">Stop the API</a></li>
+  </ul></li>
   <li><a href="#docker" id="toc-docker" class="nav-link" data-scroll-target="#docker">Docker</a>
   <ul>
   <li><a href="#build-the-image" id="toc-build-the-image" class="nav-link" data-scroll-target="#build-the-image">Build the image</a></li>
   <li><a href="#run-the-container" id="toc-run-the-container" class="nav-link" data-scroll-target="#run-the-container">Run the container</a></li>
+  <li><a href="#stop-the-container" id="toc-stop-the-container" class="nav-link" data-scroll-target="#stop-the-container">Stop the container</a></li>
   </ul></li>
   <li><a href="#final-project-files" id="toc-final-project-files" class="nav-link" data-scroll-target="#final-project-files">Final project files</a></li>
   <li><a href="#recap" id="toc-recap" class="nav-link" data-scroll-target="#recap">Recap</a></li>
@@ -733,7 +737,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
     <div>
     <div class="quarto-title-meta-heading">Published</div>
     <div class="quarto-title-meta-contents">
-      <p class="date">2026-11-29</p>
+      <p class="date">2026-11-30</p>
     </div>
   </div>
   
@@ -748,51 +752,52 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <p>The previous chapter put the Python API in a Docker container. This chapter does the same for the R version, which serves the model with <code>plumber2</code>. We’ll run the API locally first, then build the image and run it in a container.</p>
 <section id="set-up" class="level2">
 <h2 class="anchored" data-anchor-id="set-up">Set up</h2>
-<p>The original <a href="https://github.com/alexkgold/do4ds/tree/main/_labs/lab6">lab 6 files</a> are only available for the Python API, but I’ve created both Python and R versions. You can access and run the R API from the <a href="https://github.com/mjfrigaard/do4ds-labs/tree/main/_labs/lab06/R/api"><code>R/api/</code> folder</a>.</p>
-<p>With R, we don’t have to confirm the R version (or create a virtual environment), because <code>renv</code> is handling our project-level dependencies.</p>
+<p>The original <a href="https://github.com/alexkgold/do4ds/tree/main/_labs/lab6">lab 6 files</a> are only available for the Python API, but I’ve created both Python and R versions. You should access and run the R API from the <a href="https://github.com/mjfrigaard/do4ds-labs/tree/main/_labs/lab06/R/api"><code>_labs/lab06/R/api</code> folder</a>.</p>
+<p>With R, we don’t have to create a virtual environment, because <code>renv</code> is handling our project-level dependencies. <code>renv</code> doesn’t install R itself, though. <code>renv.lock</code> records R 4.6.0, so check <code>R --version</code> before restoring the packages.</p>
 </section>
-<section id="build-model-optional" class="level2">
-<h2 class="anchored" data-anchor-id="build-model-optional">Build model (optional)</h2>
-<p>Rebuilding the model is optional; run <code>model.R</code> to refresh the pin:</p>
+<section id="build-the-model" class="level2">
+<h2 class="anchored" data-anchor-id="build-the-model">Build the model</h2>
+<p>From <a href="https://github.com/mjfrigaard/do4ds-labs/tree/main/_labs/lab06/R/api"><code>_labs/lab06/R/api</code></a>, the <code>models/</code> folder is tracked, so a fresh clone already has the pin. Rerunning <a href="https://github.com/mjfrigaard/do4ds-labs/blob/main/_labs/lab06/R/api/model.R"><code>model.R</code></a> is optional and writes a new version:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">source</span>(<span class="st">"model.R"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>We should see something like this:</p>
 <div style="font-style: italic;">
-<div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="ex">===</span> Model Training Complete ===</span>
-<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="ex">Formula:</span></span>
-<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="ex">body_mass_g</span> ~ bill_length_mm + species + sex</span>
-<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a><span class="ex">Coefficients:</span></span>
-<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>     <span class="kw">(</span><span class="ex">Intercept</span><span class="kw">)</span>   <span class="ex">bill_length_mm</span> speciesChinstrap    speciesGentoo          sexmale </span>
-<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>      <span class="ex">2169.26972</span>         32.53689       <span class="at">-298.76553</span>       1094.86739        547.36692 </span>
-<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a><span class="ex">===============================</span></span>
-<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a><span class="ex">Registered</span> S3 method overwritten by <span class="st">'butcher'</span>:</span>
-<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>  <span class="ex">method</span>                 from    </span>
-<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>  <span class="ex">as.character.dev_topic</span> generics</span>
-<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a><span class="ex">Vetiver</span> prototype <span class="er">(</span><span class="ex">API</span> will expect this format<span class="kw">)</span><span class="bu">:</span></span>
-<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a><span class="co"># A tibble: 0 × 3</span></span>
-<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a><span class="co"># ℹ 3 variables: bill_length_mm &lt;dbl&gt;, species &lt;fct&gt;, sex &lt;fct&gt;</span></span>
-<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a><span class="ex">Replacing</span> version <span class="st">'20251218T152129Z-74445'</span> with <span class="st">'20260628T205736Z-8856d'</span></span>
-<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a><span class="ex">Writing</span> to pin <span class="st">'penguin_model'</span></span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode default code-with-copy"><code class="sourceCode default"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>Loaded 333 observations from DuckDB</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>=== Model Training Complete ===</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>Formula:</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>body_mass_g ~ bill_length_mm + species + sex</span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>Coefficients:</span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>     (Intercept)   bill_length_mm speciesChinstrap    speciesGentoo          sexmale </span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>      2169.26972         32.53689       -298.76553       1094.86739        547.36692 </span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>===============================</span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>Registered S3 method overwritten by 'butcher':</span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>  method                 from    </span>
+<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a>  as.character.dev_topic generics</span>
+<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a>Vetiver prototype (API will expect this format):</span>
+<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a># A tibble: 0 × 3</span>
+<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a># ℹ 3 variables: bill_length_mm &lt;dbl&gt;, species &lt;fct&gt;, sex &lt;fct&gt;</span>
 <span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a><span class="ex">Create</span> a Model Card for your published model</span>
-<span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1"></a><span class="ex">•</span> Model Cards provide a framework for transparent, responsible reporting</span>
-<span id="cb2-22"><a href="#cb2-22" aria-hidden="true" tabindex="-1"></a><span class="ex">•</span> Use the vetiver <span class="kw">`</span><span class="ex">.Rmd</span><span class="kw">`</span> template as a place to start</span>
-<span id="cb2-23"><a href="#cb2-23" aria-hidden="true" tabindex="-1"></a><span class="ex">This</span> message is displayed once per session.</span>
-<span id="cb2-24"><a href="#cb2-24" aria-hidden="true" tabindex="-1"></a><span class="ex">✓</span> Model trained and pinned successfully</span>
-<span id="cb2-25"><a href="#cb2-25" aria-hidden="true" tabindex="-1"></a>  <span class="ex">Model</span> name: penguin_model </span>
-<span id="cb2-26"><a href="#cb2-26" aria-hidden="true" tabindex="-1"></a>  <span class="ex">Version:</span> </span>
-<span id="cb2-27"><a href="#cb2-27" aria-hidden="true" tabindex="-1"></a>  <span class="ex">Pin</span> location: ./models/penguin_model</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
+<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a>Replacing version '20260628T205736Z-8856d' with '20261130T170455Z-d2aea'</span>
+<span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1"></a>Writing to pin 'penguin_model'</span>
+<span id="cb2-22"><a href="#cb2-22" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-23"><a href="#cb2-23" aria-hidden="true" tabindex="-1"></a>Create a Model Card for your published model</span>
+<span id="cb2-24"><a href="#cb2-24" aria-hidden="true" tabindex="-1"></a>• Model Cards provide a framework for transparent, responsible reporting</span>
+<span id="cb2-25"><a href="#cb2-25" aria-hidden="true" tabindex="-1"></a>• Use the vetiver `.Rmd` template as a place to start</span>
+<span id="cb2-26"><a href="#cb2-26" aria-hidden="true" tabindex="-1"></a>This message is displayed once per session.</span>
+<span id="cb2-27"><a href="#cb2-27" aria-hidden="true" tabindex="-1"></a>✓ Model trained and pinned successfully</span>
+<span id="cb2-28"><a href="#cb2-28" aria-hidden="true" tabindex="-1"></a>  Model name: penguin_model </span>
+<span id="cb2-29"><a href="#cb2-29" aria-hidden="true" tabindex="-1"></a>  Version: </span>
+<span id="cb2-30"><a href="#cb2-30" aria-hidden="true" tabindex="-1"></a>  Pin location: ./models/penguin_model</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </section>
 <section id="run-the-api" class="level2">
 <h2 class="anchored" data-anchor-id="run-the-api">Run the API</h2>
-<p>We can run the API with the <code>plumber.R</code> file:</p>
+<p>We can run the API with the <a href="https://github.com/mjfrigaard/do4ds-labs/blob/main/_labs/lab06/R/api/plumber.R"><code>plumber.R</code></a> file:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="fu">source</span>(<span class="st">"plumber.R"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
@@ -805,43 +810,43 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </section>
 <section id="testing-the-api" class="level2">
 <h2 class="anchored" data-anchor-id="testing-the-api">Testing the API</h2>
-<p>We can perform some terminal testing, too (in a new terminal).</p>
+<p>We can perform some terminal testing, too (in a new terminal). <code>curl</code> prints each response on a single line; the responses below are formatted for reading.</p>
 <p>Test health check:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="ex">curl</span> http://127.0.0.1:8080/ping</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div style="font-style: italic;">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode json code-with-copy"><code class="sourceCode json"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="fu">{</span></span>
-<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>  <span class="dt">"status"</span><span class="fu">:</span> <span class="ot">[</span></span>
-<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>    <span class="st">"alive"</span></span>
-<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>  <span class="ot">]</span><span class="fu">,</span></span>
-<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>  <span class="dt">"timestamp"</span><span class="fu">:</span> <span class="ot">[</span></span>
-<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>    <span class="st">"2026-06-28 14:15:15"</span></span>
-<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>  <span class="ot">]</span></span>
-<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a><span class="fu">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode default code-with-copy"><code class="sourceCode default"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>{</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>  "status": [</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>    "alive"</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>  ],</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>  "timestamp": [</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>    "2026-11-30 10:11:30"</span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>  ]</span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>Test detailed health:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="ex">curl</span> http://127.0.0.1:8080/health</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div style="font-style: italic;">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode json code-with-copy"><code class="sourceCode json"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="fu">{</span></span>
-<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>  <span class="dt">"status"</span><span class="fu">:</span> <span class="ot">[</span></span>
-<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>    <span class="st">"healthy"</span></span>
-<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>  <span class="ot">]</span><span class="fu">,</span></span>
-<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>  <span class="dt">"timestamp"</span><span class="fu">:</span> <span class="ot">[</span></span>
-<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>    <span class="st">"2026-06-28 14:16:04"</span></span>
-<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>  <span class="ot">]</span><span class="fu">,</span></span>
-<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>  <span class="dt">"model_name"</span><span class="fu">:</span> <span class="ot">[</span></span>
-<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>    <span class="st">"penguin_model"</span></span>
-<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a>  <span class="ot">]</span><span class="fu">,</span></span>
-<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a>  <span class="dt">"model_version"</span><span class="fu">:</span> <span class="ot">[</span></span>
-<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a>    <span class="st">"20260628T205736Z-8856d"</span></span>
-<span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a>  <span class="ot">]</span><span class="fu">,</span></span>
-<span id="cb7-14"><a href="#cb7-14" aria-hidden="true" tabindex="-1"></a>  <span class="dt">"r_version"</span><span class="fu">:</span> <span class="ot">[</span></span>
-<span id="cb7-15"><a href="#cb7-15" aria-hidden="true" tabindex="-1"></a>    <span class="st">"R version 4.6.0 (2026-04-24)"</span></span>
-<span id="cb7-16"><a href="#cb7-16" aria-hidden="true" tabindex="-1"></a>  <span class="ot">]</span></span>
-<span id="cb7-17"><a href="#cb7-17" aria-hidden="true" tabindex="-1"></a><span class="fu">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode default code-with-copy"><code class="sourceCode default"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>{</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>  "status": [</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>    "healthy"</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>  ],</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>  "timestamp": [</span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>    "2026-11-30 10:07:55"</span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>  ],</span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>  "model_name": [</span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>    "penguin_model"</span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a>  ],</span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a>  "model_version": [</span>
+<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a>    "20261130T170455Z-d2aea"</span>
+<span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a>  ],</span>
+<span id="cb7-14"><a href="#cb7-14" aria-hidden="true" tabindex="-1"></a>  "r_version": [</span>
+<span id="cb7-15"><a href="#cb7-15" aria-hidden="true" tabindex="-1"></a>    "R version 4.6.2 (2026-10-29)"</span>
+<span id="cb7-16"><a href="#cb7-16" aria-hidden="true" tabindex="-1"></a>  ]</span>
+<span id="cb7-17"><a href="#cb7-17" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>Test prediction using the following:</p>
 <div class="cell">
@@ -850,181 +855,206 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">-d</span> <span class="st">'{"bill_length_mm": 45.0, "species": "Gentoo", "sex": "male"}'</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div style="font-style: italic;">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="sourceCode json code-with-copy"><code class="sourceCode json"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="fu">{</span></span>
-<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>  <span class="dt">"prediction"</span><span class="fu">:</span> <span class="ot">[</span></span>
-<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>    <span class="fl">5275.6639</span></span>
-<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>  <span class="ot">]</span><span class="fu">,</span></span>
-<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>  <span class="dt">"input"</span><span class="fu">:</span> <span class="fu">{</span></span>
-<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>    <span class="dt">"bill_length_mm"</span><span class="fu">:</span> <span class="ot">[</span></span>
-<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>      <span class="dv">45</span></span>
-<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a>    <span class="ot">]</span><span class="fu">,</span></span>
-<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a>    <span class="dt">"species"</span><span class="fu">:</span> <span class="ot">[</span></span>
-<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a>      <span class="st">"Gentoo"</span></span>
-<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a>    <span class="ot">]</span><span class="fu">,</span></span>
-<span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a>    <span class="dt">"sex"</span><span class="fu">:</span> <span class="ot">[</span></span>
-<span id="cb9-13"><a href="#cb9-13" aria-hidden="true" tabindex="-1"></a>      <span class="st">"male"</span></span>
-<span id="cb9-14"><a href="#cb9-14" aria-hidden="true" tabindex="-1"></a>    <span class="ot">]</span></span>
-<span id="cb9-15"><a href="#cb9-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">},</span></span>
-<span id="cb9-16"><a href="#cb9-16" aria-hidden="true" tabindex="-1"></a>  <span class="dt">"model_version"</span><span class="fu">:</span> <span class="ot">[</span></span>
-<span id="cb9-17"><a href="#cb9-17" aria-hidden="true" tabindex="-1"></a>    <span class="st">"20260628T205736Z-8856d"</span></span>
-<span id="cb9-18"><a href="#cb9-18" aria-hidden="true" tabindex="-1"></a>  <span class="ot">]</span><span class="fu">,</span></span>
-<span id="cb9-19"><a href="#cb9-19" aria-hidden="true" tabindex="-1"></a>  <span class="dt">"timestamp"</span><span class="fu">:</span> <span class="ot">[</span></span>
-<span id="cb9-20"><a href="#cb9-20" aria-hidden="true" tabindex="-1"></a>    <span class="st">"2026-06-28 14:16:33"</span></span>
-<span id="cb9-21"><a href="#cb9-21" aria-hidden="true" tabindex="-1"></a>  <span class="ot">]</span></span>
-<span id="cb9-22"><a href="#cb9-22" aria-hidden="true" tabindex="-1"></a><span class="fu">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="sourceCode default code-with-copy"><code class="sourceCode default"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>{</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>  "prediction": [</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>    5275.6639</span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>  ],</span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>  "input": {</span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>    "bill_length_mm": [</span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>      45</span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a>    ],</span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a>    "species": [</span>
+<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a>      "Gentoo"</span>
+<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a>    ],</span>
+<span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a>    "sex": [</span>
+<span id="cb9-13"><a href="#cb9-13" aria-hidden="true" tabindex="-1"></a>      "male"</span>
+<span id="cb9-14"><a href="#cb9-14" aria-hidden="true" tabindex="-1"></a>    ]</span>
+<span id="cb9-15"><a href="#cb9-15" aria-hidden="true" tabindex="-1"></a>  },</span>
+<span id="cb9-16"><a href="#cb9-16" aria-hidden="true" tabindex="-1"></a>  "model_version": [</span>
+<span id="cb9-17"><a href="#cb9-17" aria-hidden="true" tabindex="-1"></a>    "20261130T170455Z-d2aea"</span>
+<span id="cb9-18"><a href="#cb9-18" aria-hidden="true" tabindex="-1"></a>  ],</span>
+<span id="cb9-19"><a href="#cb9-19" aria-hidden="true" tabindex="-1"></a>  "timestamp": [</span>
+<span id="cb9-20"><a href="#cb9-20" aria-hidden="true" tabindex="-1"></a>    "2026-11-30 10:08:09"</span>
+<span id="cb9-21"><a href="#cb9-21" aria-hidden="true" tabindex="-1"></a>  ]</span>
+<span id="cb9-22"><a href="#cb9-22" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>Our <code>plumber.R</code> defines a <code>/predict-validated</code> endpoint that checks for required fields and valid factor levels, ensuring the input matches the model’s expectations.</p>
+<p>Our <code>plumber.R</code> defines a <code>/predict-validated</code> endpoint that checks for required fields, valid factor levels, and a <code>bill_length_mm</code> between 30 and 60, ensuring the input matches the model’s expectations.</p>
+<section id="stop-the-api" class="level3">
+<h3 class="anchored" data-anchor-id="stop-the-api">Stop the API</h3>
 <p>Make sure to quit the API before building the Docker image and running the model in the container. <code>plumber.R</code> assigns the API to <code>app</code>, so from the R session that started it:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>app<span class="sc">$</span><span class="fu">stop</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </section>
+</section>
 <section id="docker" class="level2">
 <h2 class="anchored" data-anchor-id="docker">Docker</h2>
-<p>Start docker:</p>
-<div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="ex">systemctl</span> <span class="at">--user</span> start docker-desktop</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
-<p>Create a <code>Dockerfile</code> with the following:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="annotated-cell-8"><pre class="sourceCode dockerfile code-annotation-code code-with-copy code-annotated"><code class="sourceCode dockerfile"><span id="annotated-cell-8-1"><a href="#annotated-cell-8-1" aria-hidden="true" tabindex="-1"></a></span>
-<button class="code-annotation-anchor" data-target-cell="annotated-cell-8" data-target-annotation="1">1</button><span id="annotated-cell-8-2" class="code-annotation-target"><a href="#annotated-cell-8-2" aria-hidden="true" tabindex="-1"></a><span class="kw">FROM</span> rocker/r-ver:4.6.0</span>
-<span id="annotated-cell-8-3"><a href="#annotated-cell-8-3" aria-hidden="true" tabindex="-1"></a></span>
-<button class="code-annotation-anchor" data-target-cell="annotated-cell-8" data-target-annotation="2">2</button><span id="annotated-cell-8-4" class="code-annotation-target"><a href="#annotated-cell-8-4" aria-hidden="true" tabindex="-1"></a><span class="kw">RUN</span> <span class="ex">apt-get</span> update <span class="kw">&amp;&amp;</span> <span class="ex">apt-get</span> install <span class="at">-y</span> <span class="at">--no-install-recommends</span> <span class="dt">\</span></span>
-<button class="code-annotation-anchor" data-target-cell="annotated-cell-8" data-target-annotation="3">3</button><span id="annotated-cell-8-5" class="code-annotation-target"><a href="#annotated-cell-8-5" aria-hidden="true" tabindex="-1"></a>    libssl-dev <span class="dt">\</span></span>
-<span id="annotated-cell-8-6"><a href="#annotated-cell-8-6" aria-hidden="true" tabindex="-1"></a>    libcurl4-openssl-dev <span class="dt">\</span></span>
-<button class="code-annotation-anchor" data-target-cell="annotated-cell-8" data-target-annotation="4">4</button><span id="annotated-cell-8-7" class="code-annotation-target"><a href="#annotated-cell-8-7" aria-hidden="true" tabindex="-1"></a>    libxml2-dev <span class="dt">\</span></span>
-<button class="code-annotation-anchor" data-target-cell="annotated-cell-8" data-target-annotation="5">5</button><span id="annotated-cell-8-8" class="code-annotation-target"><a href="#annotated-cell-8-8" aria-hidden="true" tabindex="-1"></a>    libfontconfig1-dev <span class="dt">\</span></span>
-<span id="annotated-cell-8-9"><a href="#annotated-cell-8-9" aria-hidden="true" tabindex="-1"></a>    libharfbuzz-dev <span class="dt">\</span></span>
-<span id="annotated-cell-8-10"><a href="#annotated-cell-8-10" aria-hidden="true" tabindex="-1"></a>    libfribidi-dev <span class="dt">\</span></span>
-<span id="annotated-cell-8-11"><a href="#annotated-cell-8-11" aria-hidden="true" tabindex="-1"></a>    libfreetype6-dev <span class="dt">\</span></span>
-<span id="annotated-cell-8-12"><a href="#annotated-cell-8-12" aria-hidden="true" tabindex="-1"></a>    libpng-dev <span class="dt">\</span></span>
-<span id="annotated-cell-8-13"><a href="#annotated-cell-8-13" aria-hidden="true" tabindex="-1"></a>    libtiff5-dev <span class="dt">\</span></span>
-<span id="annotated-cell-8-14"><a href="#annotated-cell-8-14" aria-hidden="true" tabindex="-1"></a>    libjpeg-dev <span class="dt">\</span></span>
-<button class="code-annotation-anchor" data-target-cell="annotated-cell-8" data-target-annotation="6">6</button><span id="annotated-cell-8-15" class="code-annotation-target"><a href="#annotated-cell-8-15" aria-hidden="true" tabindex="-1"></a>    cmake <span class="dt">\</span></span>
-<button class="code-annotation-anchor" data-target-cell="annotated-cell-8" data-target-annotation="7">7</button><span id="annotated-cell-8-16" class="code-annotation-target"><a href="#annotated-cell-8-16" aria-hidden="true" tabindex="-1"></a>    libsodium-dev <span class="dt">\</span></span>
-<button class="code-annotation-anchor" data-target-cell="annotated-cell-8" data-target-annotation="8">8</button><span id="annotated-cell-8-17" class="code-annotation-target"><a href="#annotated-cell-8-17" aria-hidden="true" tabindex="-1"></a>    libx11-dev <span class="dt">\</span></span>
-<button class="code-annotation-anchor" data-target-cell="annotated-cell-8" data-target-annotation="9">9</button><span id="annotated-cell-8-18" class="code-annotation-target"><a href="#annotated-cell-8-18" aria-hidden="true" tabindex="-1"></a>    pandoc <span class="dt">\</span></span>
-<button class="code-annotation-anchor" data-target-cell="annotated-cell-8" data-target-annotation="10">10</button><span id="annotated-cell-8-19" class="code-annotation-target"><a href="#annotated-cell-8-19" aria-hidden="true" tabindex="-1"></a>    xz-utils <span class="dt">\</span></span>
-<button class="code-annotation-anchor" data-target-cell="annotated-cell-8" data-target-annotation="11">11</button><span id="annotated-cell-8-20" class="code-annotation-target"><a href="#annotated-cell-8-20" aria-hidden="true" tabindex="-1"></a>    libuv1-dev <span class="dt">\</span></span>
-<span id="annotated-cell-8-21"><a href="#annotated-cell-8-21" aria-hidden="true" tabindex="-1"></a>    <span class="kw">&amp;&amp;</span> <span class="fu">rm</span> <span class="at">-rf</span> /var/lib/apt/lists/<span class="pp">*</span></span>
-<span id="annotated-cell-8-22"><a href="#annotated-cell-8-22" aria-hidden="true" tabindex="-1"></a></span>
-<button class="code-annotation-anchor" data-target-cell="annotated-cell-8" data-target-annotation="12">12</button><span id="annotated-cell-8-23" class="code-annotation-target"><a href="#annotated-cell-8-23" aria-hidden="true" tabindex="-1"></a><span class="kw">WORKDIR</span> /app</span>
-<span id="annotated-cell-8-24"><a href="#annotated-cell-8-24" aria-hidden="true" tabindex="-1"></a></span>
-<button class="code-annotation-anchor" data-target-cell="annotated-cell-8" data-target-annotation="13">13</button><span id="annotated-cell-8-25" class="code-annotation-target"><a href="#annotated-cell-8-25" aria-hidden="true" tabindex="-1"></a><span class="kw">COPY</span> .Rprofile .</span>
-<span id="annotated-cell-8-26"><a href="#annotated-cell-8-26" aria-hidden="true" tabindex="-1"></a><span class="kw">COPY</span> renv/activate.R renv/activate.R</span>
-<span id="annotated-cell-8-27"><a href="#annotated-cell-8-27" aria-hidden="true" tabindex="-1"></a><span class="kw">COPY</span> renv.lock .</span>
-<span id="annotated-cell-8-28"><a href="#annotated-cell-8-28" aria-hidden="true" tabindex="-1"></a></span>
-<button class="code-annotation-anchor" data-target-cell="annotated-cell-8" data-target-annotation="14">14</button><span id="annotated-cell-8-29" class="code-annotation-target"><a href="#annotated-cell-8-29" aria-hidden="true" tabindex="-1"></a><span class="kw">RUN</span> <span class="ex">Rscript</span> <span class="at">-e</span> <span class="st">"renv::restore(prompt = FALSE)"</span></span>
-<span id="annotated-cell-8-30"><a href="#annotated-cell-8-30" aria-hidden="true" tabindex="-1"></a></span>
-<button class="code-annotation-anchor" data-target-cell="annotated-cell-8" data-target-annotation="15">15</button><span id="annotated-cell-8-31" class="code-annotation-target"><a href="#annotated-cell-8-31" aria-hidden="true" tabindex="-1"></a><span class="kw">COPY</span> plumber.R .</span>
-<span id="annotated-cell-8-32"><a href="#annotated-cell-8-32" aria-hidden="true" tabindex="-1"></a></span>
-<button class="code-annotation-anchor" data-target-cell="annotated-cell-8" data-target-annotation="16">16</button><span id="annotated-cell-8-33" class="code-annotation-target"><a href="#annotated-cell-8-33" aria-hidden="true" tabindex="-1"></a><span class="kw">ENV</span> MODEL_PATH=/data/model</span>
-<span id="annotated-cell-8-34"><a href="#annotated-cell-8-34" aria-hidden="true" tabindex="-1"></a></span>
-<button class="code-annotation-anchor" data-target-cell="annotated-cell-8" data-target-annotation="17">17</button><span id="annotated-cell-8-35" class="code-annotation-target"><a href="#annotated-cell-8-35" aria-hidden="true" tabindex="-1"></a><span class="kw">EXPOSE</span> 8080</span>
-<span id="annotated-cell-8-36"><a href="#annotated-cell-8-36" aria-hidden="true" tabindex="-1"></a></span>
-<button class="code-annotation-anchor" data-target-cell="annotated-cell-8" data-target-annotation="18">18</button><span id="annotated-cell-8-37" class="code-annotation-target"><a href="#annotated-cell-8-37" aria-hidden="true" tabindex="-1"></a><span class="kw">CMD</span> [<span class="st">"Rscript"</span>, <span class="st">"plumber.R"</span>]</span><div class="code-annotation-gutter-bg"></div><div class="code-annotation-gutter"></div></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Create a <code>Dockerfile</code> in <a href="https://github.com/mjfrigaard/do4ds-labs/tree/main/_labs/lab06/R/api"><code>_labs/lab06/R/api</code></a>:</p>
+<div style="font-style: italic;">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="annotated-cell-18"><pre class="sourceCode default code-annotation-code code-with-copy code-annotated"><code class="sourceCode default"><span id="annotated-cell-18-1"><a href="#annotated-cell-18-1" aria-hidden="true" tabindex="-1"></a>├── api.Rproj</span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-18" data-target-annotation="1">1</button><span id="annotated-cell-18-2" class="code-annotation-target"><a href="#annotated-cell-18-2" aria-hidden="true" tabindex="-1"></a>├── Dockerfile</span>
+<span id="annotated-cell-18-3"><a href="#annotated-cell-18-3" aria-hidden="true" tabindex="-1"></a>├── model.R</span>
+<span id="annotated-cell-18-4"><a href="#annotated-cell-18-4" aria-hidden="true" tabindex="-1"></a>├── models</span>
+<span id="annotated-cell-18-5"><a href="#annotated-cell-18-5" aria-hidden="true" tabindex="-1"></a>├── my-db.duckdb</span>
+<span id="annotated-cell-18-6"><a href="#annotated-cell-18-6" aria-hidden="true" tabindex="-1"></a>├── plumber.R</span>
+<span id="annotated-cell-18-7"><a href="#annotated-cell-18-7" aria-hidden="true" tabindex="-1"></a>├── README.md</span>
+<span id="annotated-cell-18-8"><a href="#annotated-cell-18-8" aria-hidden="true" tabindex="-1"></a>├── renv</span>
+<span id="annotated-cell-18-9"><a href="#annotated-cell-18-9" aria-hidden="true" tabindex="-1"></a>└── renv.lock</span>
+<span id="annotated-cell-18-10"><a href="#annotated-cell-18-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="annotated-cell-18-11"><a href="#annotated-cell-18-11" aria-hidden="true" tabindex="-1"></a>3 directories, 7 files</span><div class="code-annotation-gutter-bg"></div><div class="code-annotation-gutter"></div></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <dl class="code-annotation-container-hidden code-annotation-container-grid">
-<dt data-target-cell="annotated-cell-8" data-target-annotation="1">1</dt>
+<dt data-target-cell="annotated-cell-18" data-target-annotation="1">1</dt>
 <dd>
-<span data-code-cell="annotated-cell-8" data-code-lines="2" data-code-annotation="1">Base image: R 4.6.0 from Rocker project (Debian/Ubuntu-based)<br>
+<span data-code-cell="annotated-cell-18" data-code-lines="2" data-code-annotation="1">New <code>Dockerfile</code></span>
+</dd>
+</dl>
+</div>
+<p>Enter the following:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="annotated-cell-7"><pre class="sourceCode dockerfile code-annotation-code code-with-copy code-annotated"><code class="sourceCode dockerfile"><button class="code-annotation-anchor" data-target-cell="annotated-cell-7" data-target-annotation="1">1</button><span id="annotated-cell-7-1" class="code-annotation-target"><a href="#annotated-cell-7-1" aria-hidden="true" tabindex="-1"></a><span class="kw">FROM</span> rocker/r-ver:4.6.0</span>
+<span id="annotated-cell-7-2"><a href="#annotated-cell-7-2" aria-hidden="true" tabindex="-1"></a></span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-7" data-target-annotation="2">2</button><span id="annotated-cell-7-3" class="code-annotation-target"><a href="#annotated-cell-7-3" aria-hidden="true" tabindex="-1"></a><span class="kw">RUN</span> <span class="ex">apt-get</span> update <span class="kw">&amp;&amp;</span> <span class="ex">apt-get</span> install <span class="at">-y</span> <span class="at">--no-install-recommends</span> <span class="dt">\</span></span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-7" data-target-annotation="3">3</button><span id="annotated-cell-7-4" class="code-annotation-target"><a href="#annotated-cell-7-4" aria-hidden="true" tabindex="-1"></a>    libssl-dev <span class="dt">\</span></span>
+<span id="annotated-cell-7-5"><a href="#annotated-cell-7-5" aria-hidden="true" tabindex="-1"></a>    libcurl4-openssl-dev <span class="dt">\</span></span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-7" data-target-annotation="4">4</button><span id="annotated-cell-7-6" class="code-annotation-target"><a href="#annotated-cell-7-6" aria-hidden="true" tabindex="-1"></a>    libxml2-dev <span class="dt">\</span></span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-7" data-target-annotation="5">5</button><span id="annotated-cell-7-7" class="code-annotation-target"><a href="#annotated-cell-7-7" aria-hidden="true" tabindex="-1"></a>    libfontconfig1-dev <span class="dt">\</span></span>
+<span id="annotated-cell-7-8"><a href="#annotated-cell-7-8" aria-hidden="true" tabindex="-1"></a>    libharfbuzz-dev <span class="dt">\</span></span>
+<span id="annotated-cell-7-9"><a href="#annotated-cell-7-9" aria-hidden="true" tabindex="-1"></a>    libfribidi-dev <span class="dt">\</span></span>
+<span id="annotated-cell-7-10"><a href="#annotated-cell-7-10" aria-hidden="true" tabindex="-1"></a>    libfreetype6-dev <span class="dt">\</span></span>
+<span id="annotated-cell-7-11"><a href="#annotated-cell-7-11" aria-hidden="true" tabindex="-1"></a>    libpng-dev <span class="dt">\</span></span>
+<span id="annotated-cell-7-12"><a href="#annotated-cell-7-12" aria-hidden="true" tabindex="-1"></a>    libtiff5-dev <span class="dt">\</span></span>
+<span id="annotated-cell-7-13"><a href="#annotated-cell-7-13" aria-hidden="true" tabindex="-1"></a>    libjpeg-dev <span class="dt">\</span></span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-7" data-target-annotation="6">6</button><span id="annotated-cell-7-14" class="code-annotation-target"><a href="#annotated-cell-7-14" aria-hidden="true" tabindex="-1"></a>    cmake <span class="dt">\</span></span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-7" data-target-annotation="7">7</button><span id="annotated-cell-7-15" class="code-annotation-target"><a href="#annotated-cell-7-15" aria-hidden="true" tabindex="-1"></a>    libsodium-dev <span class="dt">\</span></span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-7" data-target-annotation="8">8</button><span id="annotated-cell-7-16" class="code-annotation-target"><a href="#annotated-cell-7-16" aria-hidden="true" tabindex="-1"></a>    libx11-dev <span class="dt">\</span></span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-7" data-target-annotation="9">9</button><span id="annotated-cell-7-17" class="code-annotation-target"><a href="#annotated-cell-7-17" aria-hidden="true" tabindex="-1"></a>    pandoc <span class="dt">\</span></span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-7" data-target-annotation="10">10</button><span id="annotated-cell-7-18" class="code-annotation-target"><a href="#annotated-cell-7-18" aria-hidden="true" tabindex="-1"></a>    xz-utils <span class="dt">\</span></span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-7" data-target-annotation="11">11</button><span id="annotated-cell-7-19" class="code-annotation-target"><a href="#annotated-cell-7-19" aria-hidden="true" tabindex="-1"></a>    libuv1-dev <span class="dt">\</span></span>
+<span id="annotated-cell-7-20"><a href="#annotated-cell-7-20" aria-hidden="true" tabindex="-1"></a>    cargo <span class="dt">\</span></span>
+<span id="annotated-cell-7-21"><a href="#annotated-cell-7-21" aria-hidden="true" tabindex="-1"></a>    rustc <span class="dt">\</span></span>
+<span id="annotated-cell-7-22"><a href="#annotated-cell-7-22" aria-hidden="true" tabindex="-1"></a>    <span class="kw">&amp;&amp;</span> <span class="fu">rm</span> <span class="at">-rf</span> /var/lib/apt/lists/<span class="pp">*</span></span>
+<span id="annotated-cell-7-23"><a href="#annotated-cell-7-23" aria-hidden="true" tabindex="-1"></a></span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-7" data-target-annotation="12">12</button><span id="annotated-cell-7-24" class="code-annotation-target"><a href="#annotated-cell-7-24" aria-hidden="true" tabindex="-1"></a><span class="kw">WORKDIR</span> /app</span>
+<span id="annotated-cell-7-25"><a href="#annotated-cell-7-25" aria-hidden="true" tabindex="-1"></a></span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-7" data-target-annotation="13">13</button><span id="annotated-cell-7-26" class="code-annotation-target"><a href="#annotated-cell-7-26" aria-hidden="true" tabindex="-1"></a><span class="kw">COPY</span> .Rprofile .</span>
+<span id="annotated-cell-7-27"><a href="#annotated-cell-7-27" aria-hidden="true" tabindex="-1"></a><span class="kw">COPY</span> renv/activate.R renv/activate.R</span>
+<span id="annotated-cell-7-28"><a href="#annotated-cell-7-28" aria-hidden="true" tabindex="-1"></a><span class="kw">COPY</span> renv.lock .</span>
+<span id="annotated-cell-7-29"><a href="#annotated-cell-7-29" aria-hidden="true" tabindex="-1"></a></span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-7" data-target-annotation="14">14</button><span id="annotated-cell-7-30" class="code-annotation-target"><a href="#annotated-cell-7-30" aria-hidden="true" tabindex="-1"></a><span class="kw">RUN</span> <span class="ex">Rscript</span> <span class="at">-e</span> <span class="st">"renv::restore(prompt = FALSE)"</span></span>
+<span id="annotated-cell-7-31"><a href="#annotated-cell-7-31" aria-hidden="true" tabindex="-1"></a></span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-7" data-target-annotation="15">15</button><span id="annotated-cell-7-32" class="code-annotation-target"><a href="#annotated-cell-7-32" aria-hidden="true" tabindex="-1"></a><span class="kw">COPY</span> plumber.R .</span>
+<span id="annotated-cell-7-33"><a href="#annotated-cell-7-33" aria-hidden="true" tabindex="-1"></a></span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-7" data-target-annotation="16">16</button><span id="annotated-cell-7-34" class="code-annotation-target"><a href="#annotated-cell-7-34" aria-hidden="true" tabindex="-1"></a><span class="kw">ENV</span> MODEL_PATH=/data/model</span>
+<span id="annotated-cell-7-35"><a href="#annotated-cell-7-35" aria-hidden="true" tabindex="-1"></a></span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-7" data-target-annotation="17">17</button><span id="annotated-cell-7-36" class="code-annotation-target"><a href="#annotated-cell-7-36" aria-hidden="true" tabindex="-1"></a><span class="kw">EXPOSE</span> 8080</span>
+<span id="annotated-cell-7-37"><a href="#annotated-cell-7-37" aria-hidden="true" tabindex="-1"></a></span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-7" data-target-annotation="18">18</button><span id="annotated-cell-7-38" class="code-annotation-target"><a href="#annotated-cell-7-38" aria-hidden="true" tabindex="-1"></a><span class="kw">CMD</span> [<span class="st">"Rscript"</span>, <span class="st">"plumber.R"</span>]</span><div class="code-annotation-gutter-bg"></div><div class="code-annotation-gutter"></div></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<dl class="code-annotation-container-hidden code-annotation-container-grid">
+<dt data-target-cell="annotated-cell-7" data-target-annotation="1">1</dt>
+<dd>
+<span data-code-cell="annotated-cell-7" data-code-lines="1" data-code-annotation="1">Base image: R 4.6.0 from the Rocker project (Ubuntu 24.04, <code>noble</code>)<br>
 </span>
 </dd>
-<dt data-target-cell="annotated-cell-8" data-target-annotation="2">2</dt>
+<dt data-target-cell="annotated-cell-7" data-target-annotation="2">2</dt>
 <dd>
-<span data-code-cell="annotated-cell-8" data-code-lines="4" data-code-annotation="2">Install system-level build dependencies required by R packages.</span>
+<span data-code-cell="annotated-cell-7" data-code-lines="3" data-code-annotation="2">Install system-level build dependencies required by R packages.</span>
 </dd>
-<dt data-target-cell="annotated-cell-8" data-target-annotation="3">3</dt>
+<dt data-target-cell="annotated-cell-7" data-target-annotation="3">3</dt>
 <dd>
-<span data-code-cell="annotated-cell-8" data-code-lines="5,6" data-code-annotation="3">OpenSSL and crypto libraries for <code>httr</code>, <code>curl</code>, <code>openssl</code> R packages<br>
+<span data-code-cell="annotated-cell-7" data-code-lines="4,5" data-code-annotation="3">OpenSSL and crypto libraries for <code>httr</code>, <code>curl</code>, <code>openssl</code> R packages<br>
 </span>
 </dd>
-<dt data-target-cell="annotated-cell-8" data-target-annotation="4">4</dt>
+<dt data-target-cell="annotated-cell-7" data-target-annotation="4">4</dt>
 <dd>
-<span data-code-cell="annotated-cell-8" data-code-lines="7" data-code-annotation="4">XML parsing for <code>xml2</code> package<br>
+<span data-code-cell="annotated-cell-7" data-code-lines="6" data-code-annotation="4">XML parsing for <code>xml2</code> package<br>
 </span>
 </dd>
-<dt data-target-cell="annotated-cell-8" data-target-annotation="5">5</dt>
+<dt data-target-cell="annotated-cell-7" data-target-annotation="5">5</dt>
 <dd>
-<span data-code-cell="annotated-cell-8" data-code-lines="8,14" data-code-annotation="5">Font rendering libraries for <code>ragg</code>, <code>svglite</code>, <code>systemfonts</code> packages</span>
+<span data-code-cell="annotated-cell-7" data-code-lines="7,13" data-code-annotation="5">Font rendering libraries for <code>ragg</code>, <code>svglite</code>, <code>systemfonts</code> packages</span>
 </dd>
-<dt data-target-cell="annotated-cell-8" data-target-annotation="6">6</dt>
+<dt data-target-cell="annotated-cell-7" data-target-annotation="6">6</dt>
 <dd>
-<span data-code-cell="annotated-cell-8" data-code-lines="15" data-code-annotation="6">Build tools for native compilation of R packages<br>
+<span data-code-cell="annotated-cell-7" data-code-lines="14" data-code-annotation="6">Build tools for native compilation of R packages<br>
 </span>
 </dd>
-<dt data-target-cell="annotated-cell-8" data-target-annotation="7">7</dt>
+<dt data-target-cell="annotated-cell-7" data-target-annotation="7">7</dt>
 <dd>
-<span data-code-cell="annotated-cell-8" data-code-lines="16" data-code-annotation="7">Cryptography library for <code>sodium</code> package<br>
+<span data-code-cell="annotated-cell-7" data-code-lines="15" data-code-annotation="7">Cryptography library for <code>sodium</code> package<br>
 </span>
 </dd>
-<dt data-target-cell="annotated-cell-8" data-target-annotation="8">8</dt>
+<dt data-target-cell="annotated-cell-7" data-target-annotation="8">8</dt>
 <dd>
-<span data-code-cell="annotated-cell-8" data-code-lines="17" data-code-annotation="8">X11 libraries for <code>clipr</code> package<br>
+<span data-code-cell="annotated-cell-7" data-code-lines="16" data-code-annotation="8">X11 development libraries (no package in <code>renv.lock</code> lists them; <code>clipr</code> calls <code>xclip</code> or <code>xsel</code> at runtime)<br>
 </span>
 </dd>
-<dt data-target-cell="annotated-cell-8" data-target-annotation="9">9</dt>
+<dt data-target-cell="annotated-cell-7" data-target-annotation="9">9</dt>
 <dd>
-<span data-code-cell="annotated-cell-8" data-code-lines="18" data-code-annotation="9">Document conversion for <code>knitr</code> package<br>
+<span data-code-cell="annotated-cell-7" data-code-lines="17" data-code-annotation="9">Pandoc document converter (<code>knitr</code> doesn’t need it, and <code>rmarkdown</code> isn’t in <code>renv.lock</code>)<br>
 </span>
 </dd>
-<dt data-target-cell="annotated-cell-8" data-target-annotation="10">10</dt>
+<dt data-target-cell="annotated-cell-7" data-target-annotation="10">10</dt>
 <dd>
-<span data-code-cell="annotated-cell-8" data-code-lines="19" data-code-annotation="10">Compression utilities for <code>duckdb</code> package extraction<br>
+<span data-code-cell="annotated-cell-7" data-code-lines="18" data-code-annotation="10"><code>xz</code> compression tools, which <code>duckdb</code> needs when it builds from source<br>
 </span>
 </dd>
-<dt data-target-cell="annotated-cell-8" data-target-annotation="11">11</dt>
+<dt data-target-cell="annotated-cell-7" data-target-annotation="11">11</dt>
 <dd>
-<span data-code-cell="annotated-cell-8" data-code-lines="20,21" data-code-annotation="11"><code>libuv</code> library for <code>fs</code> package<br>
+<span data-code-cell="annotated-cell-7" data-code-lines="19,22" data-code-annotation="11"><code>libuv</code> library for the <code>fs</code> package, and the Rust toolchain (<code>cargo</code>, <code>rustc</code>) for <code>waysign</code>, which <code>plumber2</code> needs through <code>routr</code>; then delete the <code>apt</code> package lists to keep the layer small<br>
 </span>
 </dd>
-<dt data-target-cell="annotated-cell-8" data-target-annotation="12">12</dt>
+<dt data-target-cell="annotated-cell-7" data-target-annotation="12">12</dt>
 <dd>
-<span data-code-cell="annotated-cell-8" data-code-lines="23" data-code-annotation="12">Set working directory for the application<br>
+<span data-code-cell="annotated-cell-7" data-code-lines="24" data-code-annotation="12">Set working directory for the application<br>
 </span>
 </dd>
-<dt data-target-cell="annotated-cell-8" data-target-annotation="13">13</dt>
+<dt data-target-cell="annotated-cell-7" data-target-annotation="13">13</dt>
 <dd>
-<span data-code-cell="annotated-cell-8" data-code-lines="25,27" data-code-annotation="13">Copy <code>renv</code> bootstrap files first (before application code) to leverage Docker’s layer caching<br>
+<span data-code-cell="annotated-cell-7" data-code-lines="26,28" data-code-annotation="13">Copy <code>renv</code> bootstrap files first (before application code) to leverage Docker’s layer caching<br>
 </span>
 </dd>
-<dt data-target-cell="annotated-cell-8" data-target-annotation="14">14</dt>
+<dt data-target-cell="annotated-cell-7" data-target-annotation="14">14</dt>
 <dd>
-<span data-code-cell="annotated-cell-8" data-code-lines="29" data-code-annotation="14">Restore R package dependencies from <code>renv.lock</code>.<br>
+<span data-code-cell="annotated-cell-7" data-code-lines="30" data-code-annotation="14">Restore R package dependencies from <code>renv.lock</code>.<br>
 </span>
 </dd>
-<dt data-target-cell="annotated-cell-8" data-target-annotation="15">15</dt>
+<dt data-target-cell="annotated-cell-7" data-target-annotation="15">15</dt>
 <dd>
-<span data-code-cell="annotated-cell-8" data-code-lines="31" data-code-annotation="15">Copy the application code after dependencies are installed<br>
+<span data-code-cell="annotated-cell-7" data-code-lines="32" data-code-annotation="15">Copy the application code after dependencies are installed<br>
 </span>
 </dd>
-<dt data-target-cell="annotated-cell-8" data-target-annotation="16">16</dt>
+<dt data-target-cell="annotated-cell-7" data-target-annotation="16">16</dt>
 <dd>
-<span data-code-cell="annotated-cell-8" data-code-lines="33" data-code-annotation="16">Set environment variable for model path (application-specific)<br>
+<span data-code-cell="annotated-cell-7" data-code-lines="34" data-code-annotation="16">Set environment variable for model path (application-specific)<br>
 </span>
 </dd>
-<dt data-target-cell="annotated-cell-8" data-target-annotation="17">17</dt>
+<dt data-target-cell="annotated-cell-7" data-target-annotation="17">17</dt>
 <dd>
-<span data-code-cell="annotated-cell-8" data-code-lines="35" data-code-annotation="17">Expose port where Plumber API will listen<br>
+<span data-code-cell="annotated-cell-7" data-code-lines="36" data-code-annotation="17">Expose port where Plumber API will listen<br>
 </span>
 </dd>
-<dt data-target-cell="annotated-cell-8" data-target-annotation="18">18</dt>
+<dt data-target-cell="annotated-cell-7" data-target-annotation="18">18</dt>
 <dd>
-<span data-code-cell="annotated-cell-8" data-code-lines="37" data-code-annotation="18">Start the Plumber API when container runs</span>
+<span data-code-cell="annotated-cell-7" data-code-lines="38" data-code-annotation="18">Start the Plumber API when container runs</span>
 </dd>
 </dl>
 <p>Using <code>--no-install-recommends</code> minimizes the image size. We’re copying <code>.Rprofile</code> and <code>renv</code> so the R package installation layer won’t rebuild unless <code>renv.lock</code> or bootstrap files change. The <code>.Rprofile</code> automatically sources <code>renv/activate.R</code>, which bootstraps <code>renv</code> and configures <code>.libPaths()</code> to use the project-local library before <code>restore()</code> runs. Placing <code>COPY plumber.R .</code> after <code>restore()</code> avoids reinstalling packages when only the app code changes.</p>
+<p>Start Docker Desktop:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="ex">systemctl</span> <span class="at">--user</span> start docker-desktop</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p><a href="img/lab6-docker-desktop-start.png" class="lightbox" data-gallery="quarto-lightbox-gallery-2"><img src="img/lab6-docker-desktop-start.png" class="img-fluid" style="width:100.0%"></a></p>
 <section id="build-the-image" class="level3">
 <h3 class="anchored" data-anchor-id="build-the-image">Build the image</h3>
-<p>Build the image (run this from new Terminal in <code>_labs/lab06/R/api/</code> directory):</p>
+<p>Build the image (run this from a new terminal in the <code>_labs/lab06/R/api/</code> folder):</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="ex">docker</span> build <span class="at">--no-cache</span> <span class="at">-t</span> penguin-model-r .</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>Adding <code>--no-cache</code> will re-run the <code>apt-get install</code> step and pick up all the system dependencies before attempting <code>renv::restore()</code>.</p>
 <p>In the Terminal, you should see something like:</p>
-<p><a href="img/lab6-r-docker-build.png" class="lightbox" data-gallery="quarto-lightbox-gallery-2"><img src="img/lab6-r-docker-build.png" class="img-fluid" style="width:100.0%"></a></p>
-<p>Just like with the Python API, docker is installing the dependencies and setting up the image.<a href="#fn1" class="footnote-ref" id="fnref1" role="doc-noteref"><sup>1</sup></a></p>
+<p><a href="img/lab6-r-docker-build.png" class="lightbox" data-gallery="quarto-lightbox-gallery-3"><img src="img/lab6-r-docker-build.png" class="img-fluid" style="width:100.0%"></a></p>
+<p>Just like with the Python API, Docker is installing the dependencies and setting up the image.<a href="#fn1" class="footnote-ref" id="fnref1" role="doc-noteref"><sup>1</sup></a></p>
 <p>When the build is complete, you’ll see it in the <strong>Builds</strong> tab (along with the previous Python image):</p>
-<p><a href="img/lab6-r-docker-build-desktop.png" class="lightbox" data-gallery="quarto-lightbox-gallery-3"><img src="img/lab6-r-docker-build-desktop.png" class="img-fluid" style="width:100.0%"></a></p>
+<p><a href="img/lab6-r-docker-build-desktop.png" class="lightbox" data-gallery="quarto-lightbox-gallery-4"><img src="img/lab6-r-docker-build-desktop.png" class="img-fluid" style="width:100.0%"></a></p>
 </section>
 <section id="run-the-container" class="level3">
 <h3 class="anchored" data-anchor-id="run-the-container">Run the container</h3>
@@ -1036,24 +1066,21 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">-v</span> <span class="st">"</span><span class="va">$(</span><span class="bu">pwd</span><span class="va">)</span><span class="st">/models"</span>:/data/model <span class="dt">\</span></span>
 <span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>  penguin-model-r</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>The <code>-v</code> flag mounts the local <code>models/</code> folder into the container at <code>/data/model</code>, which is where <code>MODEL_PATH</code> points by default in <code>plumber.R</code>. This keeps the model outside the image so it can be updated without a rebuild.</p>
-<p>In the Desktop, we’ll see R container running:</p>
-<p><a href="img/lab6-r-docker-desktop-container.png" class="lightbox" data-gallery="quarto-lightbox-gallery-4"><img src="img/lab6-r-docker-desktop-container.png" class="img-fluid" style="width:100.0%"></a></p>
+<p>The <code>-v</code> flag mounts the local <code>models/</code> folder into the container at <code>/data/model</code>, which is where the <code>Dockerfile</code> sets <code>MODEL_PATH</code> (<code>plumber.R</code> falls back to <code>models/</code> only when <code>MODEL_PATH</code> is unset). This keeps the model outside the image so it can be updated without a rebuild.</p>
+<p>In Docker Desktop, we’ll see the R container running:</p>
+<p><a href="img/lab6-r-docker-desktop-container.png" class="lightbox" data-gallery="quarto-lightbox-gallery-5"><img src="img/lab6-r-docker-desktop-container.png" class="img-fluid" style="width:100.0%"></a></p>
 <p>Test the running container:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="ex">curl</span> http://localhost:8080/ping</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>The response should be:</p>
 <div style="font-style: italic;">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb15"><pre class="sourceCode json code-with-copy"><code class="sourceCode json"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="fu">{</span></span>
-<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>  <span class="dt">"status"</span><span class="fu">:</span> <span class="ot">[</span></span>
-<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>  <span class="st">"alive"</span></span>
-<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>  <span class="ot">]</span><span class="fu">,</span></span>
-<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a>  <span class="dt">"timestamp"</span><span class="fu">:</span> <span class="ot">[</span></span>
-<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a>  <span class="st">"2026-06-28 14:15:00"</span></span>
-<span id="cb15-7"><a href="#cb15-7" aria-hidden="true" tabindex="-1"></a>  <span class="ot">]</span></span>
-<span id="cb15-8"><a href="#cb15-8" aria-hidden="true" tabindex="-1"></a><span class="fu">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb15"><pre class="sourceCode default code-with-copy"><code class="sourceCode default"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>{"status":["alive"],"timestamp":["2026-11-30 18:11:05"]}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
+<p>The timestamp is in UTC, the container’s time zone, so it can differ from the clock on the host.</p>
+</section>
+<section id="stop-the-container" class="level3">
+<h3 class="anchored" data-anchor-id="stop-the-container">Stop the container</h3>
 <p>To stop the container, run the following:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="ex">docker</span> stop penguin-model-r</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
@@ -1068,76 +1095,72 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <section id="final-project-files" class="level2">
 <h2 class="anchored" data-anchor-id="final-project-files">Final project files</h2>
 <div style="font-style: italic;">
-<div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="annotated-cell-19"><pre class="sourceCode bash code-annotation-code code-with-copy code-annotated"><code class="sourceCode bash"><span id="annotated-cell-19-1"><a href="#annotated-cell-19-1" aria-hidden="true" tabindex="-1"></a><span class="ex">├──</span> api.Rproj</span>
-<button class="code-annotation-anchor" data-target-cell="annotated-cell-19" data-target-annotation="1">1</button><span id="annotated-cell-19-2" class="code-annotation-target"><a href="#annotated-cell-19-2" aria-hidden="true" tabindex="-1"></a><span class="ex">├──</span> Dockerfile</span>
-<button class="code-annotation-anchor" data-target-cell="annotated-cell-19" data-target-annotation="2">2</button><span id="annotated-cell-19-3" class="code-annotation-target"><a href="#annotated-cell-19-3" aria-hidden="true" tabindex="-1"></a><span class="ex">├──</span> model.R</span>
-<button class="code-annotation-anchor" data-target-cell="annotated-cell-19" data-target-annotation="3">3</button><span id="annotated-cell-19-4" class="code-annotation-target"><a href="#annotated-cell-19-4" aria-hidden="true" tabindex="-1"></a><span class="ex">├──</span> models/</span>
-<button class="code-annotation-anchor" data-target-cell="annotated-cell-19" data-target-annotation="4">4</button><span id="annotated-cell-19-5" class="code-annotation-target"><a href="#annotated-cell-19-5" aria-hidden="true" tabindex="-1"></a><span class="ex">├──</span> my-db.duckdb</span>
-<button class="code-annotation-anchor" data-target-cell="annotated-cell-19" data-target-annotation="5">5</button><span id="annotated-cell-19-6" class="code-annotation-target"><a href="#annotated-cell-19-6" aria-hidden="true" tabindex="-1"></a><span class="ex">├──</span> plumber.R</span>
-<button class="code-annotation-anchor" data-target-cell="annotated-cell-19" data-target-annotation="6">6</button><span id="annotated-cell-19-7" class="code-annotation-target"><a href="#annotated-cell-19-7" aria-hidden="true" tabindex="-1"></a><span class="ex">├──</span> README.md</span>
-<span id="annotated-cell-19-8"><a href="#annotated-cell-19-8" aria-hidden="true" tabindex="-1"></a><span class="ex">├──</span> renv/ </span>
-<button class="code-annotation-anchor" data-target-cell="annotated-cell-19" data-target-annotation="7">7</button><span id="annotated-cell-19-9" class="code-annotation-target"><a href="#annotated-cell-19-9" aria-hidden="true" tabindex="-1"></a><span class="ex">│</span>   ├── activate.R</span>
-<button class="code-annotation-anchor" data-target-cell="annotated-cell-19" data-target-annotation="8">8</button><span id="annotated-cell-19-10" class="code-annotation-target"><a href="#annotated-cell-19-10" aria-hidden="true" tabindex="-1"></a><span class="ex">│</span>   ├── library/</span>
-<span id="annotated-cell-19-11"><a href="#annotated-cell-19-11" aria-hidden="true" tabindex="-1"></a><span class="ex">│</span>   │   └── linux-pop-noble/ </span>
-<button class="code-annotation-anchor" data-target-cell="annotated-cell-19" data-target-annotation="9">9</button><span id="annotated-cell-19-12" class="code-annotation-target"><a href="#annotated-cell-19-12" aria-hidden="true" tabindex="-1"></a><span class="ex">│</span>   ├── settings.json</span>
-<button class="code-annotation-anchor" data-target-cell="annotated-cell-19" data-target-annotation="10">10</button><span id="annotated-cell-19-13" class="code-annotation-target"><a href="#annotated-cell-19-13" aria-hidden="true" tabindex="-1"></a><span class="ex">│</span>   └── staging/</span>
-<button class="code-annotation-anchor" data-target-cell="annotated-cell-19" data-target-annotation="11">11</button><span id="annotated-cell-19-14" class="code-annotation-target"><a href="#annotated-cell-19-14" aria-hidden="true" tabindex="-1"></a><span class="ex">└──</span> renv.lock</span><div class="code-annotation-gutter-bg"></div><div class="code-annotation-gutter"></div></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="cell-annotation">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="annotated-cell-20"><pre class="sourceCode default code-annotation-code code-with-copy code-annotated"><code class="sourceCode default"><span id="annotated-cell-20-1"><a href="#annotated-cell-20-1" aria-hidden="true" tabindex="-1"></a>├── api.Rproj</span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-20" data-target-annotation="1">1</button><span id="annotated-cell-20-2" class="code-annotation-target"><a href="#annotated-cell-20-2" aria-hidden="true" tabindex="-1"></a>├── Dockerfile</span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-20" data-target-annotation="2">2</button><span id="annotated-cell-20-3" class="code-annotation-target"><a href="#annotated-cell-20-3" aria-hidden="true" tabindex="-1"></a>├── model.R</span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-20" data-target-annotation="3">3</button><span id="annotated-cell-20-4" class="code-annotation-target"><a href="#annotated-cell-20-4" aria-hidden="true" tabindex="-1"></a>├── models/</span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-20" data-target-annotation="4">4</button><span id="annotated-cell-20-5" class="code-annotation-target"><a href="#annotated-cell-20-5" aria-hidden="true" tabindex="-1"></a>├── my-db.duckdb</span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-20" data-target-annotation="5">5</button><span id="annotated-cell-20-6" class="code-annotation-target"><a href="#annotated-cell-20-6" aria-hidden="true" tabindex="-1"></a>├── plumber.R</span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-20" data-target-annotation="6">6</button><span id="annotated-cell-20-7" class="code-annotation-target"><a href="#annotated-cell-20-7" aria-hidden="true" tabindex="-1"></a>├── README.md</span>
+<span id="annotated-cell-20-8"><a href="#annotated-cell-20-8" aria-hidden="true" tabindex="-1"></a>├── renv/ </span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-20" data-target-annotation="7">7</button><span id="annotated-cell-20-9" class="code-annotation-target"><a href="#annotated-cell-20-9" aria-hidden="true" tabindex="-1"></a>│   ├── activate.R</span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-20" data-target-annotation="8">8</button><span id="annotated-cell-20-10" class="code-annotation-target"><a href="#annotated-cell-20-10" aria-hidden="true" tabindex="-1"></a>│   ├── library/</span>
+<span id="annotated-cell-20-11"><a href="#annotated-cell-20-11" aria-hidden="true" tabindex="-1"></a>│   │   └── linux-pop-noble/ </span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-20" data-target-annotation="9">9</button><span id="annotated-cell-20-12" class="code-annotation-target"><a href="#annotated-cell-20-12" aria-hidden="true" tabindex="-1"></a>│   ├── settings.json</span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-20" data-target-annotation="10">10</button><span id="annotated-cell-20-13" class="code-annotation-target"><a href="#annotated-cell-20-13" aria-hidden="true" tabindex="-1"></a>│   └── staging/</span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-20" data-target-annotation="11">11</button><span id="annotated-cell-20-14" class="code-annotation-target"><a href="#annotated-cell-20-14" aria-hidden="true" tabindex="-1"></a>└── renv.lock</span><div class="code-annotation-gutter-bg"></div><div class="code-annotation-gutter"></div></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <dl class="code-annotation-container-hidden code-annotation-container-grid">
-<dt data-target-cell="annotated-cell-19" data-target-annotation="1">1</dt>
+<dt data-target-cell="annotated-cell-20" data-target-annotation="1">1</dt>
 <dd>
-<span data-code-cell="annotated-cell-19" data-code-lines="2" data-code-annotation="1">Defines the container image to deploy this API (base image, dependencies, startup command)<br>
+<span data-code-cell="annotated-cell-20" data-code-lines="2" data-code-annotation="1">Defines the container image to deploy this API (base image, dependencies, startup command)<br>
 </span>
 </dd>
-<dt data-target-cell="annotated-cell-19" data-target-annotation="2">2</dt>
+<dt data-target-cell="annotated-cell-20" data-target-annotation="2">2</dt>
 <dd>
-<span data-code-cell="annotated-cell-19" data-code-lines="3" data-code-annotation="2">Script that trains and serializes the penguin regression model (<code>lm()</code>)<br>
+<span data-code-cell="annotated-cell-20" data-code-lines="3" data-code-annotation="2">Script that trains and serializes the penguin regression model (<code>lm()</code>)<br>
 </span>
 </dd>
-<dt data-target-cell="annotated-cell-19" data-target-annotation="3">3</dt>
+<dt data-target-cell="annotated-cell-20" data-target-annotation="3">3</dt>
 <dd>
-<span data-code-cell="annotated-cell-19" data-code-lines="4" data-code-annotation="3">Versioned, saved model artifact (the timestamp-named directory is a <code>vetiver</code> model board pin)</span>
+<span data-code-cell="annotated-cell-20" data-code-lines="4" data-code-annotation="3">The <code>pins</code> board that holds the <code>penguin_model</code> pin (each timestamp-named folder inside it is one version of the model)</span>
 </dd>
-<dt data-target-cell="annotated-cell-19" data-target-annotation="4">4</dt>
+<dt data-target-cell="annotated-cell-20" data-target-annotation="4">4</dt>
 <dd>
-<span data-code-cell="annotated-cell-19" data-code-lines="5" data-code-annotation="4">Local DuckDB database file with the <code>penguins</code> table that <code>model.R</code> creates and queries for training data.</span>
+<span data-code-cell="annotated-cell-20" data-code-lines="5" data-code-annotation="4">Local DuckDB database file with the <code>penguins</code> table that <code>model.R</code> creates and queries for training data.</span>
 </dd>
-<dt data-target-cell="annotated-cell-19" data-target-annotation="5">5</dt>
+<dt data-target-cell="annotated-cell-20" data-target-annotation="5">5</dt>
 <dd>
-<span data-code-cell="annotated-cell-19" data-code-lines="6" data-code-annotation="5">The main API definition: declares endpoints using <code>plumber</code> decorators (<code>#* @get</code>, <code>#* @post</code>, etc.)</span>
+<span data-code-cell="annotated-cell-20" data-code-lines="6" data-code-annotation="5">The main API definition: adds endpoints with <code>plumber2::api_get()</code> and <code>plumber2::api_post()</code> and starts the API with <code>plumber2::api_run()</code></span>
 </dd>
-<dt data-target-cell="annotated-cell-19" data-target-annotation="6">6</dt>
+<dt data-target-cell="annotated-cell-20" data-target-annotation="6">6</dt>
 <dd>
-<span data-code-cell="annotated-cell-19" data-code-lines="7" data-code-annotation="6">Project documentation<br>
+<span data-code-cell="annotated-cell-20" data-code-lines="7" data-code-annotation="6">Project documentation<br>
 </span>
 </dd>
-<dt data-target-cell="annotated-cell-19" data-target-annotation="7">7</dt>
+<dt data-target-cell="annotated-cell-20" data-target-annotation="7">7</dt>
 <dd>
-<span data-code-cell="annotated-cell-19" data-code-lines="9" data-code-annotation="7">Bootstrap script that initializes <code>renv</code> when the project is opened</span>
+<span data-code-cell="annotated-cell-20" data-code-lines="9" data-code-annotation="7">Bootstrap script that initializes <code>renv</code> when the project is opened</span>
 </dd>
-<dt data-target-cell="annotated-cell-19" data-target-annotation="8">8</dt>
+<dt data-target-cell="annotated-cell-20" data-target-annotation="8">8</dt>
 <dd>
-<span data-code-cell="annotated-cell-19" data-code-lines="10" data-code-annotation="8">Project-local R package library managed by <code>renv</code><br>
+<span data-code-cell="annotated-cell-20" data-code-lines="10" data-code-annotation="8">Project-local R package library managed by <code>renv</code><br>
 </span>
 </dd>
-<dt data-target-cell="annotated-cell-19" data-target-annotation="9">9</dt>
+<dt data-target-cell="annotated-cell-20" data-target-annotation="9">9</dt>
 <dd>
-<span data-code-cell="annotated-cell-19" data-code-lines="12" data-code-annotation="9"><code>renv</code> configuration options (e.g., snapshot type, ignored packages)<br>
+<span data-code-cell="annotated-cell-20" data-code-lines="12" data-code-annotation="9"><code>renv</code> configuration options (e.g., snapshot type, ignored packages)<br>
 </span>
 </dd>
-<dt data-target-cell="annotated-cell-19" data-target-annotation="10">10</dt>
+<dt data-target-cell="annotated-cell-20" data-target-annotation="10">10</dt>
 <dd>
-<span data-code-cell="annotated-cell-19" data-code-lines="13" data-code-annotation="10">Temporary directory <code>renv</code> uses when installing packages<br>
+<span data-code-cell="annotated-cell-20" data-code-lines="13" data-code-annotation="10">Temporary directory <code>renv</code> uses when installing packages<br>
 </span>
 </dd>
-<dt data-target-cell="annotated-cell-19" data-target-annotation="11">11</dt>
+<dt data-target-cell="annotated-cell-20" data-target-annotation="11">11</dt>
 <dd>
-<span data-code-cell="annotated-cell-19" data-code-lines="14" data-code-annotation="11">Lockfile recording exact package versions for reproducibility</span>
+<span data-code-cell="annotated-cell-20" data-code-lines="14" data-code-annotation="11">Lockfile recording exact package versions for reproducibility</span>
 </dd>
 </dl>
-</div>
-</div>
 </div>
 </section>
 <section id="recap" class="level2">
