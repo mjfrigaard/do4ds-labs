@@ -149,8 +149,7 @@ touch .Renviron
 
 ``` bash
 USE_S3=true
-AWS_ACCESS_KEY_ID=your_access_key
-AWS_SECRET_ACCESS_KEY=your_secret_key
+AWS_PROFILE=dev-deploy
 AWS_REGION=us-east-1
 ```
 
@@ -198,7 +197,7 @@ pins::pin_list(model_board)
 
 To load a model from S3 in our API, we’ll use the same approach:
 
-1.  Create the boardusing the same `USE_S3` environment variable that
+1.  Create the board using the same `USE_S3` environment variable that
     controls where it’s read from
 2.  The `USE_S3=true` means the credentials are automatically provided
     by the IAM role on EC2  

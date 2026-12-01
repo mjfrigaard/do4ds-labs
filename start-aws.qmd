@@ -10,7 +10,7 @@ source("_common.R")
 #| label: co_box_rev
 #| echo: false
 #| results: asis
-#| eval: true
+#| eval: false
 co_box(
   color = "o",
   look = "default", 
@@ -22,7 +22,7 @@ co_box(
 )
 ```
 
-This lab will cover creating AWS users, groups, attaching policies, creating access keys, and configuring the AWS command line interface (CLI).
+This chapter covers creating AWS users and groups, attaching policies, creating access keys, and configuring the AWS command line interface (CLI).
 
 ## AWS set up
 
@@ -32,11 +32,11 @@ When you first access AWS, your landing page will look something like this:
 
 ![AWS Console](img/lab7-aws-console.png){width="100%" fig-align="center"}
 
-This is your **AWS Console**, where you'll launch new instances, select storage devices, containers, etc. In the first part of this lab I'll cover Identity and Access Management (IAM) in the Console, and in the second part we'll install and configure the AWS CLI.
+This is your **AWS Console**, where you'll launch new instances, select storage devices, containers, etc. We'll start with Identity and Access Management (IAM) in the Console. Then we'll install and configure the AWS CLI.
 
 ## Identity and Access Management (IAM)
 
-Back in the **AWS Console**, we need to create a group, attach policies to this group, then create user.
+Back in the **AWS Console**, we need to create a group, attach policies to this group, then create a user.
 
 ### Creating Groups
 
@@ -44,7 +44,7 @@ In the **AWS Console**, we'll navigate to:
 
 **IAM** \> **IAM User groups** \> **Create group**
 
-![Look for IAMin 'Recently visited'](img/lab7-aws-console-iam.png){width="80%" fig-align="center"}
+![Look for IAM in 'Recently visited'](img/lab7-aws-console-iam.png){width="80%" fig-align="center"}
 
 ![Select 'IAM user groups'](img/lab7-aws-create-group.png){width="100%" fig-align="center"}
 
@@ -87,7 +87,7 @@ At this point, we're given a chance to review our selections before confirming, 
 
 ### IAM: Core concepts
 
-AWS IAM is somewhat like like Linux users and groups, but instead of file permissions, IAM uses *policies* to control who can do what, and where. Three core concepts to know about AWS IAM:
+AWS IAM is somewhat like Linux users and groups, but instead of file permissions, IAM uses *policies* to control who can do what, and where. Three core concepts to know about AWS IAM:
 
 1.  A **`user`** is an identity (a person or a service).[^iam-users]      
 2.  A **`group`** is a collection of `users` that share permissions.[^iam-groups]     
@@ -109,12 +109,12 @@ Users don't get permissions directly, they inherit permissions from the groups t
 | IAM Policy (JSON file)                          | File permissions (`rwx`) |
 | IAM Users list                                  | `/etc/passwd`            |
 | Elevated permissions granted by attached policy | `sudo`                   |
-| Access vis access key ID + secret access key    | SSH keys                 |
+| Access via access key ID + secret access key    | SSH keys                 |
 
-So far, we've created/logged into our AWS account, then from the **AWS Console**, we 1) created an IAM group, 2) attached IAM policies to the IAM group, 3) created an IAM user, and 4) assigned that user to the IAM group.
+So far, we've created or logged into our AWS account. Then, from the **AWS Console**, we 1) created an IAM group, 2) attached IAM policies to the IAM group, 3) created an IAM user, and 4) assigned that user to the IAM group.
 
 ```{mermaid}
-%%| fig-cap: ‘IAM users, groups and policies’
+%%| fig-cap: 'IAM users, groups, and policies'
 %%| fig-width: 7.0
 %%| fig-align: 'center'
 %%{init: {'theme': 'base', 'look': 'classic', 'themeVariables': {'fontFamily': 'monospace'}}}%%
@@ -139,7 +139,7 @@ graph TD
 For example, say we have a new developer, Alice (`alice`). Alice wouldn't get any permissions herself, but she'd be a member of the `devs` group, which has a `S3ReadWrite` policy attached, which allows Alice access to the `my-data` bucket.
 
 ```{mermaid}
-%%| fig-cap: ‘Policies and permissions’
+%%| fig-cap: 'Policies and permissions'
 %%| fig-width: 7.0
 %%| fig-align: 'center'
 %%{init: {'theme': 'base', 'look': 'classic', 'themeVariables': {'fontFamily': 'monospace'}}}%%
@@ -160,12 +160,12 @@ graph LR
     
 ```
 
-A policy is like a permissions file that specifies and **effect** (allow or deny), an **action** (what operation, like `s3:PutObject`), and the **resource** (what it applies to, i.e., a specific bucket).[^start-aws-1]
+A policy is like a permissions file. It specifies an **effect** (allow or deny), an **action** (what operation, like `s3:PutObject`), and the **resource** (what it applies to, i.e., a specific bucket).[^start-aws-1]
 
 [^start-aws-1]: This is conceptually similar to a Linux ACL entry, but scoped to AWS API actions instead of filesystem operations.
 
 ```{mermaid}
-%%| fig-cap: ‘Policy effects, actions, and resources’
+%%| fig-cap: 'Policy effects, actions, and resources'
 %%| fig-width: 7.0
 %%| fig-align: 'center'
 %%{init: {'theme': 'base', 'look': 'classic', 'themeVariables': {'fontFamily': 'monospace'}}}%%
@@ -187,7 +187,7 @@ graph LR
 Like a Linux user being in multiple groups (`sudo`, `docker`, `www-data`), an IAM user can belong to multiple IAM groups. Consider the user `alice` below:
 
 ```{mermaid}
-%%| fig-cap: ‘Multiple IAM groups’
+%%| fig-cap: 'Multiple IAM groups'
 %%| fig-width: 7.0
 %%| fig-align: 'center'
 %%{init: {'theme': 'base', 'look': 'classic', 'themeVariables': {'fontFamily': 'monospace'}}}%%
@@ -225,7 +225,7 @@ Alice ends up with the *combined* permissions of both `devs` and `ops` groups (j
 In AWS, identities can be *human users* (i.e., people like `alice` logging in via console or CLI). But identities can also be *service/automation users*, which are things like GitHub Actions or applications that need programmatic access (like a system account or a service account key).
 
 ```{mermaid}
-%%| fig-cap: ‘Humans and services’
+%%| fig-cap: 'Humans and services'
 %%| fig-width: 7.0
 %%| fig-align: 'center'
 %%{init: {'theme': 'base', 'look': 'classic', 'themeVariables': {'fontFamily': 'monospace'}}}%%
@@ -254,7 +254,7 @@ graph TD
 Below is a full picture of IAM users, groups, policies and resources. We'll be using all of these to stand up an EC2 instance, put our model data into an S3 bucket, and give GitHub Actions access to that bucket.
 
 ```{mermaid}
-%%| fig-cap: ‘Humans and services’
+%%| fig-cap: 'IAM users, groups, policies, and roles'
 %%| fig-width: 7.0
 %%| fig-align: 'center'
 %%{init: {'theme': 'base', 'look': 'classic', 'themeVariables': {'fontFamily': 'monospace'}}}%%
@@ -282,7 +282,7 @@ graph TD
     
 ```
 
-[**IAM Roles**](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles.html) (not covered in depth here) are like temporary identities services assume, e.g., an EC2 instance assuming a role to access S3 without needing stored credentials at all. This is the more secure long-term pattern, but access keys are the simpler starting point.
+[**IAM Roles**](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles.html) (not covered in depth here) are like temporary identities that services assume. For example, an EC2 instance can assume a role to access S3 without any stored credentials. This is the more secure long-term pattern, but access keys are the simpler starting point.
 
 ## Creating Access Keys
 
@@ -350,10 +350,8 @@ You should see:
 
 ::: {style="font-style: italic;"}
 
-```{bash}
-#| eval: false 
-#| code-fold: false 
-# You can now run: /usr/local/bin/aws --version
+```{verbatim}
+You can now run: /usr/local/bin/aws --version
 ```
 
 :::
@@ -368,10 +366,8 @@ aws --version
 
 ::: {style="font-style: italic;"}
 
-```{bash}
-#| eval: false 
-#| code-fold: false 
-# aws-cli/2.35.15 Python/3.14.5 Linux/7.0.11-76070011-generic exe/x86_64.pop.24
+```{verbatim}
+aws-cli/2.35.15 Python/3.14.5 Linux/7.2.15-76070215-generic exe/x86_64.pop.24
 ```
 
 :::
@@ -386,7 +382,7 @@ Use the `aws login` command to log in with the Terminal:
 aws login
 ```
 
-Select a region by clicking <kbd>Enter</kbd>:
+Select a region by pressing <kbd>Enter</kbd>:
 
 ::: {style="font-style: italic;"}
 
@@ -436,7 +432,7 @@ I used the `aws login` command from the Terminal, but still needed an Access Key
 
 ### AWS Terminology Review
 
-We've just created a new group, user, access key ID, *and* secret access key. Lets review these before going forward, because it got confusing for me the first time I completed this lab.
+We've just created a new group, user, access key ID, *and* secret access key. Let's review these before going forward, because it got confusing for me the first time I completed this lab.
 
 #### 1. What is an ARN?
 
@@ -444,9 +440,9 @@ We've just created a new group, user, access key ID, *and* secret access key. Le
 
 ![](img/lab7-aws-user-arn.png){width="80%" fig-align="center"}
 
-The ARN a unique identifier for a specific AWS resource (a user, bucket, instance, policy, etc).[^start-aws-2] ARNs are similar to fully qualified file paths, but for AWS resources.
+The ARN is a unique identifier for a specific AWS resource (a user, bucket, instance, policy, etc).[^start-aws-2] ARNs are similar to fully qualified file paths, but for AWS resources.
 
-[^start-aws-2]: Read more about AWS ARN's in the [official documentation](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference-arns.html).
+[^start-aws-2]: Read more about AWS ARNs in the [official documentation](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference-arns.html).
 
 This is how it works:
 
@@ -468,14 +464,14 @@ arn:aws:iam::ACCOUNT_ID:user/mjfrigaard-cli
 | `user/mjfrigaard-cli` | Resource | this is an IAM **user** named `mjfrigaard-cli` |
 
 ```{mermaid}
-%%| fig-cap: ‘Amazon Resource Names (ARNs) uniquely identify AWS resources’
+%%| fig-cap: 'Amazon Resource Names (ARNs) uniquely identify AWS resources'
 %%| fig-width: 7.0
 %%| fig-align: 'center'
 %%{init: {'theme': 'base', 'look': 'classic', 'themeVariables': {'fontFamily': 'monospace'}}}%%
 
 graph LR
     ARN["ARN"] --"Partition"--> Partition("<strong>aws</strong>")
-    ARN --"Service"--> Service("<strong>iam<br>s3<br>ec2")
+    ARN --"Service"--> Service("<strong>iam<br>s3<br>ec2</strong>")
     ARN --"Region"--> Region("<strong>us-east-1 </strong>")
     ARN --"Account ID"--> Account("<strong>ACCOUNT_ID</strong>")
     ARN --"Resource Path"--> Resource("<strong>user/mjfrigaard-cli</strong>")
@@ -493,7 +489,7 @@ In plain English: *"IAM user named `mjfrigaard-cli` in AWS account `ACCOUNT_ID`.
 
 **Should I keep my ARN a secret?**
 
-No--ARNs are not credentials. They are identifiers, similar to a username or a URL. It's safe to share, log, or put in documentation. It does not grant access by itself (they just identify a resource).
+No. ARNs are not credentials. They are identifiers, similar to a username or a URL. It's safe to share, log, or put in documentation. It does not grant access by itself (they just identify a resource).
 
 However, you should keep the Access Key ID + Secret Access Key secret, because these are used to authenticate.
 
@@ -509,13 +505,13 @@ To create an account alias, use the following command:
 aws iam create-account-alias --account-alias my-company-name
 ```
 
-This changes your console log in URL from:
+This adds a second Console sign in URL. The original URL with the Account ID still works:
 
 ```{verbatim}
 https://ACCOUNT_ID.signin.aws.amazon.com/console
 ```
 
-to:
+The new URL uses the alias:
 
 ```{verbatim}
 https://my-company-name.signin.aws.amazon.com/console
@@ -540,7 +536,7 @@ This will prompt you for:
 3.  Region (`us-east-1`)
 4.  Output format (`json`)
 
-The commands above only create a named credential profile stored locally at the following location (nothing was sent to AWS yet):
+The command above only creates a named credential profile, stored locally in the files below (nothing was sent to AWS yet):
 
 ```{verbatim}
 ~/.aws/credentials   (keys)
@@ -559,22 +555,26 @@ This asks AWS: *"Using these credentials, who am I?"*
 
 It returns the following:
 
-``` json
+::: {style="font-style: italic;"}
+
+```{verbatim}
 {
-    "UserId": "AWS_ACCESS_KEY_ID",
-    "Account": "NUMBER_SET",
+    "UserId": "USER_ID",
+    "Account": "ACCOUNT_ID",
     "Arn": "arn:aws:iam::ACCOUNT_ID:user/mjfrigaard-cli"
 }
 ```
 
+:::
+
 AWS's security token service (STS) validated our keys and returned:
 
-* `UserId`: unique internal ID for this IAM user
+* `UserId`: unique internal ID for this IAM user (not the access key ID)
 * `Account`: AWS account number
 * `Arn`: confirms we are authenticated as `mjfrigaard-cli`
 
 ```{mermaid}
-%%| fig-cap: ‘Humans and services’
+%%| fig-cap: 'Checking credentials with STS'
 %%| fig-width: 7.0
 %%| fig-align: 'center'
 %%{init: {'theme': 'base', 'look': 'classic', 'themeVariables': {'fontFamily': 'monospace'}}}%%
@@ -582,7 +582,7 @@ AWS's security token service (STS) validated our keys and returned:
 
 graph LR
     CLI(["CLI<br>(stored keys)"])
-    STS("<strong>get-caller-identity<strong>")
+    STS("<strong>get-caller-identity</strong>")
     CLI --"Security<br>Token<br>Service"--> STS
     STS --Returns--> Response("<strong>UserId<br>Account<br>Arn</strong>")
     

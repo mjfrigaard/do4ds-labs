@@ -27,7 +27,7 @@ else:
     print(f":-] Loading from local path: {model_path}")
 
 # read pinned model
-sklearn_model = model_board.pin_read("penguin_model")
+sklearn_model = model_board.pin_read("penguin_lab07_model")
 print(f":-] Successfully loaded model: {type(sklearn_model)}")
 
 # check model for the features it expects

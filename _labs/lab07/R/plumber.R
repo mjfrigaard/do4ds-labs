@@ -18,7 +18,7 @@ if (Sys.getenv("USE_S3") == "true") {
 }
 
 # read pinned vetiver model ----
-v <- vetiver::vetiver_pin_read(model_board, "penguin_model")
+v <- vetiver::vetiver_pin_read(model_board, "penguin_lab07_model")
 
 # print model info ----
 cat("\n=== Model Loaded Successfully ===\n")

@@ -10,7 +10,7 @@ source("_common.R")
 #| label: co_box_rev
 #| echo: false
 #| results: asis
-#| eval: true
+#| eval: false
 co_box(
   color = "o",
   look = "default", 
@@ -22,33 +22,39 @@ co_box(
 )
 ```
 
-Lab 6 packaged the penguin model API in a Docker container on our local machine. Lab 7 moves that work to the cloud, where we rent servers and storage instead of running everything locally.
+This lab answers the comprehension questions from [Chapter 7](https://do4ds.com/chapters/sec2/2-1-cloud.html) of DO4DS (The Cloud). [Lab 6](lab06.qmd) packaged the penguin model API in a Docker container on our local machine. Lab 7 moves that work to the cloud, where we rent servers and storage instead of running everything locally. The DO4DS labs [get started with AWS](https://do4ds.com/chapters/sec2/2-1-cloud.html#lab-getting-started-with-aws) by launching an EC2 instance, then [put the penguins data and model in S3](https://do4ds.com/chapters/sec2/2-1-cloud.html#lab-put-the-penguins-data-and-model-in-s3).
+
+{{< include _al2-note.qmd >}}
 
 ## Comprehension questions
 
-> *What are two reasons you should consider going to the cloud?*
+### Going to the cloud
+
+> "*What are two reasons you should consider going to the cloud?*"
 
 Two primary reasons to move to the cloud include:
 
-* The ability to rapidly increase/decrease computing resources to match demand without investing in physical hardware (i.e., scalability)\
+* The ability to rapidly increase or decrease computing resources to match demand without investing in physical hardware (i.e., scalability)
 * The cloud provider handles much of the underlying infrastructure management, such as hardware repairs, power, and cooling (i.e., reduce maintenance).
 
-> *What’s one reason you shouldn’t?*
+> "*What’s one reason you shouldn’t?*"
 
 One reason we might avoid the cloud is *cost unpredictability*. While we only pay for what we use, unmonitored usage or unexpected spikes in demand can lead to much higher monthly bills than anticipated.
 
-> *What is the difference between PaaS, IaaS, and SaaS?*
+### Cloud service types
+
+> "*What is the difference between PaaS, IaaS, and SaaS?*"
 
 The differences lie in how much of the technology stack we manage versus how much the provider manages:
 
 ```{mermaid}
-%%| fig-cap: ‘Cloud acronyms’
+%%| fig-cap: 'Cloud acronyms'
 %%| fig-width: 7.0
 %%| fig-align: 'center'
-%%{init: {'theme': 'base', 'look': 'classic', 'themeVariables': {'fontFamily': 'monospace'}}}%%
+%%{init: {'theme': 'base', 'look': 'classic', 'themeVariables': {'fontFamily': 'monospace', 'fontSize': '16px'}}}%%
 
 graph LR
-    subgraph "User Management Level"
+    subgraph "Responsibility"
         SaaS("SaaS: You manage<br>only usage")
         PaaS("PaaS: You manage<br>apps & data")
         IaaS("IaaS: You manage<br>OS, apps, &<br>data")
@@ -73,23 +79,56 @@ The table below covers other differences:
 | PaaS    | Platform as a Service       | User manages applications and data    |
 | SaaS    | Software as a Service       | User manages only usage               |
 
-> *What’s an example of each that you’re familiar with?*
+> "*What’s an example of each that you’re familiar with?*"
 
 | Acronym | Description | Example |
 |:---|----|:---|
 | IaaS | Provides raw computing resources like virtual servers and networking. | [Azure](https://azure.microsoft.com/en-us/resources/cloud-computing-dictionary/what-is-iaas) |
-| PaaS | Provides a framework for developers to build and deploy apps without managing the OS. | [Posit Workbench](https://posit.co/products/enterprise/workbench) |
+| PaaS | Provides a framework for developers to build and deploy apps without managing the OS. | [Posit Connect Cloud](https://connect.posit.cloud) |
 | SaaS | Delivers finished software applications over the internet. | [Teams](https://www.microsoft.com/en-us/microsoft-teams/log-in) |
 
-> *What are the names of AWS’s services for: renting a server, filesystem storage, blob storage?*
+### AWS services
+
+> "*What are the names of AWS’s services for: renting a server, filesystem storage, blob storage?*"
 
 * **If you are renting a server:** [Amazon EC2 (Elastic Compute Cloud)](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/concepts.html)
-* **For filesystem storage:** [Amazon EFS (Elastic File System)](https://docs.aws.amazon.com/efs/latest/ug/whatisefs.html)
-* **for blob storage:** [Amazon S3 (Simple Storage Service)](https://docs.aws.amazon.com/AmazonS3/latest/userguide/Welcome.html)
+* **For filesystem storage:** [Amazon EBS (Elastic Block Store)](https://docs.aws.amazon.com/ebs/latest/userguide/what-is-ebs.html) is the disk attached to an EC2 instance. [Amazon EFS (Elastic File System)](https://docs.aws.amazon.com/efs/latest/ug/whatisefs.html) is a shared file system that many instances can mount at once.
+* **For blob storage:** [Amazon S3 (Simple Storage Service)](https://docs.aws.amazon.com/AmazonS3/latest/userguide/Welcome.html)
 
 ## Setting Up AWS and S3
 
-The lab for this section is broken into two parts: getting started with AWS and putting the penguins data and model in S3. I've put the original files in the [`original/` folder](https://github.com/mjfrigaard/do4ds-labs/tree/main/_labs/lab07/original), and separated the labs into `original`, `R`, and `Python` folders.
+The DO4DS lab comes in two parts: getting started with AWS and putting the penguins data and model in S3. This book splits them into four chapters:
+
+1. [Getting started with AWS](start-aws.qmd): create an IAM group and user, an access key, and a `dev-deploy` profile for the AWS CLI on our local machine.
+
+2. [Stand up an EC2 instance](aws-ec2.qmd): create a key pair, a security group, and an IAM role. Then launch an Amazon Linux 2 (AL2) instance with the AWS CLI. DO4DS launches an Ubuntu instance from the Console instead. [Lab 10](upgrade-al2023.qmd) moves the instance to Amazon Linux 2023.
+
+3. [Create S3 & Push/Pull Data](s3-data.qmd): create the `penguin-vetiver-model-data` bucket and write the Python and R models to it with `pins`.
+
+4. [GitHub Actions and S3](gha-s3.qmd): connect GitHub to AWS with OpenID Connect (OIDC). A workflow then publishes the models to S3 on every push to the `lab07-s3` branch.
+
+I've put the original files in the [`original/` folder](https://github.com/mjfrigaard/do4ds-labs/tree/main/_labs/lab07/original), and separated the labs into `original`, `R`, and `Python` folders. The original files from the DO4DS [`_labs/lab7`](https://github.com/alexkgold/do4ds/tree/main/_labs/lab7) folder are below:
+
+::: {style="font-style: italic;"}
+
+```{verbatim}
+original
+├── docker
+│   ├── app.py #<1>
+│   ├── Dockerfile #<2>
+│   └── vetiver_requirements.txt #<3>
+├── model-vetiver-s3.qmd #<4>
+└── publish-s3.yml #<5>
+
+2 directories, 5 files
+```
+1.  `vetiver` API that reads a fixed version of the `penguin_model` pin from the `do4ds-lab` S3 bucket (`pins.board_s3()`)
+2.  Dockerfile generated by `vetiver`: starts from `python:3.9` and runs the API with `uvicorn` on port 8080
+3.  Python packages for the API, pinned with `pip-compile`
+4.  Fits the linear regression model and writes it to the `do4ds-lab` S3 bucket with `vetiver_pin_write()`
+5.  GitHub Actions workflow that renders and publishes the site to `gh-pages` on every push to `main`, with AWS access keys stored as repository secrets
+
+:::
 
 ## Recap
 
@@ -97,6 +136,6 @@ The lab for this section is broken into two parts: getting started with AWS and 
 
 2. IaaS, PaaS, and SaaS differ in how much of the stack we manage. With IaaS we manage the OS, apps, and data; with PaaS we manage apps and data; with SaaS we manage only usage.
 
-3. AWS's services for renting a server, filesystem storage, and blob storage are EC2, EFS, and S3. The chapters that follow put EC2 and S3 to work.
+3. AWS's services for renting a server, filesystem storage, and blob storage are EC2, EBS (or EFS for shared storage), and S3. The four chapters that follow launch an AL2 instance on EC2 and publish the models to S3, first by hand and then with GitHub Actions.
 
 We'll start by setting up IAM users and the AWS CLI in [Getting started with AWS](start-aws.qmd).

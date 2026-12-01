@@ -10,7 +10,7 @@ source("_common.R")
 #| label: co_box_rev
 #| echo: false
 #| results: asis
-#| eval: true
+#| eval: false
 co_box(
   color = "o",
   look = "default", 
@@ -31,7 +31,7 @@ This is the second part of lab 7. It assumes you've set up your AWS group, user,
 EC2 is a rentable Linux (or Windows) machine in AWS's data center. You get `root`/`sudo` access like any VM. AWS handles the physical hardware; we handle the OS, packages, and running our app (in this case, a model API).
 
 ```{mermaid}
-%%| fig-cap: ‘EC2 Instances’
+%%| fig-cap: 'EC2 Instances'
 %%| fig-width: 7.0
 %%| fig-align: 'center'
 %%{init: {'theme': 'base', 'look': 'classic', 'themeVariables': {'fontFamily': 'monospace'}}}%%
@@ -78,11 +78,11 @@ Below we're going to cover some basic concepts and terminology for using EC2 ins
 | **Instance profile / IAM role** | Lets the EC2 box itself have AWS permissions (e.g. to pull from S3) without storing keys on disk                                          |
 +---------------------------------+-------------------------------------------------------------------------------------------------------------------------------------------+
 
-We're going to 'stand up' an EC2 instance using the aws CLI (i.e., from our Terminal).
+We're going to stand up an EC2 instance using the aws CLI (i.e., from our Terminal).
 
 ### Creating a Key Pair
 
-First, we need to create the `~/.ssh.` folder:
+First, we need to create the `~/.ssh` folder:
 
 ```{bash}
 #| eval: false 
@@ -135,7 +135,7 @@ co_box(
 
 1. `ec2 create-key-pair` will create both public and private keys; the public key is stored in AWS, and the private key is returned (once)   
 2. We set the `aws-dev` name and reference it later when launching the EC2 instance (i.e., with `--key-name` on `run-instances`)         
-3. Specifying the `--qyery` as `'KeyMaterial'` reduces the output (without this, we'd get the full JSON blob)             
+3. Specifying the `--query` as `'KeyMaterial'` reduces the output (without this, we'd get the full JSON blob)             
 4. `output text` ensures the key is saved cleanly without quotes or escape characters     
 5. `--profile` uses the `dev-deploy` profile credentials to run the command, then redirects (`>`) the output into a `.pem` file in our SSH directory
 
@@ -298,7 +298,7 @@ These commands should return something like the following:
             "IpProtocol": "tcp",
             "FromPort": 22,
             "ToPort": 22,
-            "CidrIpv4": "70.163.154.253/32",
+            "CidrIpv4": "203.0.113.42/32",
             "SecurityGroupRuleArn": "arn:aws:ec2:us-east-1:ACCOUNT_ID:security-group-rule/sgr-016b1800a27252666"
         }
     ]
@@ -334,13 +334,13 @@ We successfully opened port 22 (SSH) so only our current IP can attempt to conne
 The security group is like a bouncer who decides who's allowed to knock on which doors (ports).
 
 ```{mermaid}
-%%| fig-cap: ‘EC2 Instances’
+%%| fig-cap: 'Security Group Rules'
 %%| fig-width: 7.0
 %%| fig-align: 'center'
 %%{init: {'theme': 'base', 'look': 'classic', 'themeVariables': {'fontFamily': 'monospace'}}}%%
 
 graph TD
-    Internet(["Internet"]) -->|"Port <code>8000</code> open"| SG("Security<br>Group")
+    Internet(["Internet"]) --x|"Other ports<br>blocked"| SG("Security<br>Group")
     Us(["Our IP only"]) -->|"Port <code>22</code> SSH"| SG
     SG --> EC2["EC2 Instance"]
     
@@ -354,7 +354,7 @@ graph TD
 
 ### Security group rules for a web app behind a proxy
 
-The port 22 rule above is enough for SSH only access. An instance that also serves a web app behind a reverse proxy (nginx terminating TLS, as in [Configure SSL](configure-ssl.qmd)) needs exactly two inbound rules, no more:
+The port 22 rule above is enough for SSH only access. Some instances also serve a web app behind a reverse proxy (nginx terminating TLS, as in [Configure SSL](configure-ssl.qmd)). These need exactly two inbound rules, no more:
 
 ```{r}
 #| label: co_box_sg_web_rules
@@ -384,7 +384,7 @@ Since our end goal is pulling models from an S3 bucket onto the instance, we nee
 An IAM role lets the EC2 instance itself authenticate to AWS (no stored credentials, no hardcoded keys). AWS issues temporary credentials automatically behind the scenes.
 
 ```{mermaid}
-%%| fig-cap: ‘EC2 Instances & IAM Roles’
+%%| fig-cap: 'EC2 Instances & IAM Roles'
 %%| fig-width: 7.0
 %%| fig-align: 'center'
 %%{init: {'theme': 'base', 'look': 'classic', 'themeVariables': {'fontFamily': 'monospace'}}}%%
@@ -411,7 +411,7 @@ Three pieces are required:
 3.  **Instance profile**: the container that lets EC2 actually use the role
 
 ```{mermaid}
-%%| fig-cap: ‘IAM Roles, Trust Policies, Permission Policies, and Instance Profiles’
+%%| fig-cap: 'IAM Roles, Trust Policies, Permission Policies, and Instance Profiles'
 %%| fig-width: 7.0
 %%| fig-align: 'center'
 %%{init: {'theme': 'base', 'look': 'classic', 'themeVariables': {'fontFamily': 'monospace'}}}%%
@@ -431,7 +431,7 @@ graph LR
 
 #### Attach Permissions to Group
 
-Recall the users inherit permissions from groups, so we'll need to grant our group (`dev-deploy-group`) permissions for our user (`mjfrigaard-cli`) to use.
+Recall that users inherit permissions from groups, so we'll need to grant our group (`dev-deploy-group`) permissions for our user (`mjfrigaard-cli`) to use.
 
 1.  In the **AWS Console**, we want to attach `IAMFullAccess` to `dev-deploy-group`:
 
@@ -580,7 +580,7 @@ aws iam add-role-to-instance-profile \
 `add-role-to-instance-profile` returns nothing on success (this is normal AWS CLI behavior, no news is good news).
 
 ```{mermaid}
-%%| fig-cap: 'Create Role & Attach Policy'
+%%| fig-cap: 'Add Role to Instance Profile'
 %%| fig-width: 7.0
 %%| fig-align: 'center'
 %%{init: {'theme': 'base', 'look': 'classic', 'themeVariables': {'fontFamily': 'monospace'}}}%%
@@ -599,7 +599,45 @@ graph TD
 
 #### Launch EC2
 
-The commands below launch the EC2 instance with the role (and instance profile) already attached. As soon as it boots, it can pull from S3 without any manual credential setup. The first command looks up the newest Amazon Linux 2 (AL2) AMI, so the instance starts from the latest AL2 build instead of an outdated image. AL2 reached end of life on 2026-06-30, but it's fine for the SSH, user, and shell work in Labs 7 through 9. Lab 10 replaces it with Amazon Linux 2023 (see [Upgrade to Amazon Linux 2023](upgrade-al2023.qmd)):
+```{r}
+#| label: al2-why
+#| echo: false
+#| results: asis
+#| eval: true
+co_box(
+  color = "r",
+  look = "default",
+  hsize = "1.10",
+  size = "1.00",
+  header = "DANGER: AL2 end of life (2026-06-30)",
+  fold = FALSE,
+  contents = "
+DO4DS launches an Ubuntu instance from the Console. I used Amazon Linux 2 (AL2) for Labs 7 through 9 because it was the default Amazon Linux image when I wrote these labs.
+
+AL2 reached end of life on 2026-06-30, which means AWS no longer publishes security updates for it. If you're following along, don't leave an AL2 instance running for anything that matters. I kept the setup instructions because it still works for the SSH keys, users, and shell commands in Labs 7 through 9. The labs/chapters that use AL2 include:
+
+**[Lab 7: Cloud Servers](lab07.qmd)**:  
+
+  * _[Lab 7: Stand up an EC2 instance](aws-ec2.qmd)_
+
+**[Lab 8: The Command Line](lab08.qmd)**:
+
+  * _[Lab 8: AWS Server Login](aws-ssh-ec2.qmd)_
+  * _[Lab 8: Managing SSH Key Pairs](manage-ssh-keys.qmd)_
+
+**[Lab 9: Linux Admin](lab09.qmd)**:
+
+  * _[Lab 9: Linux Commands](linux-commands.qmd)_
+  * _[Lab 9: Linux Users](linux-users.qmd)_
+
+##### What if I keep using AL2?
+
+AL2 can't run newer software. It ships `glibc` 2.26, and current R builds need 2.34 or later, so `rig` can't install R on this instance. _[Lab 10: Upgrade to Amazon Linux 2023](upgrade-al2023.qmd)_ moves the instance to Amazon Linux 2023 before we install the apps.
+"
+)
+```
+
+The commands below launch the EC2 instance with the role (and instance profile) already attached. As soon as it boots, it can pull from S3 without any manual credential setup. The first command looks up the newest Amazon Linux 2 (AL2) AMI, so the instance starts from the latest AL2 build instead of an outdated image.:
 
 ```{bash}
 #| eval: false 
@@ -621,14 +659,14 @@ aws ec2 run-instances \
   --profile dev-deploy
 ```
 
-The JSON output from `aws ec2 run-instances` is long, but I'll break down some of it's contents:
+The JSON output from `aws ec2 run-instances` is long, but I'll break down some of its contents:
 
 +----------------------+-----------------------+----------------------------------------------------------+
 | Field                | Value                 | Meaning                                                  |
 +======================+=======================+==========================================================+
 | `InstanceId`         | `i-0069201f3688cec43` | Unique ID for this instance, used in future CLI commands |
 +----------------------+-----------------------+----------------------------------------------------------+
-| `PrivateIpAddress`   | `172.31.0.231`        | Internal IP, only reachable inside AWS's VPC             |
+| `PrivateIpAddress`   | `172.31.x.x`          | Internal IP, only reachable inside our private network   |
 +----------------------+-----------------------+----------------------------------------------------------+
 | `PublicDnsName`      | `""` (empty)          | No public DNS yet, still `pending` (see below)           |
 +----------------------+-----------------------+----------------------------------------------------------+
@@ -636,6 +674,8 @@ The JSON output from `aws ec2 run-instances` is long, but I'll break down some o
 +----------------------+-----------------------+----------------------------------------------------------+
 
 The `PublicIpAddress` wasn't in the initial output, because the instance was still `pending` at launch time.
+
+#### Finding the Public IP Address
 
 We can check again in \~30 seconds with the following:
 
@@ -649,7 +689,7 @@ aws ec2 describe-instances \
   --profile dev-deploy
 ```
 
-This will return the `PublicIpAddress.`
+This will return the `PublicIpAddress`.
 
 ## Recap
 
@@ -668,7 +708,7 @@ In the **AWS Console**, we can see the EC2 instance is running:
 ![Click to enlarge the running EC2 instance on AWS Console](img/lab7-aws-ec2-instance-console.png)
 
 ```{mermaid}
-%%| fig-cap: 'Create Role & Attach Policy'
+%%| fig-cap: 'Lab 7 EC2 Resources'
 %%| fig-width: 7.0
 %%| fig-align: 'center'
 %%{init: {'theme': 'base', 'look': 'classic', 'themeVariables': {'fontFamily': 'monospace'}}}%%
@@ -693,4 +733,4 @@ graph TD
 
 This mirrors a GitHub Actions setup: scoped permissions, no long-lived secrets sitting around, minimal blast radius if compromised.
 
-In the next lab, we'll cover uploading the model data to an S3 bucket.
+In the next chapter, [Create S3 & Push/Pull Data](s3-data.qmd), we'll upload the model data to an S3 bucket.

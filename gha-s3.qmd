@@ -10,7 +10,7 @@ source("_common.R")
 #| label: co_box_rev
 #| echo: false
 #| results: asis
-#| eval: true
+#| eval: false
 co_box(
   color = "o",
   look = "default",
@@ -22,7 +22,7 @@ co_box(
 )
 ```
 
-GitHub Actions can automatically build and publish our `vetiver` models to our S3 whenever we push changes to a specific branch (we covered these in [Lab 5](lab05.qmd) and [GitHub Actions as CI/CD](publish-r-py.qmd)). I've stored the Quarto files for building, pushing, and pulling the model data in the [`_labs/lab07/` folder](https://github.com/mjfrigaard/do4ds-labs/tree/main/_labs/lab07). 
+In [Create S3 & Push/Pull Data](s3-data.qmd) we copied the model folders to S3 by hand. GitHub Actions can build and publish our `vetiver` models to S3 whenever we push changes to a specific branch. We covered GitHub Actions in [Lab 5](lab05.qmd) and [GitHub Actions as CI/CD](publish-r-py.qmd). I've stored the Quarto files for building, pushing, and pulling the model data in the [`_labs/lab07/` folder](https://github.com/mjfrigaard/do4ds-labs/tree/main/_labs/lab07). 
 
 In this section I'll cover connecting GitHub to AWS with OpenID Connect (OIDC) and creating a workflow to automate the model publishing process.
 
@@ -36,9 +36,9 @@ graph TD
     Push(["<strong>Developer</strong><br/><em>Pushes to branch</em>"]) 
     GHA["<strong>GitHub Actions</strong>"]
     Push --Triggers--> GHA
-    GHA --"Build Models"--> Build("<strong>Vetiver Models</strong><br/><em>(py_model.qmd, <br>r_model.qmd)</em>")
-    Build --> Auth("<strong>Assume IAM Role</strong><br><em>(OIDC)</em>")
-    Auth --"Upload to"--> S3[("<strong>S3</strong><br/><em>(using pins)</em>")]
+    GHA --> Auth("<strong>Assume IAM Role</strong><br><em>(OIDC)</em>")
+    Auth --"Build Models"--> Build("<strong>Vetiver Models</strong><br/><em>(py_model.qmd, <br>r_model.qmd)</em>")
+    Build --"Upload to"--> S3[("<strong>S3</strong><br/><em>(using pins)</em>")]
     S3 --> Success(["Models<br/>Published"])
 
     style Push fill:#5B8C5A,stroke:#000000,stroke-width:1px,color:#ffffff
@@ -110,7 +110,7 @@ The output is the provider's ARN:
 
 :::
 
-### Creating the role
+### Writing the trust policy
 
 The role's trust policy decides who can assume it. Store the account ID in a shell variable, then write the policy to `trust-policy.json`. Type `ACCOUNT_ID` exactly as written (don't replace it with your account number), because the shell fills in the number for us. Run both commands in the same Terminal session from the repository root:
 
@@ -151,7 +151,7 @@ Confirm the shell filled in the account ID by searching the file for the `Federa
 grep Federated trust-policy.json
 ```
 
-The ARN should contain the 12 digit account ID:
+The ARN should contain the 12 digit account ID (replaced with `ACCOUNT_ID` below):
 
 ::: {style="font-style: italic;"}
 
@@ -163,7 +163,9 @@ The ARN should contain the 12 digit account ID:
 
 If the ARN shows `arn:aws:iam:::oidc-provider` (nothing between the colons), `ACCOUNT_ID` wasn't set in this shell. Run the `ACCOUNT_ID=` line again and rewrite the file.
 
-The `aud` condition checks that the token was issued for AWS. The `sub` condition limits the role to pushes on the `lab07-s3` branch of this repository, so a workflow in any other repository (or on another branch) can't assume it.
+The `aud` condition checks that the token was issued for AWS. The `sub` condition limits the role to pushes on the `lab07-s3` branch of this repository. A workflow in any other repository (or on another branch) can't assume it.
+
+### Creating the role
 
 Create the role from the trust policy:
 
@@ -358,6 +360,8 @@ AWS_ROLE_ARN  arn:aws:iam::ACCOUNT_ID:role/gha-s3-publish-role  about 1 minute a
 
 :::
 
+### Removing old AWS secrets
+
 The repository doesn't need any AWS secrets. If it still has `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` from an earlier setup, delete them after the first successful run with the role:
 
 ```{bash}
@@ -382,7 +386,7 @@ failed to delete secret AWS_ACCESS_KEY_ID: HTTP 404 (https://api.github.com/repo
 
 :::
 
-The 404 means there's nothing to delete, so we can ignore it. `gh secret list` confirms the repository has no secrets left (it prints nothing):
+The 404 means there's nothing to delete, so we can ignore it. `gh secret list` confirms the repository has no secrets left (it prints `no secrets found`):
 
 ```{bash}
 #| eval: false
@@ -392,7 +396,7 @@ gh secret list
 
 ### GitHub Actions Workflow File
 
-Next, we create `.github/workflows/publish.yml`[^gha-workflow] to build and publish the models to our S3 bucket. The models are automatically versioned by `vetiver` (e.g., `20260710T065220Z-91fdd`), so we're creating a new version in S3 with each workflow run.
+Next, we create `.github/workflows/publish.yml`[^gha-workflow] to build and publish the models to our S3 bucket. `vetiver_pin_write()` saves each model as a new `pins` version (e.g., `20260710T065220Z-91fdd`), so we're creating a new version in S3 with each workflow run.
 
 ```{.yaml}
 name: Publish Models to S3
@@ -475,16 +479,16 @@ jobs:
 
 The workflow renders the same `.qmd` files we render locally, so there are no separate scripts to keep in sync.
 
-The `use-public-rspm: true` option in the **Set up R** step points R at the [Posit Public Package Manager](https://p3m.dev/), which serves prebuilt Linux binaries. Without it, `install.packages()` compiles every R package from source, and the first successful run of this workflow took about 25 minutes (most of it in **Install R dependencies**).
+The `use-public-rspm: true` option in the **Set up R** step points R at the [Posit Public Package Manager](https://p3m.dev/), which serves prebuilt Linux binaries. Without it, `install.packages()` compiles every R package from source. The first successful run of this workflow took about 25 minutes (most of it in **Install R dependencies**).
 
 Publishing with GitHub Actions automates the model deployment without storing any AWS credentials in the repository.
 
 
-[^gha-workflow]: Note that file is stored in the [root directory (`.github/workflows/`)](https://github.com/mjfrigaard/do4ds-labs/tree/main/.github/workflows)--where all workflow files belong.
+[^gha-workflow]: Note that file is stored in the [root directory (`.github/workflows/`)](https://github.com/mjfrigaard/do4ds-labs/tree/main/.github/workflows), where all workflow files belong.
 
 ## Developing on the `lab07-s3` Branch
 
-Because I want the `main` branch reserved for the Quarto book rendering, I'll create and check out a `lab07-s3` branch from `main` for model changes (pushing to this branch triggers the model publishing workflow):
+I want the `main` branch reserved for the Quarto book rendering. So I'll create and check out a `lab07-s3` branch from `main` for model changes (pushing to this branch triggers the model publishing workflow):
 
 ```{bash}
 #| eval: false 
@@ -508,15 +512,16 @@ Make changes to the model files (i.e., [`_labs/lab07/py_model.qmd`](https://gith
 
 ### Test changes (locally)
 
-To test changes locally, I'll need to set the environment variables for S3 (or use local for testing):
+To test changes locally, I'll move into `_labs/lab07`, where the model files live. Then I'll set the environment variables for S3 (or use local for testing):
 
 ```{bash}
 #| eval: false 
 #| code-fold: false
+cd _labs/lab07
 export USE_S3=false  # or true if testing S3 locally
 ```
 
-Then render/run the files with the changes
+Then render/run the files with the changes:
 
 ```{bash}
 #| eval: false 
@@ -608,7 +613,7 @@ gh run view <run-id> --log | grep -i -c "accessdenied\|not authorized"
 
 :::
 
-To see where the time goes, `gh api` requests the run's jobs from the GitHub REST API (`{owner}` and `{repo}` are filled in from the current repository). The `--jq` filter prints each step's name and how many seconds it took. The **Install R dependencies** step should take about a minute with `use-public-rspm: true` (compiling from source took most of the 25 minute first run):
+To see where the time goes, `gh api` requests the run's jobs from the GitHub REST API (`{owner}` and `{repo}` are filled in from the current repository). The `--jq` filter prints each step's name and how many seconds it took. The **Install R dependencies** step should take about a minute and a half with `use-public-rspm: true` (compiling from source took most of the 25 minute first run):
 
 ```{bash}
 #| eval: false
@@ -616,6 +621,27 @@ To see where the time goes, `gh api` requests the run's jobs from the GitHub RES
 gh api repos/{owner}/{repo}/actions/runs/<run-id>/jobs \
   --jq '.jobs[0].steps[] | "\(.name): \(((.completed_at|fromdate)-(.started_at|fromdate)))s"'
 ```
+
+::: {style="font-style: italic;"}
+
+```{verbatim}
+Set up job: 2s
+Check out repository: 1s
+Configure AWS credentials: 1s
+Set up Python: 0s
+Set up R: 40s
+Set up Quarto: 7s
+Install Python dependencies: 62s
+Install R dependencies: 92s
+Build and publish Python model: 12s
+Build and publish R model: 6s
+Post Set up Python: 0s
+Post Configure AWS credentials: 0s
+Post Check out repository: 0s
+Complete job: 0s
+```
+
+:::
 
 We can also confirm R downloaded its packages from Package Manager by searching the run's log for its address (`packagemanager.posit.co`). The `__linux__` part of each URL means Package Manager sends a prebuilt binary for the runner's Linux version:
 
@@ -633,6 +659,49 @@ Finally, we verify the models were published by listing the files in the bucket.
 # List files in S3
 aws s3 ls s3://penguin-vetiver-model-data/ --recursive --profile dev-deploy
 ```
+
+::: {style="font-style: italic;"}
+
+```{verbatim}
+2026-07-10 06:52:22        498 Python/models/penguin_lab07_model/20260710T065220Z-91fdd/data.txt
+2026-07-10 06:52:22        921 Python/models/penguin_lab07_model/20260710T065220Z-91fdd/penguin_lab07_model.joblib
+2026-11-06 11:33:01        499 Python/models/penguin_lab07_model/20261106T183259Z-6a79d/data.txt
+2026-11-06 11:33:01        921 Python/models/penguin_lab07_model/20261106T183259Z-6a79d/penguin_lab07_model.joblib
+2026-11-14 22:45:32        499 Python/models/penguin_lab07_model/20261115T054530Z-91fdd/data.txt
+2026-11-14 22:45:32        921 Python/models/penguin_lab07_model/20261115T054530Z-91fdd/penguin_lab07_model.joblib
+2026-07-08 22:49:21        486 Python/models/penguin_model/20260618T104900Z-91fdd/data.txt
+2026-07-08 22:49:21        921 Python/models/penguin_model/20260618T104900Z-91fdd/penguin_model.joblib
+2026-07-10 08:23:33        317 R/models/penguin_lab07_model/20260710T152331Z-09946/data.txt
+2026-07-10 08:23:33      16394 R/models/penguin_lab07_model/20260710T152331Z-09946/penguin_lab07_model.rds
+2026-07-11 13:56:51        317 R/models/penguin_lab07_model/20260711T205650Z-09946/data.txt
+2026-07-11 13:56:51      16394 R/models/penguin_lab07_model/20260711T205650Z-09946/penguin_lab07_model.rds
+2026-07-11 13:59:46        317 R/models/penguin_lab07_model/20260711T205945Z-09946/data.txt
+2026-07-11 13:59:46      16394 R/models/penguin_lab07_model/20260711T205945Z-09946/penguin_lab07_model.rds
+2026-07-11 13:59:57        317 R/models/penguin_lab07_model/20260711T205956Z-09946/data.txt
+2026-07-11 13:59:58      16394 R/models/penguin_lab07_model/20260711T205956Z-09946/penguin_lab07_model.rds
+2026-07-11 14:02:54        317 R/models/penguin_lab07_model/20260711T210253Z-09946/data.txt
+2026-07-11 14:02:55      16394 R/models/penguin_lab07_model/20260711T210253Z-09946/penguin_lab07_model.rds
+2026-11-06 11:33:07        317 R/models/penguin_lab07_model/20261106T183305Z-c812e/data.txt
+2026-11-06 11:33:07      16402 R/models/penguin_lab07_model/20261106T183305Z-c812e/penguin_lab07_model.rds
+2026-11-06 11:45:27        317 R/models/penguin_lab07_model/20261106T184526Z-c812e/data.txt
+2026-11-06 11:45:27      16402 R/models/penguin_lab07_model/20261106T184526Z-c812e/penguin_lab07_model.rds
+2026-11-06 12:52:11        317 R/models/penguin_lab07_model/20261106T195210Z-c812e/data.txt
+2026-11-06 12:52:11      16402 R/models/penguin_lab07_model/20261106T195210Z-c812e/penguin_lab07_model.rds
+2026-11-06 12:58:48        317 R/models/penguin_lab07_model/20261106T195846Z-c812e/data.txt
+2026-11-06 12:58:48      16402 R/models/penguin_lab07_model/20261106T195846Z-c812e/penguin_lab07_model.rds
+2026-11-14 22:45:38        317 R/models/penguin_lab07_model/20261115T054536Z-54566/data.txt
+2026-11-14 22:45:38      16393 R/models/penguin_lab07_model/20261115T054536Z-54566/penguin_lab07_model.rds
+2026-07-05 16:42:14        305 R/models/penguin_model/20260628T205736Z-8856d/data.txt
+2026-07-05 16:42:14      16393 R/models/penguin_model/20260628T205736Z-8856d/penguin_model.rds
+2026-07-08 22:49:35        305 R/models/penguin_model/20260709T053628Z-09946/data.txt
+2026-07-08 22:49:35      16394 R/models/penguin_model/20260709T053628Z-09946/penguin_model.rds
+2026-07-09 22:19:06        305 R/models/penguin_model/20260710T051905Z-09946/data.txt
+2026-07-09 22:19:06      16394 R/models/penguin_model/20260710T051905Z-09946/penguin_model.rds
+2026-07-09 22:23:32        305 R/models/penguin_model/20260710T052331Z-09946/data.txt
+2026-07-09 22:23:32      16394 R/models/penguin_model/20260710T052331Z-09946/penguin_model.rds
+```
+
+:::
 
 ### Merge to `main`
 
@@ -660,17 +729,11 @@ Push changes to `main`.
 git push origin main
 ```
 
-Then publish the book:
-
-```{bash}
-#| eval: false
-#| code-fold: false
-quarto publish gh-pages
-```
+The push to `main` also publishes the book: `.github/workflows/book.yml` renders it and deploys it to the `gh-pages` branch ([GitHub Actions as CI/CD](publish-r-py.qmd)), so we don't run `quarto publish` ourselves.
 
 ## Recap
 
-1. GitHub authenticates to AWS with OIDC instead of an access key. We added GitHub as an identity provider and created `gha-s3-publish-role`, which only the `lab07-s3` branch of this repository can assume and which can only list, read, and write objects in the model bucket. The role ARN and `AWS_REGION` go in the repository's Variables, and each run gets credentials that expire after an hour.
+1. GitHub authenticates to AWS with OIDC instead of an access key. We added GitHub as an identity provider and created `gha-s3-publish-role`. Only the `lab07-s3` branch of this repository can assume the role, and it can only list, read, and write objects in the model bucket. The role ARN and `AWS_REGION` go in the repository's Variables, and each run gets credentials that expire after an hour.
 
 2. `publish.yml` runs on pushes to the `lab07-s3` branch that change `py_model.qmd`, `r_model.qmd`, or the workflow file itself. It installs Python and R, then renders both model documents with `USE_S3=true`, so each run writes a new `vetiver` version to S3.
 
