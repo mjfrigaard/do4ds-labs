@@ -6,7 +6,7 @@
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
-<meta name="dcterms.date" content="2026-11-30">
+<meta name="dcterms.date" content="2026-12-01">
 <meta name="description" content="DevOps for Data Science: Lab Solutions">
 
 <title>Create S3 &amp; Push/Pull Data – DO4DS: Lab Solutions</title>
@@ -86,8 +86,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <link href="site_libs/quarto-html/quarto-syntax-highlighting-dark-447e42e69aaa9833c0ba1b986f430b20.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
 <script src="site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="site_libs/bootstrap/bootstrap-b200d81cd4358d5f3151620b1cdc630a.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
-<link href="site_libs/bootstrap/bootstrap-dark-c241dc6a1f3ef91119fe858ffc7a95f4.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="site_libs/bootstrap/bootstrap-9f4d274a4e7f1b37f753c200113fea25.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-dark-075efeefd878a16e0b39073d1d231849.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
 <script src="site_libs/quarto-contrib/glightbox/glightbox.min.js"></script>
 <link href="site_libs/quarto-contrib/glightbox/glightbox.min.css" rel="stylesheet">
 <link href="site_libs/quarto-contrib/glightbox/lightbox.css" rel="stylesheet">
@@ -719,7 +719,10 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <li><a href="#write-to-local-board-python" id="toc-write-to-local-board-python" class="nav-link" data-scroll-target="#write-to-local-board-python">Write to Local Board (<code>Python</code>)</a></li>
   <li><a href="#write-to-s3-bucket-python" id="toc-write-to-s3-bucket-python" class="nav-link" data-scroll-target="#write-to-s3-bucket-python">Write to S3 Bucket (<code>Python</code>)</a></li>
   <li><a href="#write-to-local-board-r" id="toc-write-to-local-board-r" class="nav-link" data-scroll-target="#write-to-local-board-r">Write to Local Board (<code>R</code>)</a></li>
-  <li><a href="#write-to-s3-bucket-r" id="toc-write-to-s3-bucket-r" class="nav-link" data-scroll-target="#write-to-s3-bucket-r">Write to S3 Bucket (<code>R</code>)</a></li>
+  <li><a href="#write-to-s3-bucket-r" id="toc-write-to-s3-bucket-r" class="nav-link" data-scroll-target="#write-to-s3-bucket-r">Write to S3 Bucket (<code>R</code>)</a>
+  <ul class="collapse">
+  <li><a href="#confirm-the-upload" id="toc-confirm-the-upload" class="nav-link" data-scroll-target="#confirm-the-upload">Confirm the upload</a></li>
+  </ul></li>
   </ul></li>
   <li><a href="#pulling-model-data-from-s3" id="toc-pulling-model-data-from-s3" class="nav-link" data-scroll-target="#pulling-model-data-from-s3">Pulling model data from S3</a>
   <ul>
@@ -751,7 +754,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
     <div>
     <div class="quarto-title-meta-heading">Published</div>
     <div class="quarto-title-meta-contents">
-      <p class="date">2026-11-30</p>
+      <p class="date">2026-12-01</p>
     </div>
   </div>
   
@@ -764,7 +767,25 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 
 
 <p>This is the third part of lab 7. It assumes you’ve set up your AWS group, user, configured the CLI, set up and launched an EC2 instance.</p>
-<p>In this lab, we’ll create an S3 bucket and pushed the penguin <code>vetiver</code> model data.<a href="#fn1" class="footnote-ref" id="fnref1" role="doc-noteref"><sup>1</sup></a></p>
+<div class="callout callout-style-default callout-important no-icon callout-titled">
+<div class="callout-header d-flex align-content-center" data-bs-toggle="collapse" data-bs-target=".callout-1-contents" aria-controls="callout-1" aria-expanded="true" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon no-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Important</span><span style="font-weight: bold; font-size: 1.10em;">DANGER: Amazon Linux 2 (end of life 2026-06-30) in Labs 7 to 9</span>
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-1" class="callout-1-contents callout-collapse collapse show">
+<div class="callout-body-container callout-body">
+<div style="font-size: 1.00em; color: var(--callout-body-color, #282b2d);">
+<p>Labs 7 through 9 run on Amazon Linux 2 (AL2), which reached end of life on 2026-06-30. It still works for the SSH, user, and shell commands in these labs. <a href="./aws-ec2.html#launch-ec2">Stand up an EC2 instance</a> explains why we use it, and <a href="./upgrade-al2023.html">Lab 10</a> moves the instance to Amazon Linux 2023.</p>
+</div>
+</div>
+</div>
+</div>
+<p>In this lab, we’ll create an S3 bucket and push the penguin <code>vetiver</code> model data to it.<a href="#fn1" class="footnote-ref" id="fnref1" role="doc-noteref"><sup>1</sup></a></p>
 <section id="creating-s3-buckets" class="level2">
 <h2 class="anchored" data-anchor-id="creating-s3-buckets">Creating S3 buckets</h2>
 <p>We can use the <code>s3api</code> command to create the S3 bucket for the <code>penguin-vetiver-model-data</code>.</p>
@@ -774,12 +795,13 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--region</span> us-east-1 <span class="dt">\</span></span>
 <span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">--profile</span> dev-deploy</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>Bucket names must be globally unique. You can read more in the documentation.<a href="#fn2" class="footnote-ref" id="fnref2" role="doc-noteref"><sup>2</sup></a> The response from the API should be something like the following:</p>
+<p>Bucket names must be globally unique (read more about names in the documentation<a href="#fn2" class="footnote-ref" id="fnref2" role="doc-noteref"><sup>2</sup></a>).</p>
+<p>The response from the API should be something like the following:</p>
 <div style="font-style: italic;">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode json code-with-copy"><code class="sourceCode json"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="fu">{</span></span>
-<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>    <span class="dt">"Location"</span><span class="fu">:</span> <span class="st">"/penguin-vetiver-model-data"</span><span class="fu">,</span></span>
-<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>    <span class="dt">"BucketArn"</span><span class="fu">:</span> <span class="st">"arn:aws:s3:::penguin-vetiver-model-data"</span></span>
-<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="fu">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode default code-with-copy"><code class="sourceCode default"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>{</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>    "Location": "/penguin-vetiver-model-data",</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>    "BucketArn": "arn:aws:s3:::penguin-vetiver-model-data"</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>We can also see this in the dashboard by looking up <strong>S3</strong> resources:</p>
 <div class="quarto-figure quarto-figure-center">
@@ -866,6 +888,44 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="ex">aws</span> s3 ls s3://penguin-vetiver-model-data/ <span class="at">--recursive</span> <span class="at">--profile</span> dev-deploy</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
+<div style="font-style: italic;">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb10"><pre class="sourceCode default code-with-copy"><code class="sourceCode default"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>2026-07-10 06:52:22        498 Python/models/penguin_lab07_model/20260710T065220Z-91fdd/data.txt</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>2026-07-10 06:52:22        921 Python/models/penguin_lab07_model/20260710T065220Z-91fdd/penguin_lab07_model.joblib</span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>2026-11-06 11:33:01        499 Python/models/penguin_lab07_model/20261106T183259Z-6a79d/data.txt</span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>2026-11-06 11:33:01        921 Python/models/penguin_lab07_model/20261106T183259Z-6a79d/penguin_lab07_model.joblib</span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>2026-11-14 22:45:32        499 Python/models/penguin_lab07_model/20261115T054530Z-91fdd/data.txt</span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>2026-11-14 22:45:32        921 Python/models/penguin_lab07_model/20261115T054530Z-91fdd/penguin_lab07_model.joblib</span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a>2026-07-08 22:49:21        486 Python/models/penguin_model/20260618T104900Z-91fdd/data.txt</span>
+<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a>2026-07-08 22:49:21        921 Python/models/penguin_model/20260618T104900Z-91fdd/penguin_model.joblib</span>
+<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a>2026-07-10 08:23:33        317 R/models/penguin_lab07_model/20260710T152331Z-09946/data.txt</span>
+<span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a>2026-07-10 08:23:33      16394 R/models/penguin_lab07_model/20260710T152331Z-09946/penguin_lab07_model.rds</span>
+<span id="cb10-11"><a href="#cb10-11" aria-hidden="true" tabindex="-1"></a>2026-07-11 13:56:51        317 R/models/penguin_lab07_model/20260711T205650Z-09946/data.txt</span>
+<span id="cb10-12"><a href="#cb10-12" aria-hidden="true" tabindex="-1"></a>2026-07-11 13:56:51      16394 R/models/penguin_lab07_model/20260711T205650Z-09946/penguin_lab07_model.rds</span>
+<span id="cb10-13"><a href="#cb10-13" aria-hidden="true" tabindex="-1"></a>2026-07-11 13:59:46        317 R/models/penguin_lab07_model/20260711T205945Z-09946/data.txt</span>
+<span id="cb10-14"><a href="#cb10-14" aria-hidden="true" tabindex="-1"></a>2026-07-11 13:59:46      16394 R/models/penguin_lab07_model/20260711T205945Z-09946/penguin_lab07_model.rds</span>
+<span id="cb10-15"><a href="#cb10-15" aria-hidden="true" tabindex="-1"></a>2026-07-11 13:59:57        317 R/models/penguin_lab07_model/20260711T205956Z-09946/data.txt</span>
+<span id="cb10-16"><a href="#cb10-16" aria-hidden="true" tabindex="-1"></a>2026-07-11 13:59:58      16394 R/models/penguin_lab07_model/20260711T205956Z-09946/penguin_lab07_model.rds</span>
+<span id="cb10-17"><a href="#cb10-17" aria-hidden="true" tabindex="-1"></a>2026-07-11 14:02:54        317 R/models/penguin_lab07_model/20260711T210253Z-09946/data.txt</span>
+<span id="cb10-18"><a href="#cb10-18" aria-hidden="true" tabindex="-1"></a>2026-07-11 14:02:55      16394 R/models/penguin_lab07_model/20260711T210253Z-09946/penguin_lab07_model.rds</span>
+<span id="cb10-19"><a href="#cb10-19" aria-hidden="true" tabindex="-1"></a>2026-11-06 11:33:07        317 R/models/penguin_lab07_model/20261106T183305Z-c812e/data.txt</span>
+<span id="cb10-20"><a href="#cb10-20" aria-hidden="true" tabindex="-1"></a>2026-11-06 11:33:07      16402 R/models/penguin_lab07_model/20261106T183305Z-c812e/penguin_lab07_model.rds</span>
+<span id="cb10-21"><a href="#cb10-21" aria-hidden="true" tabindex="-1"></a>2026-11-06 11:45:27        317 R/models/penguin_lab07_model/20261106T184526Z-c812e/data.txt</span>
+<span id="cb10-22"><a href="#cb10-22" aria-hidden="true" tabindex="-1"></a>2026-11-06 11:45:27      16402 R/models/penguin_lab07_model/20261106T184526Z-c812e/penguin_lab07_model.rds</span>
+<span id="cb10-23"><a href="#cb10-23" aria-hidden="true" tabindex="-1"></a>2026-11-06 12:52:11        317 R/models/penguin_lab07_model/20261106T195210Z-c812e/data.txt</span>
+<span id="cb10-24"><a href="#cb10-24" aria-hidden="true" tabindex="-1"></a>2026-11-06 12:52:11      16402 R/models/penguin_lab07_model/20261106T195210Z-c812e/penguin_lab07_model.rds</span>
+<span id="cb10-25"><a href="#cb10-25" aria-hidden="true" tabindex="-1"></a>2026-11-06 12:58:48        317 R/models/penguin_lab07_model/20261106T195846Z-c812e/data.txt</span>
+<span id="cb10-26"><a href="#cb10-26" aria-hidden="true" tabindex="-1"></a>2026-11-06 12:58:48      16402 R/models/penguin_lab07_model/20261106T195846Z-c812e/penguin_lab07_model.rds</span>
+<span id="cb10-27"><a href="#cb10-27" aria-hidden="true" tabindex="-1"></a>2026-11-14 22:45:38        317 R/models/penguin_lab07_model/20261115T054536Z-54566/data.txt</span>
+<span id="cb10-28"><a href="#cb10-28" aria-hidden="true" tabindex="-1"></a>2026-11-14 22:45:38      16393 R/models/penguin_lab07_model/20261115T054536Z-54566/penguin_lab07_model.rds</span>
+<span id="cb10-29"><a href="#cb10-29" aria-hidden="true" tabindex="-1"></a>2026-07-05 16:42:14        305 R/models/penguin_model/20260628T205736Z-8856d/data.txt</span>
+<span id="cb10-30"><a href="#cb10-30" aria-hidden="true" tabindex="-1"></a>2026-07-05 16:42:14      16393 R/models/penguin_model/20260628T205736Z-8856d/penguin_model.rds</span>
+<span id="cb10-31"><a href="#cb10-31" aria-hidden="true" tabindex="-1"></a>2026-07-08 22:49:35        305 R/models/penguin_model/20260709T053628Z-09946/data.txt</span>
+<span id="cb10-32"><a href="#cb10-32" aria-hidden="true" tabindex="-1"></a>2026-07-08 22:49:35      16394 R/models/penguin_model/20260709T053628Z-09946/penguin_model.rds</span>
+<span id="cb10-33"><a href="#cb10-33" aria-hidden="true" tabindex="-1"></a>2026-07-09 22:19:06        305 R/models/penguin_model/20260710T051905Z-09946/data.txt</span>
+<span id="cb10-34"><a href="#cb10-34" aria-hidden="true" tabindex="-1"></a>2026-07-09 22:19:06      16394 R/models/penguin_model/20260710T051905Z-09946/penguin_model.rds</span>
+<span id="cb10-35"><a href="#cb10-35" aria-hidden="true" tabindex="-1"></a>2026-07-09 22:23:32        305 R/models/penguin_model/20260710T052331Z-09946/data.txt</span>
+<span id="cb10-36"><a href="#cb10-36" aria-hidden="true" tabindex="-1"></a>2026-07-09 22:23:32      16394 R/models/penguin_model/20260710T052331Z-09946/penguin_model.rds</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
 <p>We can also see the <code>Python/</code> and <code>R/</code> in the dashboard under <strong>Amazon S3</strong> &gt; <strong>Buckets</strong></p>
 <div class="quarto-figure quarto-figure-center">
 <figure class="figure">
@@ -881,7 +941,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </section>
 <section id="writing-models-to-s3-with-pins" class="level2">
 <h2 class="anchored" data-anchor-id="writing-models-to-s3-with-pins">Writing models to S3 with pins</h2>
-<p>I’ve create a Quarto documents for each respective R and Python <code>vetiver</code> model:</p>
+<p>I’ve created a Quarto document for each <code>vetiver</code> model (R and Python):</p>
 <ul>
 <li><p><a href="https://github.com/mjfrigaard/do4ds-labs/blob/main/_labs/lab07/py_model.md">py_model.qmd</a></p></li>
 <li><p><a href="https://github.com/mjfrigaard/do4ds-labs/blob/main/_labs/lab07/r_model.md">r_model.qmd</a></p></li>
@@ -906,7 +966,7 @@ graph LR
     Local --&gt; LocalBoard("board_folder()")
     S3 --&gt; S3Board("board_s3()")
 
-    LocalBoard --&gt; LocalPath[("models/penguin_model/")]
+    LocalBoard --&gt; LocalPath[("Python|R/models/")]
     S3Board --&gt; S3Path[("s3://penguin-vetiver-model-data/&lt;br/&gt;Python|R/models/")]
 
     style Model fill:#5B8C5A,stroke:#000000,stroke-width:1px,color:#ffffff
@@ -928,26 +988,26 @@ graph LR
 <h3 class="anchored" data-anchor-id="write-to-local-board-python">Write to Local Board (<code>Python</code>)</h3>
 <p>The original code for writing the model out to a local directory in Python is below:<a href="#fn4" class="footnote-ref" id="fnref4" role="doc-noteref"><sup>4</sup></a></p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> pins <span class="im">import</span> board_folder</span>
-<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> vetiver <span class="im">import</span> vetiver_pin_write</span>
-<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>board <span class="op">=</span> board_folder(<span class="st">"Python/models"</span>, allow_pickle_read<span class="op">=</span><span class="va">True</span>)</span>
-<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>vetiver_pin_write(board, v)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> pins <span class="im">import</span> board_folder</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> vetiver <span class="im">import</span> vetiver_pin_write</span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>board <span class="op">=</span> board_folder(<span class="st">"Python/models"</span>, allow_pickle_read<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>vetiver_pin_write(board, v)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>We can see the confirmation that the model was written to the local board:</p>
 <div style="font-style: italic;">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11"><pre class="sourceCode default code-with-copy"><code class="sourceCode default"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>Model Cards provide a framework for transparent, responsible reporting. </span>
-<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a> Use the vetiver `.qmd` Quarto template as a place to start, </span>
-<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a> with vetiver.model_card()</span>
-<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>Writing pin:</span>
-<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>Name: 'penguin_lab07_model'</span>
-<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a>Version: 20260710T065219Z-91fdd</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb12"><pre class="sourceCode default code-with-copy"><code class="sourceCode default"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>Model Cards provide a framework for transparent, responsible reporting. </span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a> Use the vetiver `.qmd` Quarto template as a place to start, </span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a> with vetiver.model_card()</span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a>Writing pin:</span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a>Name: 'penguin_lab07_model'</span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a>Version: 20260710T065219Z-91fdd</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </section>
 <section id="write-to-s3-bucket-python" class="level3">
 <h3 class="anchored" data-anchor-id="write-to-s3-bucket-python">Write to S3 Bucket (<code>Python</code>)</h3>
 <div class="callout callout-style-default callout-note no-icon callout-titled">
-<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-1-contents" aria-controls="callout-1" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-2-contents" aria-controls="callout-2" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
 <i class="callout-icon no-icon"></i>
 </div>
@@ -956,21 +1016,20 @@ graph LR
 </div>
 <div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
 </div>
-<div id="callout-1" class="callout-1-contents callout-collapse collapse">
+<div id="callout-2" class="callout-2-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
 <div style="font-size: 1.00em; color: var(--callout-body-color, #282b2d);">
 <p>Python environment variables are set at the OS/shell level or loaded via <code>.env</code> files with libraries like <code>python-dotenv</code>. Python reads them using <code>os.environ</code> or <code>os.getenv()</code>.</p>
 <ol type="1">
 <li>Create a <code>.env</code> file in your project root:</li>
 </ol>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb12"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="va">USE_S3</span><span class="op">=</span>true</span>
-<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a><span class="va">AWS_ACCESS_KEY_ID</span><span class="op">=</span>your_access_key</span>
-<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a><span class="va">AWS_SECRET_ACCESS_KEY</span><span class="op">=</span>your_secret_key</span>
-<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a><span class="va">AWS_REGION</span><span class="op">=</span>us-east-1</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb13"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="va">USE_S3</span><span class="op">=</span>true</span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a><span class="va">AWS_PROFILE</span><span class="op">=</span>dev-deploy</span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a><span class="va">AWS_REGION</span><span class="op">=</span>us-east-1</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <ol start="2" type="1">
 <li>Install <code>python-dotenv</code>:</li>
 </ol>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb13"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install python-dotenv</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb14"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install python-dotenv</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <ol start="3" type="1">
 <li>Add <code>.env</code> to <code>.gitignore</code>.</li>
 </ol>
@@ -980,64 +1039,73 @@ graph LR
 </div>
 <p>To write this model data to the S3 bucket, we’ll need to make the following changes:</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> dotenv <span class="im">import</span> load_dotenv</span>
-<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> os</span>
-<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> pins <span class="im">import</span> board_s3, board_folder</span>
-<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> vetiver <span class="im">import</span> vetiver_pin_write</span>
-<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a>load_dotenv()</span>
-<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> os.getenv(<span class="st">"USE_S3"</span>) <span class="op">==</span> <span class="st">"true"</span>:</span>
-<span id="cb14-9"><a href="#cb14-9" aria-hidden="true" tabindex="-1"></a>    board <span class="op">=</span> board_s3(</span>
-<span id="cb14-10"><a href="#cb14-10" aria-hidden="true" tabindex="-1"></a>        path<span class="op">=</span><span class="st">"penguin-vetiver-model-data/Python/models"</span>,</span>
-<span id="cb14-11"><a href="#cb14-11" aria-hidden="true" tabindex="-1"></a>        allow_pickle_read<span class="op">=</span><span class="va">True</span></span>
-<span id="cb14-12"><a href="#cb14-12" aria-hidden="true" tabindex="-1"></a>    )</span>
-<span id="cb14-13"><a href="#cb14-13" aria-hidden="true" tabindex="-1"></a><span class="cf">else</span>:</span>
-<span id="cb14-14"><a href="#cb14-14" aria-hidden="true" tabindex="-1"></a>    board <span class="op">=</span> board_folder(<span class="st">"Python/models"</span>, allow_pickle_read<span class="op">=</span><span class="va">True</span>)</span>
-<span id="cb14-15"><a href="#cb14-15" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-16"><a href="#cb14-16" aria-hidden="true" tabindex="-1"></a>vetiver_pin_write(board, v)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> dotenv <span class="im">import</span> load_dotenv</span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> os</span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> pins <span class="im">import</span> board_s3, board_folder</span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> vetiver <span class="im">import</span> vetiver_pin_write</span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a>load_dotenv()</span>
+<span id="cb15-7"><a href="#cb15-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-8"><a href="#cb15-8" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> os.getenv(<span class="st">"USE_S3"</span>) <span class="op">==</span> <span class="st">"true"</span>:</span>
+<span id="cb15-9"><a href="#cb15-9" aria-hidden="true" tabindex="-1"></a>    board <span class="op">=</span> board_s3(</span>
+<span id="cb15-10"><a href="#cb15-10" aria-hidden="true" tabindex="-1"></a>        path<span class="op">=</span><span class="st">"penguin-vetiver-model-data/Python/models"</span>,</span>
+<span id="cb15-11"><a href="#cb15-11" aria-hidden="true" tabindex="-1"></a>        allow_pickle_read<span class="op">=</span><span class="va">True</span></span>
+<span id="cb15-12"><a href="#cb15-12" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb15-13"><a href="#cb15-13" aria-hidden="true" tabindex="-1"></a><span class="cf">else</span>:</span>
+<span id="cb15-14"><a href="#cb15-14" aria-hidden="true" tabindex="-1"></a>    board <span class="op">=</span> board_folder(<span class="st">"Python/models"</span>, allow_pickle_read<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb15-15"><a href="#cb15-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-16"><a href="#cb15-16" aria-hidden="true" tabindex="-1"></a>vetiver_pin_write(board, v)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>The output confirms the pin was written:</p>
 <div style="font-style: italic;">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb15"><pre class="sourceCode default code-with-copy"><code class="sourceCode default"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>Model Cards provide a framework for transparent, responsible reporting.</span>
-<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a> Use the vetiver `.qmd` Quarto template as a place to start,</span>
-<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a> with vetiver.model_card()</span>
-<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>Writing pin:</span>
-<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a>Name: 'penguin_lab07_model'</span>
-<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a>Version: 20260710T065220Z-91fdd</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb16"><pre class="sourceCode default code-with-copy"><code class="sourceCode default"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>Model Cards provide a framework for transparent, responsible reporting.</span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a> Use the vetiver `.qmd` Quarto template as a place to start,</span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a> with vetiver.model_card()</span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>Writing pin:</span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a>Name: 'penguin_lab07_model'</span>
+<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a>Version: 20260710T065220Z-91fdd</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>We can confirm it was uploaded with:</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(board.pin_list())</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(board.pin_list())</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div style="font-style: italic;">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb17"><pre class="sourceCode default code-with-copy"><code class="sourceCode default"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>['penguin_lab07_model', 'penguin_model']</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb18"><pre class="sourceCode default code-with-copy"><code class="sourceCode default"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>['penguin_lab07_model', 'penguin_model']</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>We can see the Python model data has been pushed to the S3 bucket in the <strong>AWS Console</strong>:</p>
-<p><img src="img/lab7-aws-python-write-model-s3.png" class="img-fluid" alt="Click to enlarge Python vetiver model in S3 Bucket">{width=‘100%’ fig-align’center’}</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><a href="img/lab7-aws-python-write-model-s3.png" class="lightbox" data-gallery="quarto-lightbox-gallery-3" title="Click to enlarge Python vetiver model in S3 Bucket"><img src="img/lab7-aws-python-write-model-s3.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%" alt="Click to enlarge Python vetiver model in S3 Bucket"></a></p>
+</figure>
+</div>
+<figcaption>Click to enlarge Python vetiver model in S3 Bucket</figcaption>
+</figure>
+</div>
 </section>
 <section id="write-to-local-board-r" class="level3">
 <h3 class="anchored" data-anchor-id="write-to-local-board-r">Write to Local Board (<code>R</code>)</h3>
 <p>In <code>r_model.qmd</code>, we use the following to write the model data to a local board:<a href="#fn5" class="footnote-ref" id="fnref5" role="doc-noteref"><sup>5</sup></a></p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>model_board <span class="ot">&lt;-</span> pins<span class="sc">::</span><span class="fu">board_folder</span>(<span class="st">"R/models"</span>)</span>
-<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a>vetiver<span class="sc">::</span><span class="fu">vetiver_pin_write</span>(model_board, v)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>model_board <span class="ot">&lt;-</span> pins<span class="sc">::</span><span class="fu">board_folder</span>(<span class="st">"R/models"</span>)</span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a>vetiver<span class="sc">::</span><span class="fu">vetiver_pin_write</span>(model_board, v)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>We can see the confirmation that the model was written to the local board:</p>
 <div style="font-style: italic;">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb19"><pre class="sourceCode default code-with-copy"><code class="sourceCode default"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>#&gt; Creating new version '20260710T152331Z-09946'</span>
-<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a>#&gt; Writing to pin 'penguin_lab07_model'</span>
-<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a>#&gt; </span>
-<span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a>#&gt; Create a Model Card for your published model</span>
-<span id="cb19-5"><a href="#cb19-5" aria-hidden="true" tabindex="-1"></a>#&gt; • Model Cards provide a framework for transparent, responsible reporting</span>
-<span id="cb19-6"><a href="#cb19-6" aria-hidden="true" tabindex="-1"></a>#&gt; • Use the vetiver `.Rmd` template as a place to start</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb20"><pre class="sourceCode default code-with-copy"><code class="sourceCode default"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a>#&gt; Creating new version '20260710T152331Z-09946'</span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a>#&gt; Writing to pin 'penguin_lab07_model'</span>
+<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a>#&gt; </span>
+<span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a>#&gt; Create a Model Card for your published model</span>
+<span id="cb20-5"><a href="#cb20-5" aria-hidden="true" tabindex="-1"></a>#&gt; • Model Cards provide a framework for transparent, responsible reporting</span>
+<span id="cb20-6"><a href="#cb20-6" aria-hidden="true" tabindex="-1"></a>#&gt; • Use the vetiver `.Rmd` template as a place to start</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </section>
 <section id="write-to-s3-bucket-r" class="level3">
 <h3 class="anchored" data-anchor-id="write-to-s3-bucket-r">Write to S3 Bucket (<code>R</code>)</h3>
 <p>To write the <code>vetiver</code> model data to the S3 bucket using R, use the following:</p>
 <div class="callout callout-style-default callout-note no-icon callout-titled">
-<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-2-contents" aria-controls="callout-2" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-3-contents" aria-controls="callout-3" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
 <i class="callout-icon no-icon"></i>
 </div>
@@ -1046,17 +1114,16 @@ graph LR
 </div>
 <div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
 </div>
-<div id="callout-2" class="callout-2-contents callout-collapse collapse">
+<div id="callout-3" class="callout-3-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
 <div style="font-size: 1.00em; color: var(--callout-body-color, #282b2d);">
 <p>R environment variables can be set in <code>.Renviron</code> files (user or project level) or via <code>Sys.setenv()</code> in a script. R reads them using <code>Sys.getenv()</code>.</p>
 <ol type="1">
 <li>Create a <code>.Renviron</code> file in your project root:</li>
 </ol>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb20"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="va">USE_S3</span><span class="op">=</span>true</span>
-<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a><span class="va">AWS_ACCESS_KEY_ID</span><span class="op">=</span>your_access_key</span>
-<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a><span class="va">AWS_SECRET_ACCESS_KEY</span><span class="op">=</span>your_secret_key</span>
-<span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a><span class="va">AWS_REGION</span><span class="op">=</span>us-east-1</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb21"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="va">USE_S3</span><span class="op">=</span>true</span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a><span class="va">AWS_PROFILE</span><span class="op">=</span>dev-deploy</span>
+<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a><span class="va">AWS_REGION</span><span class="op">=</span>us-east-1</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <ol start="2" type="1">
 <li><p>Restart R session to load <code>.Renviron</code>.</p></li>
 <li><p>Add <code>.Renviron</code> to <code>.gitignore</code>.</p></li>
@@ -1067,40 +1134,52 @@ graph LR
 </div>
 <p>You might need the <code>paws.storage</code> package installed to write to the S3 board. Install it with the following command:</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb21"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="co"># install.packages("paws.storage")</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb22"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a><span class="co"># install.packages("paws.storage")</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>Create a connection to the S3 bucket using the <code>USE_S3</code> environment variable:</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb22"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> (<span class="fu">Sys.getenv</span>(<span class="st">"USE_S3"</span>) <span class="sc">==</span> <span class="st">"true"</span>) {</span>
-<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a>  board <span class="ot">&lt;-</span> pins<span class="sc">::</span><span class="fu">board_s3</span>(</span>
-<span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a>    <span class="at">bucket =</span> <span class="st">"penguin-vetiver-model-data"</span>,</span>
-<span id="cb22-4"><a href="#cb22-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">prefix =</span> <span class="st">"R/models/"</span>,</span>
-<span id="cb22-5"><a href="#cb22-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">region =</span> <span class="fu">Sys.getenv</span>(<span class="st">"AWS_REGION"</span>, <span class="st">"us-east-1"</span>)</span>
-<span id="cb22-6"><a href="#cb22-6" aria-hidden="true" tabindex="-1"></a>  )</span>
-<span id="cb22-7"><a href="#cb22-7" aria-hidden="true" tabindex="-1"></a>} <span class="cf">else</span> {</span>
-<span id="cb22-8"><a href="#cb22-8" aria-hidden="true" tabindex="-1"></a>  board <span class="ot">&lt;-</span> pins<span class="sc">::</span><span class="fu">board_folder</span>(<span class="st">"R/models"</span>)</span>
-<span id="cb22-9"><a href="#cb22-9" aria-hidden="true" tabindex="-1"></a>}</span>
-<span id="cb22-10"><a href="#cb22-10" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb22-11"><a href="#cb22-11" aria-hidden="true" tabindex="-1"></a>vetiver<span class="sc">::</span><span class="fu">vetiver_pin_write</span>(board, v)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb23"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> (<span class="fu">Sys.getenv</span>(<span class="st">"USE_S3"</span>) <span class="sc">==</span> <span class="st">"true"</span>) {</span>
+<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a>  model_board <span class="ot">&lt;-</span> pins<span class="sc">::</span><span class="fu">board_s3</span>(</span>
+<span id="cb23-3"><a href="#cb23-3" aria-hidden="true" tabindex="-1"></a>    <span class="at">bucket =</span> <span class="st">"penguin-vetiver-model-data"</span>,</span>
+<span id="cb23-4"><a href="#cb23-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">prefix =</span> <span class="st">"R/models/"</span>,</span>
+<span id="cb23-5"><a href="#cb23-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">region =</span> <span class="fu">Sys.getenv</span>(<span class="st">"AWS_REGION"</span>, <span class="st">"us-east-1"</span>)</span>
+<span id="cb23-6"><a href="#cb23-6" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb23-7"><a href="#cb23-7" aria-hidden="true" tabindex="-1"></a>} <span class="cf">else</span> {</span>
+<span id="cb23-8"><a href="#cb23-8" aria-hidden="true" tabindex="-1"></a>  model_board <span class="ot">&lt;-</span> pins<span class="sc">::</span><span class="fu">board_folder</span>(<span class="st">"R/models"</span>)</span>
+<span id="cb23-9"><a href="#cb23-9" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb23-10"><a href="#cb23-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb23-11"><a href="#cb23-11" aria-hidden="true" tabindex="-1"></a>vetiver<span class="sc">::</span><span class="fu">vetiver_pin_write</span>(model_board, v)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div style="font-style: italic;">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb23"><pre class="sourceCode default code-with-copy"><code class="sourceCode default"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a>#&gt; Creating new version '20260710T152331Z-09946'</span>
-<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a>#&gt; Writing to pin 'penguin_lab07_model'</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb24"><pre class="sourceCode default code-with-copy"><code class="sourceCode default"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a>#&gt; Creating new version '20260710T152331Z-09946'</span>
+<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a>#&gt; Writing to pin 'penguin_lab07_model'</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
+<section id="confirm-the-upload" class="level4">
+<h4 class="anchored" data-anchor-id="confirm-the-upload">Confirm the upload</h4>
 <p>We can confirm this with <code>pins::pin_list()</code>:</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb24"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a>pins<span class="sc">::</span><span class="fu">pin_list</span>(board)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb25"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a>pins<span class="sc">::</span><span class="fu">pin_list</span>(model_board)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div style="font-style: italic;">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb25"><pre class="sourceCode default code-with-copy"><code class="sourceCode default"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a>#&gt; [1] "penguin_lab07_model" "penguin_model"</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb26"><pre class="sourceCode default code-with-copy"><code class="sourceCode default"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a>#&gt; [1] "penguin_lab07_model" "penguin_model"</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>We can see this model data has been pushed in the <strong>AWS Console</strong>:</p>
-<p><img src="img/lab7-aws-r-write-model-s3.png" class="img-fluid" alt="Click to enlarge R vetiver model in S3 Bucket">{width=‘100%’ fig-align’center’}</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><a href="img/lab7-aws-r-write-model-s3.png" class="lightbox" data-gallery="quarto-lightbox-gallery-4" title="Click to enlarge R vetiver model in S3 Bucket"><img src="img/lab7-aws-r-write-model-s3.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:100.0%" alt="Click to enlarge R vetiver model in S3 Bucket"></a></p>
+</figure>
+</div>
+<figcaption>Click to enlarge R vetiver model in S3 Bucket</figcaption>
+</figure>
+</div>
+</section>
 </section>
 </section>
 <section id="pulling-model-data-from-s3" class="level2">
 <h2 class="anchored" data-anchor-id="pulling-model-data-from-s3">Pulling model data from S3</h2>
-<p>Once the models are in S3, our APIs can load them directly using <code>USE_S3</code> approach. This is especially useful when running on EC2 instances with IAM roles that have S3 read access.</p>
+<p>Once the models are in S3, our APIs can load them directly with the same <code>USE_S3</code> check. This is especially useful when running on EC2 instances with IAM roles that have S3 read access.</p>
 <div class="cell" data-fig-width="7" data-layout-align="center">
 <div class="cell-output-display">
 <div>
@@ -1141,83 +1220,73 @@ graph TD
 </div>
 </div>
 </div>
-<p>Both the Python and R APIs support loading models from S3 by setting the <code>USE_S3</code> environment variable. When running on an EC2 instance with the <code>ec2-s3-instance-profile</code> IAM role attached, the instance automatically has temporary AWS credentials to access S3 without needing to store any keys.</p>
+<p>Both the Python and R APIs load models from S3 when the <code>USE_S3</code> environment variable is <code>"true"</code>. An EC2 instance launched with the <code>ec2-s3-instance-profile</code> instance profile gets temporary AWS credentials from the <code>ec2-s3-read-role</code> role. It reads S3 without any stored keys.</p>
 <section id="python-configuration" class="level3">
 <h3 class="anchored" data-anchor-id="python-configuration">Python Configuration</h3>
-<p>The Python API (<code>mod-api.py</code>) checks for S3 configuration:</p>
+<p>The “Pull from S3” section of <code>py_model.qmd</code> uses the same check that the Python API (<code>mod-api.py</code>) runs at startup:</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb26"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> dotenv <span class="im">import</span> load_dotenv</span>
-<span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> os</span>
-<span id="cb26-3"><a href="#cb26-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> pins <span class="im">import</span> board_s3, board_folder</span>
-<span id="cb26-4"><a href="#cb26-4" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-5"><a href="#cb26-5" aria-hidden="true" tabindex="-1"></a>load_dotenv()</span>
-<span id="cb26-6"><a href="#cb26-6" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-7"><a href="#cb26-7" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> os.getenv(<span class="st">"USE_S3"</span>) <span class="op">==</span> <span class="st">"true"</span>:</span>
-<span id="cb26-8"><a href="#cb26-8" aria-hidden="true" tabindex="-1"></a>    board <span class="op">=</span> board_s3(</span>
-<span id="cb26-9"><a href="#cb26-9" aria-hidden="true" tabindex="-1"></a>        path<span class="op">=</span><span class="st">"penguin-vetiver-model-data/Python/models"</span>,</span>
-<span id="cb26-10"><a href="#cb26-10" aria-hidden="true" tabindex="-1"></a>        allow_pickle_read<span class="op">=</span><span class="va">True</span></span>
-<span id="cb26-11"><a href="#cb26-11" aria-hidden="true" tabindex="-1"></a>    )</span>
-<span id="cb26-12"><a href="#cb26-12" aria-hidden="true" tabindex="-1"></a><span class="cf">else</span>:</span>
-<span id="cb26-13"><a href="#cb26-13" aria-hidden="true" tabindex="-1"></a>    board <span class="op">=</span> board_folder(os.getenv(<span class="st">"MODEL_PATH"</span>, <span class="st">"Python/models"</span>), allow_pickle_read<span class="op">=</span><span class="va">True</span>)</span>
-<span id="cb26-14"><a href="#cb26-14" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-15"><a href="#cb26-15" aria-hidden="true" tabindex="-1"></a>model <span class="op">=</span> board.pin_read(<span class="st">"penguin_lab07_model"</span>)</span>
-<span id="cb26-16"><a href="#cb26-16" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-17"><a href="#cb26-17" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Model type: </span><span class="sc">{</span><span class="bu">type</span>(model)<span class="sc">}</span><span class="ss">"</span>)</span>
-<span id="cb26-18"><a href="#cb26-18" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Model loaded successfully from </span><span class="sc">{</span><span class="st">'S3'</span> <span class="cf">if</span> os<span class="sc">.</span>getenv(<span class="st">'USE_S3'</span>) <span class="op">==</span> <span class="st">'true'</span> <span class="cf">else</span> <span class="st">'local'</span><span class="sc">}</span><span class="ss">"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb27"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> dotenv <span class="im">import</span> load_dotenv</span>
+<span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> os</span>
+<span id="cb27-3"><a href="#cb27-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> pins <span class="im">import</span> board_s3, board_folder</span>
+<span id="cb27-4"><a href="#cb27-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb27-5"><a href="#cb27-5" aria-hidden="true" tabindex="-1"></a>load_dotenv()</span>
+<span id="cb27-6"><a href="#cb27-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb27-7"><a href="#cb27-7" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> os.getenv(<span class="st">"USE_S3"</span>) <span class="op">==</span> <span class="st">"true"</span>:</span>
+<span id="cb27-8"><a href="#cb27-8" aria-hidden="true" tabindex="-1"></a>    board <span class="op">=</span> board_s3(</span>
+<span id="cb27-9"><a href="#cb27-9" aria-hidden="true" tabindex="-1"></a>        path<span class="op">=</span><span class="st">"penguin-vetiver-model-data/Python/models"</span>,</span>
+<span id="cb27-10"><a href="#cb27-10" aria-hidden="true" tabindex="-1"></a>        allow_pickle_read<span class="op">=</span><span class="va">True</span></span>
+<span id="cb27-11"><a href="#cb27-11" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb27-12"><a href="#cb27-12" aria-hidden="true" tabindex="-1"></a><span class="cf">else</span>:</span>
+<span id="cb27-13"><a href="#cb27-13" aria-hidden="true" tabindex="-1"></a>    board <span class="op">=</span> board_folder(os.getenv(<span class="st">"MODEL_PATH"</span>, <span class="st">"Python/models"</span>), allow_pickle_read<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb27-14"><a href="#cb27-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb27-15"><a href="#cb27-15" aria-hidden="true" tabindex="-1"></a>model <span class="op">=</span> board.pin_read(<span class="st">"penguin_lab07_model"</span>)</span>
+<span id="cb27-16"><a href="#cb27-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb27-17"><a href="#cb27-17" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Model type: </span><span class="sc">{</span><span class="bu">type</span>(model)<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb27-18"><a href="#cb27-18" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Model loaded successfully from </span><span class="sc">{</span><span class="st">'S3'</span> <span class="cf">if</span> os<span class="sc">.</span>getenv(<span class="st">'USE_S3'</span>) <span class="op">==</span> <span class="st">'true'</span> <span class="cf">else</span> <span class="st">'local'</span><span class="sc">}</span><span class="ss">"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div style="font-style: italic;">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb27"><pre class="sourceCode default code-with-copy"><code class="sourceCode default"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a>Model type: &lt;class 'sklearn.linear_model._base.LinearRegression'&gt;</span>
-<span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a>Model loaded successfully from S3</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb28"><pre class="sourceCode default code-with-copy"><code class="sourceCode default"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a>Model type: &lt;class 'sklearn.linear_model._base.LinearRegression'&gt;</span>
+<span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a>Model loaded successfully from S3</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </section>
 <section id="r-configuration" class="level3">
 <h3 class="anchored" data-anchor-id="r-configuration">R Configuration</h3>
-<p>The R API (<code>plumber.R</code>) checks for S3 configuration:</p>
+<p>The “Pull from S3” section of <code>r_model.qmd</code> uses the same check that the R API (<code>plumber.R</code>) runs at startup:</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb28"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> (<span class="fu">Sys.getenv</span>(<span class="st">"USE_S3"</span>) <span class="sc">==</span> <span class="st">"true"</span>) {</span>
-<span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a>  model_board <span class="ot">&lt;-</span> pins<span class="sc">::</span><span class="fu">board_s3</span>(</span>
-<span id="cb28-3"><a href="#cb28-3" aria-hidden="true" tabindex="-1"></a>    <span class="at">bucket =</span> <span class="st">"penguin-vetiver-model-data"</span>,</span>
-<span id="cb28-4"><a href="#cb28-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">prefix =</span> <span class="st">"R/models/"</span>,</span>
-<span id="cb28-5"><a href="#cb28-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">region =</span> <span class="fu">Sys.getenv</span>(<span class="st">"AWS_REGION"</span>, <span class="st">"us-east-1"</span>)</span>
-<span id="cb28-6"><a href="#cb28-6" aria-hidden="true" tabindex="-1"></a>  )</span>
-<span id="cb28-7"><a href="#cb28-7" aria-hidden="true" tabindex="-1"></a>} <span class="cf">else</span> {</span>
-<span id="cb28-8"><a href="#cb28-8" aria-hidden="true" tabindex="-1"></a>  model_path <span class="ot">&lt;-</span> <span class="fu">Sys.getenv</span>(<span class="st">"MODEL_PATH"</span>, <span class="at">unset =</span> <span class="st">"R/models"</span>)</span>
-<span id="cb28-9"><a href="#cb28-9" aria-hidden="true" tabindex="-1"></a>  model_board <span class="ot">&lt;-</span> pins<span class="sc">::</span><span class="fu">board_folder</span>(model_path)</span>
-<span id="cb28-10"><a href="#cb28-10" aria-hidden="true" tabindex="-1"></a>}</span>
-<span id="cb28-11"><a href="#cb28-11" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb28-12"><a href="#cb28-12" aria-hidden="true" tabindex="-1"></a>model <span class="ot">&lt;-</span> vetiver<span class="sc">::</span><span class="fu">vetiver_pin_read</span>(model_board, <span class="st">"penguin_lab07_model"</span>)</span>
-<span id="cb28-13"><a href="#cb28-13" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb28-14"><a href="#cb28-14" aria-hidden="true" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">"Model type:"</span>, <span class="fu">class</span>(model<span class="sc">$</span>model)[<span class="dv">1</span>], <span class="st">"</span><span class="sc">\n</span><span class="st">"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb29"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> (<span class="fu">Sys.getenv</span>(<span class="st">"USE_S3"</span>) <span class="sc">==</span> <span class="st">"true"</span>) {</span>
+<span id="cb29-2"><a href="#cb29-2" aria-hidden="true" tabindex="-1"></a>  model_board <span class="ot">&lt;-</span> pins<span class="sc">::</span><span class="fu">board_s3</span>(</span>
+<span id="cb29-3"><a href="#cb29-3" aria-hidden="true" tabindex="-1"></a>    <span class="at">bucket =</span> <span class="st">"penguin-vetiver-model-data"</span>,</span>
+<span id="cb29-4"><a href="#cb29-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">prefix =</span> <span class="st">"R/models/"</span>,</span>
+<span id="cb29-5"><a href="#cb29-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">region =</span> <span class="fu">Sys.getenv</span>(<span class="st">"AWS_REGION"</span>, <span class="st">"us-east-1"</span>)</span>
+<span id="cb29-6"><a href="#cb29-6" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb29-7"><a href="#cb29-7" aria-hidden="true" tabindex="-1"></a>} <span class="cf">else</span> {</span>
+<span id="cb29-8"><a href="#cb29-8" aria-hidden="true" tabindex="-1"></a>  model_path <span class="ot">&lt;-</span> <span class="fu">Sys.getenv</span>(<span class="st">"MODEL_PATH"</span>, <span class="at">unset =</span> <span class="st">"R/models"</span>)</span>
+<span id="cb29-9"><a href="#cb29-9" aria-hidden="true" tabindex="-1"></a>  model_board <span class="ot">&lt;-</span> pins<span class="sc">::</span><span class="fu">board_folder</span>(model_path)</span>
+<span id="cb29-10"><a href="#cb29-10" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb29-11"><a href="#cb29-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb29-12"><a href="#cb29-12" aria-hidden="true" tabindex="-1"></a>model <span class="ot">&lt;-</span> vetiver<span class="sc">::</span><span class="fu">vetiver_pin_read</span>(model_board, <span class="st">"penguin_lab07_model"</span>)</span>
+<span id="cb29-13"><a href="#cb29-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb29-14"><a href="#cb29-14" aria-hidden="true" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">"Model type:"</span>, <span class="fu">class</span>(model<span class="sc">$</span>model)[<span class="dv">1</span>], <span class="st">"</span><span class="sc">\n</span><span class="st">"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div style="font-style: italic;">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb29"><pre class="sourceCode default code-with-copy"><code class="sourceCode default"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a>#&gt; Model type: butchered_lm</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb30"><pre class="sourceCode default code-with-copy"><code class="sourceCode default"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a>#&gt; Model type: butchered_lm</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb30"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">"Model loaded successfully from"</span>,</span>
-<span id="cb30-2"><a href="#cb30-2" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span>(<span class="fu">Sys.getenv</span>(<span class="st">"USE_S3"</span>) <span class="sc">==</span> <span class="st">"true"</span>) <span class="st">"S3"</span> <span class="cf">else</span> <span class="st">"local"</span>, <span class="st">"</span><span class="sc">\n</span><span class="st">"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb31"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">"Model loaded successfully from"</span>,</span>
+<span id="cb31-2"><a href="#cb31-2" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span>(<span class="fu">Sys.getenv</span>(<span class="st">"USE_S3"</span>) <span class="sc">==</span> <span class="st">"true"</span>) <span class="st">"S3"</span> <span class="cf">else</span> <span class="st">"local"</span>, <span class="st">"</span><span class="sc">\n</span><span class="st">"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div style="font-style: italic;">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb31"><pre class="sourceCode default code-with-copy"><code class="sourceCode default"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a>#&gt; Model loaded successfully from S3</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb32"><pre class="sourceCode default code-with-copy"><code class="sourceCode default"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a>#&gt; Model loaded successfully from S3</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <section id="environment-variables" class="level4">
 <h4 class="anchored" data-anchor-id="environment-variables">Environment variables</h4>
-<p>In both files, <code>USE_S3</code> is set to <code>"true"</code> to load from S3, and the <code>MODEL_PATH</code> variable can be a used for a custom local folder path for development or testing with different model locations (other than <code>"models/"</code>).</p>
+<p>In both APIs, <code>USE_S3="true"</code> loads the model from S3. Otherwise, <code>MODEL_PATH</code> sets a custom local folder for development or testing; it defaults to <code>models/</code> in the APIs and to <code>Python/models</code> or <code>R/models</code> in the <code>.qmd</code> files. Both APIs read the <code>penguin_lab07_model</code> pin, the same one the <code>.qmd</code> files write.</p>
 </section>
 </section>
 <section id="running-on-ec2" class="level3">
 <h3 class="anchored" data-anchor-id="running-on-ec2">Running on EC2</h3>
-<p>When the EC2 instance boots with the <code>ec2-s3-instance-profile</code> role attached, it automatically has temporary credentials to access S3. Simply set the <code>USE_S3</code> environment variable and the API will load from S3:</p>
-<p><strong>Python:</strong></p>
-<div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb32"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a><span class="bu">export</span> <span class="va">USE_S3</span><span class="op">=</span>true</span>
-<span id="cb32-2"><a href="#cb32-2" aria-hidden="true" tabindex="-1"></a><span class="ex">python</span> mod-api.py</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
-<p><strong>R:</strong></p>
-<div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb33"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a><span class="bu">export</span> <span class="va">USE_S3</span><span class="op">=</span>true</span>
-<span id="cb33-2"><a href="#cb33-2" aria-hidden="true" tabindex="-1"></a><span class="ex">Rscript</span> plumber.R</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
-<p>The instance’s IAM role provides temporary AWS credentials automatically, so no static keys need to be stored on the server.</p>
+<!-- DRAFT (writing-style) for Martin's review. -->
+<p>An EC2 instance launched with the <code>ec2-s3-instance-profile</code> instance profile gets temporary credentials to read this bucket, so neither API needs a stored access key. Running the APIs on the instance needs a current R and Python, which AL2 can’t provide, so <a href="./app-depends.html#loading-the-penguin-model-from-s3">App Dependencies</a> in Lab 10 runs both with <code>USE_S3=true</code> on Amazon Linux 2023.</p>
 </section>
 </section>
 <section id="recap" class="level2">
@@ -1225,7 +1294,7 @@ graph TD
 <ol type="1">
 <li><p>We created the <code>penguin-vetiver-model-data</code> bucket with <code>aws s3api create-bucket</code> and pushed the Python and R model folders with <code>aws s3 cp --recursive</code>. <code>aws s3 sync</code> does the same job but only uploads new or changed files, which suits repeated deploys.</p></li>
 <li><p>The <code>USE_S3</code> environment variable decides where <code>vetiver_pin_write()</code> sends the model: <code>board_s3()</code> when it’s <code>"true"</code>, <code>board_folder()</code> otherwise. The same switch works in Python (a <code>.env</code> file read by <code>python-dotenv</code>) and in R (a <code>.Renviron</code> file).</p></li>
-<li><p>The APIs read the model back with the same check, so <code>export USE_S3=true</code> is all it takes to load from S3 on EC2. The <code>ec2-s3-instance-profile</code> role supplies temporary credentials, which keeps static keys off the server.</p></li>
+<li><p>The APIs read the model back with the same check, so <code>export USE_S3=true</code> is all it takes to load from S3 on EC2. The <code>ec2-s3-read-role</code> role (attached through the <code>ec2-s3-instance-profile</code> instance profile) supplies temporary credentials, which keeps static keys off the server.</p></li>
 </ol>
 <p>In <a href="./gha-s3.html">GitHub Actions and S3</a> we’ll automate publishing the models to this bucket whenever we push changes.</p>
 
@@ -1234,9 +1303,9 @@ graph TD
 <section id="footnotes" class="footnotes footnotes-end-of-document" role="doc-endnotes">
 <hr>
 <ol>
-<li id="fn1"><p>If you haven’t completed these steps, please see <a href="./start-aws.html">Getting started with AWS</a> and <a href="./aws-ec2.html">EC2 Buckets</a><a href="#fnref1" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn1"><p>If you haven’t completed these steps, please see <a href="./start-aws.html">Getting started with AWS</a> and <a href="./aws-ec2.html">Stand up an EC2 instance</a>.<a href="#fnref1" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
 <li id="fn2"><p>Read more about creating S3 buckets in <a href="https://docs.aws.amazon.com/AmazonS3/latest/userguide/create-bucket-overview.html">Creating a general purpose bucket</a><a href="#fnref2" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
-<li id="fn3"><p>These are the <a href="https://github.com/mjfrigaard/do4ds-labs/tree/main/_labs/lab07">code files</a> from <a href="https://github.com/mjfrigaard/do4ds-labs/tree/main/_labs/lab06">lab 4</a>.<a href="#fnref3" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn3"><p>These are the <a href="https://github.com/mjfrigaard/do4ds-labs/tree/main/_labs/lab07">code files</a> from <a href="https://github.com/mjfrigaard/do4ds-labs/tree/main/_labs/lab06">lab 6</a>.<a href="#fnref3" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
 <li id="fn4"><p>View original <a href="https://github.com/mjfrigaard/do4ds-labs/blob/main/_labs/lab07/py_model.md#write-to-local-board">‘Write to Local Board’ Python section.</a><a href="#fnref4" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
 <li id="fn5"><p>View original <a href="https://github.com/mjfrigaard/do4ds-labs/blob/main/_labs/lab07/r_model.md#write-to-local-board">‘Write to Local Board’ R section.</a><a href="#fnref5" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
 </ol>

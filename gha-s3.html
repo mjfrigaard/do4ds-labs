@@ -6,7 +6,7 @@
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
-<meta name="dcterms.date" content="2026-11-30">
+<meta name="dcterms.date" content="2026-12-01">
 <meta name="description" content="DevOps for Data Science: Lab Solutions">
 
 <title>GitHub Actions and S3 – DO4DS: Lab Solutions</title>
@@ -86,8 +86,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <link href="site_libs/quarto-html/quarto-syntax-highlighting-dark-447e42e69aaa9833c0ba1b986f430b20.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
 <script src="site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="site_libs/bootstrap/bootstrap-b200d81cd4358d5f3151620b1cdc630a.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
-<link href="site_libs/bootstrap/bootstrap-dark-c241dc6a1f3ef91119fe858ffc7a95f4.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="site_libs/bootstrap/bootstrap-9f4d274a4e7f1b37f753c200113fea25.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-dark-075efeefd878a16e0b39073d1d231849.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
 <script id="quarto-search-options" type="application/json">{
   "location": "sidebar",
   "copy-button": false,
@@ -706,9 +706,11 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <li><a href="#automating-model-deployment-with-github-actions" id="toc-automating-model-deployment-with-github-actions" class="nav-link active" data-scroll-target="#automating-model-deployment-with-github-actions">Automating Model Deployment with GitHub Actions</a>
   <ul>
   <li><a href="#adding-github-as-an-identity-provider" id="toc-adding-github-as-an-identity-provider" class="nav-link" data-scroll-target="#adding-github-as-an-identity-provider">Adding GitHub as an identity provider</a></li>
+  <li><a href="#writing-the-trust-policy" id="toc-writing-the-trust-policy" class="nav-link" data-scroll-target="#writing-the-trust-policy">Writing the trust policy</a></li>
   <li><a href="#creating-the-role" id="toc-creating-the-role" class="nav-link" data-scroll-target="#creating-the-role">Creating the role</a></li>
   <li><a href="#limiting-the-role-to-the-model-bucket" id="toc-limiting-the-role-to-the-model-bucket" class="nav-link" data-scroll-target="#limiting-the-role-to-the-model-bucket">Limiting the role to the model bucket</a></li>
   <li><a href="#setting-up-github-variables" id="toc-setting-up-github-variables" class="nav-link" data-scroll-target="#setting-up-github-variables">Setting up GitHub Variables</a></li>
+  <li><a href="#removing-old-aws-secrets" id="toc-removing-old-aws-secrets" class="nav-link" data-scroll-target="#removing-old-aws-secrets">Removing old AWS secrets</a></li>
   <li><a href="#github-actions-workflow-file" id="toc-github-actions-workflow-file" class="nav-link" data-scroll-target="#github-actions-workflow-file">GitHub Actions Workflow File</a></li>
   </ul></li>
   <li><a href="#developing-on-the-lab07-s3-branch" id="toc-developing-on-the-lab07-s3-branch" class="nav-link" data-scroll-target="#developing-on-the-lab07-s3-branch">Developing on the <code>lab07-s3</code> Branch</a>
@@ -741,7 +743,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
     <div>
     <div class="quarto-title-meta-heading">Published</div>
     <div class="quarto-title-meta-contents">
-      <p class="date">2026-11-30</p>
+      <p class="date">2026-12-01</p>
     </div>
   </div>
   
@@ -753,25 +755,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </header>
 
 
-<div class="callout callout-style-default callout-warning no-icon callout-titled">
-<div class="callout-header d-flex align-content-center" data-bs-toggle="collapse" data-bs-target=".callout-1-contents" aria-controls="callout-1" aria-expanded="true" aria-label="Toggle callout">
-<div class="callout-icon-container">
-<i class="callout-icon no-icon"></i>
-</div>
-<div class="callout-title-container flex-fill">
-<span class="screen-reader-only">Warning</span><span style="font-weight: bold; font-size: 1.25em;">Caution</span>
-</div>
-<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
-</div>
-<div id="callout-1" class="callout-1-contents callout-collapse collapse show">
-<div class="callout-body-container callout-body">
-<div style="font-size: 1.00em; color: var(--callout-body-color, #282b2d);">
-<p>This chapter is under review. Thank you for your patience.</p>
-</div>
-</div>
-</div>
-</div>
-<p>GitHub Actions can automatically build and publish our <code>vetiver</code> models to our S3 whenever we push changes to a specific branch (we covered these in <a href="./lab05.html">Lab 5</a> and <a href="./publish-r-py.html">GitHub Actions as CI/CD</a>). I’ve stored the Quarto files for building, pushing, and pulling the model data in the <a href="https://github.com/mjfrigaard/do4ds-labs/tree/main/_labs/lab07"><code>_labs/lab07/</code> folder</a>.</p>
+<p>In <a href="./s3-data.html">Create S3 &amp; Push/Pull Data</a> we copied the model folders to S3 by hand. GitHub Actions can build and publish our <code>vetiver</code> models to S3 whenever we push changes to a specific branch. We covered GitHub Actions in <a href="./lab05.html">Lab 5</a> and <a href="./publish-r-py.html">GitHub Actions as CI/CD</a>. I’ve stored the Quarto files for building, pushing, and pulling the model data in the <a href="https://github.com/mjfrigaard/do4ds-labs/tree/main/_labs/lab07"><code>_labs/lab07/</code> folder</a>.</p>
 <p>In this section I’ll cover connecting GitHub to AWS with OpenID Connect (OIDC) and creating a workflow to automate the model publishing process.</p>
 <div class="cell" data-fig-width="7" data-layout-align="center">
 <div class="cell-output-display">
@@ -785,9 +769,9 @@ graph TD
     Push(["&lt;strong&gt;Developer&lt;/strong&gt;&lt;br/&gt;&lt;em&gt;Pushes to branch&lt;/em&gt;"]) 
     GHA["&lt;strong&gt;GitHub Actions&lt;/strong&gt;"]
     Push --Triggers--&gt; GHA
-    GHA --"Build Models"--&gt; Build("&lt;strong&gt;Vetiver Models&lt;/strong&gt;&lt;br/&gt;&lt;em&gt;(py_model.qmd, &lt;br&gt;r_model.qmd)&lt;/em&gt;")
-    Build --&gt; Auth("&lt;strong&gt;Assume IAM Role&lt;/strong&gt;&lt;br&gt;&lt;em&gt;(OIDC)&lt;/em&gt;")
-    Auth --"Upload to"--&gt; S3[("&lt;strong&gt;S3&lt;/strong&gt;&lt;br/&gt;&lt;em&gt;(using pins)&lt;/em&gt;")]
+    GHA --&gt; Auth("&lt;strong&gt;Assume IAM Role&lt;/strong&gt;&lt;br&gt;&lt;em&gt;(OIDC)&lt;/em&gt;")
+    Auth --"Build Models"--&gt; Build("&lt;strong&gt;Vetiver Models&lt;/strong&gt;&lt;br/&gt;&lt;em&gt;(py_model.qmd, &lt;br&gt;r_model.qmd)&lt;/em&gt;")
+    Build --"Upload to"--&gt; S3[("&lt;strong&gt;S3&lt;/strong&gt;&lt;br/&gt;&lt;em&gt;(using pins)&lt;/em&gt;")]
     S3 --&gt; Success(["Models&lt;br/&gt;Published"])
 
     style Push fill:#5B8C5A,stroke:#000000,stroke-width:1px,color:#ffffff
@@ -857,8 +841,8 @@ graph TD
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </section>
-<section id="creating-the-role" class="level3">
-<h3 class="anchored" data-anchor-id="creating-the-role">Creating the role</h3>
+<section id="writing-the-trust-policy" class="level3">
+<h3 class="anchored" data-anchor-id="writing-the-trust-policy">Writing the trust policy</h3>
 <p>The role’s trust policy decides who can assume it. Store the account ID in a shell variable, then write the policy to <code>trust-policy.json</code>. Type <code>ACCOUNT_ID</code> exactly as written (don’t replace it with your account number), because the shell fills in the number for us. Run both commands in the same Terminal session from the repository root:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="va">ACCOUNT_ID</span><span class="op">=</span><span class="va">$(</span><span class="ex">aws</span> sts get-caller-identity <span class="dt">\</span></span>
@@ -890,12 +874,15 @@ graph TD
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="fu">grep</span> Federated trust-policy.json</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>The ARN should contain the 12 digit account ID:</p>
+<p>The ARN should contain the 12 digit account ID (replaced with <code>ACCOUNT_ID</code> below):</p>
 <div style="font-style: italic;">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode default code-with-copy"><code class="sourceCode default"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>        "Federated": "arn:aws:iam::ACCOUNT_ID:oidc-provider/token.actions.githubusercontent.com"</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>If the ARN shows <code>arn:aws:iam:::oidc-provider</code> (nothing between the colons), <code>ACCOUNT_ID</code> wasn’t set in this shell. Run the <code>ACCOUNT_ID=</code> line again and rewrite the file.</p>
-<p>The <code>aud</code> condition checks that the token was issued for AWS. The <code>sub</code> condition limits the role to pushes on the <code>lab07-s3</code> branch of this repository, so a workflow in any other repository (or on another branch) can’t assume it.</p>
+<p>The <code>aud</code> condition checks that the token was issued for AWS. The <code>sub</code> condition limits the role to pushes on the <code>lab07-s3</code> branch of this repository. A workflow in any other repository (or on another branch) can’t assume it.</p>
+</section>
+<section id="creating-the-role" class="level3">
+<h3 class="anchored" data-anchor-id="creating-the-role">Creating the role</h3>
 <p>Create the role from the trust policy:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="ex">aws</span> iam create-role <span class="dt">\</span></span>
@@ -905,7 +892,7 @@ graph TD
 </div>
 <p>The output includes the role’s ARN (<code>arn:aws:iam::&lt;ACCOUNT_ID&gt;:role/gha-s3-publish-role</code>), which goes in the repository below.</p>
 <div class="callout callout-style-default callout-note no-icon callout-titled">
-<div class="callout-header d-flex align-content-center" data-bs-toggle="collapse" data-bs-target=".callout-2-contents" aria-controls="callout-2" aria-expanded="true" aria-label="Toggle callout">
+<div class="callout-header d-flex align-content-center" data-bs-toggle="collapse" data-bs-target=".callout-1-contents" aria-controls="callout-1" aria-expanded="true" aria-label="Toggle callout">
 <div class="callout-icon-container">
 <i class="callout-icon no-icon"></i>
 </div>
@@ -914,7 +901,7 @@ graph TD
 </div>
 <div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
 </div>
-<div id="callout-2" class="callout-2-contents callout-collapse collapse show">
+<div id="callout-1" class="callout-1-contents callout-collapse collapse show">
 <div class="callout-body-container callout-body">
 <div style="font-size: 1.00em; color: var(--callout-body-color, #282b2d);">
 <p>The output repeats because the AWS CLI sends long output through a pager (<code>less</code>), and each scroll redrew it. Press <code>q</code> to get back to the prompt. To turn the pager off for this session, run:</p>
@@ -1030,6 +1017,9 @@ graph TD
 <span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a>AWS_REGION    us-east-1                                         less than a minute ago</span>
 <span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a>AWS_ROLE_ARN  arn:aws:iam::ACCOUNT_ID:role/gha-s3-publish-role  about 1 minute ago</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
+</section>
+<section id="removing-old-aws-secrets" class="level3">
+<h3 class="anchored" data-anchor-id="removing-old-aws-secrets">Removing old AWS secrets</h3>
 <p>The repository doesn’t need any AWS secrets. If it still has <code>AWS_ACCESS_KEY_ID</code> and <code>AWS_SECRET_ACCESS_KEY</code> from an earlier setup, delete them after the first successful run with the role:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="ex">gh</span> secret delete AWS_ACCESS_KEY_ID</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
@@ -1041,14 +1031,14 @@ graph TD
 <div style="font-style: italic;">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb22"><pre class="sourceCode default code-with-copy"><code class="sourceCode default"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a>failed to delete secret AWS_ACCESS_KEY_ID: HTTP 404 (https://api.github.com/repos/mjfrigaard/do4ds-labs/actions/secrets/AWS_ACCESS_KEY_ID)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>The 404 means there’s nothing to delete, so we can ignore it. <code>gh secret list</code> confirms the repository has no secrets left (it prints nothing):</p>
+<p>The 404 means there’s nothing to delete, so we can ignore it. <code>gh secret list</code> confirms the repository has no secrets left (it prints <code>no secrets found</code>):</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb23"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a><span class="ex">gh</span> secret list</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </section>
 <section id="github-actions-workflow-file" class="level3">
 <h3 class="anchored" data-anchor-id="github-actions-workflow-file">GitHub Actions Workflow File</h3>
-<p>Next, we create <code>.github/workflows/publish.yml</code><a href="#fn1" class="footnote-ref" id="fnref1" role="doc-noteref"><sup>1</sup></a> to build and publish the models to our S3 bucket. The models are automatically versioned by <code>vetiver</code> (e.g., <code>20260710T065220Z-91fdd</code>), so we’re creating a new version in S3 with each workflow run.</p>
+<p>Next, we create <code>.github/workflows/publish.yml</code><a href="#fn1" class="footnote-ref" id="fnref1" role="doc-noteref"><sup>1</sup></a> to build and publish the models to our S3 bucket. <code>vetiver_pin_write()</code> saves each model as a new <code>pins</code> version (e.g., <code>20260710T065220Z-91fdd</code>), so we’re creating a new version in S3 with each workflow run.</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="annotated-cell-15"><pre class="sourceCode yaml code-annotation-code code-with-copy code-annotated"><code class="sourceCode yaml"><span id="annotated-cell-15-1"><a href="#annotated-cell-15-1" aria-hidden="true" tabindex="-1"></a><span class="fu">name</span><span class="kw">:</span><span class="at"> Publish Models to S3</span></span>
 <span id="annotated-cell-15-2"><a href="#annotated-cell-15-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="annotated-cell-15-3"><a href="#annotated-cell-15-3" aria-hidden="true" tabindex="-1"></a><span class="fu">on</span><span class="kw">:</span></span>
@@ -1150,13 +1140,13 @@ graph TD
 </dd>
 </dl>
 <p>The workflow renders the same <code>.qmd</code> files we render locally, so there are no separate scripts to keep in sync.</p>
-<p>The <code>use-public-rspm: true</code> option in the <strong>Set up R</strong> step points R at the <a href="https://p3m.dev/">Posit Public Package Manager</a>, which serves prebuilt Linux binaries. Without it, <code>install.packages()</code> compiles every R package from source, and the first successful run of this workflow took about 25 minutes (most of it in <strong>Install R dependencies</strong>).</p>
+<p>The <code>use-public-rspm: true</code> option in the <strong>Set up R</strong> step points R at the <a href="https://p3m.dev/">Posit Public Package Manager</a>, which serves prebuilt Linux binaries. Without it, <code>install.packages()</code> compiles every R package from source. The first successful run of this workflow took about 25 minutes (most of it in <strong>Install R dependencies</strong>).</p>
 <p>Publishing with GitHub Actions automates the model deployment without storing any AWS credentials in the repository.</p>
 </section>
 </section>
 <section id="developing-on-the-lab07-s3-branch" class="level2">
 <h2 class="anchored" data-anchor-id="developing-on-the-lab07-s3-branch">Developing on the <code>lab07-s3</code> Branch</h2>
-<p>Because I want the <code>main</code> branch reserved for the Quarto book rendering, I’ll create and check out a <code>lab07-s3</code> branch from <code>main</code> for model changes (pushing to this branch triggers the model publishing workflow):</p>
+<p>I want the <code>main</code> branch reserved for the Quarto book rendering. So I’ll create and check out a <code>lab07-s3</code> branch from <code>main</code> for model changes (pushing to this branch triggers the model publishing workflow):</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb24"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> checkout <span class="at">-b</span> lab07-s3</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
@@ -1171,11 +1161,12 @@ graph TD
 </section>
 <section id="test-changes-locally" class="level3">
 <h3 class="anchored" data-anchor-id="test-changes-locally">Test changes (locally)</h3>
-<p>To test changes locally, I’ll need to set the environment variables for S3 (or use local for testing):</p>
+<p>To test changes locally, I’ll move into <code>_labs/lab07</code>, where the model files live. Then I’ll set the environment variables for S3 (or use local for testing):</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb26"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a><span class="bu">export</span> <span class="va">USE_S3</span><span class="op">=</span>false  <span class="co"># or true if testing S3 locally</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb26"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> _labs/lab07</span>
+<span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a><span class="bu">export</span> <span class="va">USE_S3</span><span class="op">=</span>false  <span class="co"># or true if testing S3 locally</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>Then render/run the files with the changes</p>
+<p>Then render/run the files with the changes:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb27"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a><span class="ex">quarto</span> render py_model.qmd</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
@@ -1226,45 +1217,96 @@ graph TD
 <div style="font-style: italic;">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb36"><pre class="sourceCode default code-with-copy"><code class="sourceCode default"><span id="cb36-1"><a href="#cb36-1" aria-hidden="true" tabindex="-1"></a>0</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>To see where the time goes, <code>gh api</code> requests the run’s jobs from the GitHub REST API (<code>{owner}</code> and <code>{repo}</code> are filled in from the current repository). The <code>--jq</code> filter prints each step’s name and how many seconds it took. The <strong>Install R dependencies</strong> step should take about a minute with <code>use-public-rspm: true</code> (compiling from source took most of the 25 minute first run):</p>
+<p>To see where the time goes, <code>gh api</code> requests the run’s jobs from the GitHub REST API (<code>{owner}</code> and <code>{repo}</code> are filled in from the current repository). The <code>--jq</code> filter prints each step’s name and how many seconds it took. The <strong>Install R dependencies</strong> step should take about a minute and a half with <code>use-public-rspm: true</code> (compiling from source took most of the 25 minute first run):</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb37"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a><span class="ex">gh</span> api repos/{owner}/{repo}/actions/runs/<span class="op">&lt;</span>run-id<span class="op">&gt;</span>/jobs <span class="dt">\</span></span>
 <span id="cb37-2"><a href="#cb37-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--jq</span> <span class="st">'.jobs[0].steps[] | "\(.name): \(((.completed_at|fromdate)-(.started_at|fromdate)))s"'</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
+<div style="font-style: italic;">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb38"><pre class="sourceCode default code-with-copy"><code class="sourceCode default"><span id="cb38-1"><a href="#cb38-1" aria-hidden="true" tabindex="-1"></a>Set up job: 2s</span>
+<span id="cb38-2"><a href="#cb38-2" aria-hidden="true" tabindex="-1"></a>Check out repository: 1s</span>
+<span id="cb38-3"><a href="#cb38-3" aria-hidden="true" tabindex="-1"></a>Configure AWS credentials: 1s</span>
+<span id="cb38-4"><a href="#cb38-4" aria-hidden="true" tabindex="-1"></a>Set up Python: 0s</span>
+<span id="cb38-5"><a href="#cb38-5" aria-hidden="true" tabindex="-1"></a>Set up R: 40s</span>
+<span id="cb38-6"><a href="#cb38-6" aria-hidden="true" tabindex="-1"></a>Set up Quarto: 7s</span>
+<span id="cb38-7"><a href="#cb38-7" aria-hidden="true" tabindex="-1"></a>Install Python dependencies: 62s</span>
+<span id="cb38-8"><a href="#cb38-8" aria-hidden="true" tabindex="-1"></a>Install R dependencies: 92s</span>
+<span id="cb38-9"><a href="#cb38-9" aria-hidden="true" tabindex="-1"></a>Build and publish Python model: 12s</span>
+<span id="cb38-10"><a href="#cb38-10" aria-hidden="true" tabindex="-1"></a>Build and publish R model: 6s</span>
+<span id="cb38-11"><a href="#cb38-11" aria-hidden="true" tabindex="-1"></a>Post Set up Python: 0s</span>
+<span id="cb38-12"><a href="#cb38-12" aria-hidden="true" tabindex="-1"></a>Post Configure AWS credentials: 0s</span>
+<span id="cb38-13"><a href="#cb38-13" aria-hidden="true" tabindex="-1"></a>Post Check out repository: 0s</span>
+<span id="cb38-14"><a href="#cb38-14" aria-hidden="true" tabindex="-1"></a>Complete job: 0s</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
 <p>We can also confirm R downloaded its packages from Package Manager by searching the run’s log for its address (<code>packagemanager.posit.co</code>). The <code>__linux__</code> part of each URL means Package Manager sends a prebuilt binary for the runner’s Linux version:</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb38"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb38-1"><a href="#cb38-1" aria-hidden="true" tabindex="-1"></a><span class="ex">gh</span> run view <span class="op">&lt;</span>run-id<span class="op">&gt;</span> --log <span class="kw">|</span> <span class="fu">grep</span> <span class="at">-m3</span> <span class="st">"packagemanager.posit.co"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb39"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb39-1"><a href="#cb39-1" aria-hidden="true" tabindex="-1"></a><span class="ex">gh</span> run view <span class="op">&lt;</span>run-id<span class="op">&gt;</span> --log <span class="kw">|</span> <span class="fu">grep</span> <span class="at">-m3</span> <span class="st">"packagemanager.posit.co"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>Finally, we verify the models were published by listing the files in the bucket. Each run adds a new version folder (named with the date and time, e.g., <code>20261106T183259Z-6a79d</code>) under <code>Python/models/penguin_lab07_model/</code> and <code>R/models/penguin_lab07_model/</code>:</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb39"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb39-1"><a href="#cb39-1" aria-hidden="true" tabindex="-1"></a><span class="co"># List files in S3</span></span>
-<span id="cb39-2"><a href="#cb39-2" aria-hidden="true" tabindex="-1"></a><span class="ex">aws</span> s3 ls s3://penguin-vetiver-model-data/ <span class="at">--recursive</span> <span class="at">--profile</span> dev-deploy</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb40"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb40-1"><a href="#cb40-1" aria-hidden="true" tabindex="-1"></a><span class="co"># List files in S3</span></span>
+<span id="cb40-2"><a href="#cb40-2" aria-hidden="true" tabindex="-1"></a><span class="ex">aws</span> s3 ls s3://penguin-vetiver-model-data/ <span class="at">--recursive</span> <span class="at">--profile</span> dev-deploy</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div style="font-style: italic;">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb41"><pre class="sourceCode default code-with-copy"><code class="sourceCode default"><span id="cb41-1"><a href="#cb41-1" aria-hidden="true" tabindex="-1"></a>2026-07-10 06:52:22        498 Python/models/penguin_lab07_model/20260710T065220Z-91fdd/data.txt</span>
+<span id="cb41-2"><a href="#cb41-2" aria-hidden="true" tabindex="-1"></a>2026-07-10 06:52:22        921 Python/models/penguin_lab07_model/20260710T065220Z-91fdd/penguin_lab07_model.joblib</span>
+<span id="cb41-3"><a href="#cb41-3" aria-hidden="true" tabindex="-1"></a>2026-11-06 11:33:01        499 Python/models/penguin_lab07_model/20261106T183259Z-6a79d/data.txt</span>
+<span id="cb41-4"><a href="#cb41-4" aria-hidden="true" tabindex="-1"></a>2026-11-06 11:33:01        921 Python/models/penguin_lab07_model/20261106T183259Z-6a79d/penguin_lab07_model.joblib</span>
+<span id="cb41-5"><a href="#cb41-5" aria-hidden="true" tabindex="-1"></a>2026-11-14 22:45:32        499 Python/models/penguin_lab07_model/20261115T054530Z-91fdd/data.txt</span>
+<span id="cb41-6"><a href="#cb41-6" aria-hidden="true" tabindex="-1"></a>2026-11-14 22:45:32        921 Python/models/penguin_lab07_model/20261115T054530Z-91fdd/penguin_lab07_model.joblib</span>
+<span id="cb41-7"><a href="#cb41-7" aria-hidden="true" tabindex="-1"></a>2026-07-08 22:49:21        486 Python/models/penguin_model/20260618T104900Z-91fdd/data.txt</span>
+<span id="cb41-8"><a href="#cb41-8" aria-hidden="true" tabindex="-1"></a>2026-07-08 22:49:21        921 Python/models/penguin_model/20260618T104900Z-91fdd/penguin_model.joblib</span>
+<span id="cb41-9"><a href="#cb41-9" aria-hidden="true" tabindex="-1"></a>2026-07-10 08:23:33        317 R/models/penguin_lab07_model/20260710T152331Z-09946/data.txt</span>
+<span id="cb41-10"><a href="#cb41-10" aria-hidden="true" tabindex="-1"></a>2026-07-10 08:23:33      16394 R/models/penguin_lab07_model/20260710T152331Z-09946/penguin_lab07_model.rds</span>
+<span id="cb41-11"><a href="#cb41-11" aria-hidden="true" tabindex="-1"></a>2026-07-11 13:56:51        317 R/models/penguin_lab07_model/20260711T205650Z-09946/data.txt</span>
+<span id="cb41-12"><a href="#cb41-12" aria-hidden="true" tabindex="-1"></a>2026-07-11 13:56:51      16394 R/models/penguin_lab07_model/20260711T205650Z-09946/penguin_lab07_model.rds</span>
+<span id="cb41-13"><a href="#cb41-13" aria-hidden="true" tabindex="-1"></a>2026-07-11 13:59:46        317 R/models/penguin_lab07_model/20260711T205945Z-09946/data.txt</span>
+<span id="cb41-14"><a href="#cb41-14" aria-hidden="true" tabindex="-1"></a>2026-07-11 13:59:46      16394 R/models/penguin_lab07_model/20260711T205945Z-09946/penguin_lab07_model.rds</span>
+<span id="cb41-15"><a href="#cb41-15" aria-hidden="true" tabindex="-1"></a>2026-07-11 13:59:57        317 R/models/penguin_lab07_model/20260711T205956Z-09946/data.txt</span>
+<span id="cb41-16"><a href="#cb41-16" aria-hidden="true" tabindex="-1"></a>2026-07-11 13:59:58      16394 R/models/penguin_lab07_model/20260711T205956Z-09946/penguin_lab07_model.rds</span>
+<span id="cb41-17"><a href="#cb41-17" aria-hidden="true" tabindex="-1"></a>2026-07-11 14:02:54        317 R/models/penguin_lab07_model/20260711T210253Z-09946/data.txt</span>
+<span id="cb41-18"><a href="#cb41-18" aria-hidden="true" tabindex="-1"></a>2026-07-11 14:02:55      16394 R/models/penguin_lab07_model/20260711T210253Z-09946/penguin_lab07_model.rds</span>
+<span id="cb41-19"><a href="#cb41-19" aria-hidden="true" tabindex="-1"></a>2026-11-06 11:33:07        317 R/models/penguin_lab07_model/20261106T183305Z-c812e/data.txt</span>
+<span id="cb41-20"><a href="#cb41-20" aria-hidden="true" tabindex="-1"></a>2026-11-06 11:33:07      16402 R/models/penguin_lab07_model/20261106T183305Z-c812e/penguin_lab07_model.rds</span>
+<span id="cb41-21"><a href="#cb41-21" aria-hidden="true" tabindex="-1"></a>2026-11-06 11:45:27        317 R/models/penguin_lab07_model/20261106T184526Z-c812e/data.txt</span>
+<span id="cb41-22"><a href="#cb41-22" aria-hidden="true" tabindex="-1"></a>2026-11-06 11:45:27      16402 R/models/penguin_lab07_model/20261106T184526Z-c812e/penguin_lab07_model.rds</span>
+<span id="cb41-23"><a href="#cb41-23" aria-hidden="true" tabindex="-1"></a>2026-11-06 12:52:11        317 R/models/penguin_lab07_model/20261106T195210Z-c812e/data.txt</span>
+<span id="cb41-24"><a href="#cb41-24" aria-hidden="true" tabindex="-1"></a>2026-11-06 12:52:11      16402 R/models/penguin_lab07_model/20261106T195210Z-c812e/penguin_lab07_model.rds</span>
+<span id="cb41-25"><a href="#cb41-25" aria-hidden="true" tabindex="-1"></a>2026-11-06 12:58:48        317 R/models/penguin_lab07_model/20261106T195846Z-c812e/data.txt</span>
+<span id="cb41-26"><a href="#cb41-26" aria-hidden="true" tabindex="-1"></a>2026-11-06 12:58:48      16402 R/models/penguin_lab07_model/20261106T195846Z-c812e/penguin_lab07_model.rds</span>
+<span id="cb41-27"><a href="#cb41-27" aria-hidden="true" tabindex="-1"></a>2026-11-14 22:45:38        317 R/models/penguin_lab07_model/20261115T054536Z-54566/data.txt</span>
+<span id="cb41-28"><a href="#cb41-28" aria-hidden="true" tabindex="-1"></a>2026-11-14 22:45:38      16393 R/models/penguin_lab07_model/20261115T054536Z-54566/penguin_lab07_model.rds</span>
+<span id="cb41-29"><a href="#cb41-29" aria-hidden="true" tabindex="-1"></a>2026-07-05 16:42:14        305 R/models/penguin_model/20260628T205736Z-8856d/data.txt</span>
+<span id="cb41-30"><a href="#cb41-30" aria-hidden="true" tabindex="-1"></a>2026-07-05 16:42:14      16393 R/models/penguin_model/20260628T205736Z-8856d/penguin_model.rds</span>
+<span id="cb41-31"><a href="#cb41-31" aria-hidden="true" tabindex="-1"></a>2026-07-08 22:49:35        305 R/models/penguin_model/20260709T053628Z-09946/data.txt</span>
+<span id="cb41-32"><a href="#cb41-32" aria-hidden="true" tabindex="-1"></a>2026-07-08 22:49:35      16394 R/models/penguin_model/20260709T053628Z-09946/penguin_model.rds</span>
+<span id="cb41-33"><a href="#cb41-33" aria-hidden="true" tabindex="-1"></a>2026-07-09 22:19:06        305 R/models/penguin_model/20260710T051905Z-09946/data.txt</span>
+<span id="cb41-34"><a href="#cb41-34" aria-hidden="true" tabindex="-1"></a>2026-07-09 22:19:06      16394 R/models/penguin_model/20260710T051905Z-09946/penguin_model.rds</span>
+<span id="cb41-35"><a href="#cb41-35" aria-hidden="true" tabindex="-1"></a>2026-07-09 22:23:32        305 R/models/penguin_model/20260710T052331Z-09946/data.txt</span>
+<span id="cb41-36"><a href="#cb41-36" aria-hidden="true" tabindex="-1"></a>2026-07-09 22:23:32      16394 R/models/penguin_model/20260710T052331Z-09946/penguin_model.rds</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </section>
 <section id="merge-to-main" class="level3">
 <h3 class="anchored" data-anchor-id="merge-to-main">Merge to <code>main</code></h3>
 <p>Then switch back to the <code>main</code> branch:</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb40"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb40-1"><a href="#cb40-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> checkout main</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb42"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb42-1"><a href="#cb42-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> checkout main</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>This will merge the changes in <code>lab07-s3</code> to <code>main</code> (if the changes also belong in the book).</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb41"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb41-1"><a href="#cb41-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> merge lab07-s3</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb43"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb43-1"><a href="#cb43-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> merge lab07-s3</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>Push changes to <code>main</code>.</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb42"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb42-1"><a href="#cb42-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> push origin main</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb44"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb44-1"><a href="#cb44-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> push origin main</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>Then publish the book:</p>
-<div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb43"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb43-1"><a href="#cb43-1" aria-hidden="true" tabindex="-1"></a><span class="ex">quarto</span> publish gh-pages</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
+<p>The push to <code>main</code> also publishes the book: <code>.github/workflows/book.yml</code> renders it and deploys it to the <code>gh-pages</code> branch (<a href="./publish-r-py.html">GitHub Actions as CI/CD</a>), so we don’t run <code>quarto publish</code> ourselves.</p>
 </section>
 </section>
 <section id="recap" class="level2">
 <h2 class="anchored" data-anchor-id="recap">Recap</h2>
 <ol type="1">
-<li><p>GitHub authenticates to AWS with OIDC instead of an access key. We added GitHub as an identity provider and created <code>gha-s3-publish-role</code>, which only the <code>lab07-s3</code> branch of this repository can assume and which can only list, read, and write objects in the model bucket. The role ARN and <code>AWS_REGION</code> go in the repository’s Variables, and each run gets credentials that expire after an hour.</p></li>
+<li><p>GitHub authenticates to AWS with OIDC instead of an access key. We added GitHub as an identity provider and created <code>gha-s3-publish-role</code>. Only the <code>lab07-s3</code> branch of this repository can assume the role, and it can only list, read, and write objects in the model bucket. The role ARN and <code>AWS_REGION</code> go in the repository’s Variables, and each run gets credentials that expire after an hour.</p></li>
 <li><p><code>publish.yml</code> runs on pushes to the <code>lab07-s3</code> branch that change <code>py_model.qmd</code>, <code>r_model.qmd</code>, or the workflow file itself. It installs Python and R, then renders both model documents with <code>USE_S3=true</code>, so each run writes a new <code>vetiver</code> version to S3.</p></li>
 <li><p>Model changes happen on <code>lab07-s3</code> (make changes, test locally, commit, push, and verify with <code>aws s3 ls</code>), which keeps <code>main</code> reserved for rendering the book. Changes that also belong in the book get merged back into <code>main</code>.</p></li>
 </ol>
@@ -1275,7 +1317,7 @@ graph TD
 <section id="footnotes" class="footnotes footnotes-end-of-document" role="doc-endnotes">
 <hr>
 <ol>
-<li id="fn1"><p>Note that file is stored in the <a href="https://github.com/mjfrigaard/do4ds-labs/tree/main/.github/workflows">root directory (<code>.github/workflows/</code>)</a>–where all workflow files belong.<a href="#fnref1" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn1"><p>Note that file is stored in the <a href="https://github.com/mjfrigaard/do4ds-labs/tree/main/.github/workflows">root directory (<code>.github/workflows/</code>)</a>, where all workflow files belong.<a href="#fnref1" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
 </ol>
 </section>
 
