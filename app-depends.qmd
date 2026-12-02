@@ -1173,6 +1173,133 @@ graph TD
     style SysTools fill:#2a6f77,stroke:#fff,stroke-width:1px,color:#fff
 ```
 
+## Loading the penguin model from S3
+
+In [Lab 7](s3-data.qmd) we pushed the penguin models to S3 and gave both APIs a `USE_S3` switch. That step couldn't run on AL2, which has no R build and an old Python. The instance now has Python 3.12, so we can run the Python API here. The R API needs more memory than a `t3.micro` has, so it waits for [Instance Size](instance-size.qmd).
+
+The instance already has permission to read the bucket. [Upgrade to Amazon Linux 2023](upgrade-al2023.qmd) launched it with the `ec2-s3-instance-profile` instance profile, which gives it temporary credentials from the `ec2-s3-read-role` role. Nothing in this section stores an access key on the server.
+
+### Copying the API files
+
+Run these from the root of the `do4ds-labs` repo on the local machine. The first command creates a folder for each API on the instance (we'll use the `r` folder later):
+
+```{bash}
+#| eval: false
+#| code-fold: false
+ssh -i ~/.ssh/aws-dev.pem ec2-user@YOUR_PUBLIC_IP_ADDRESS \
+  'mkdir -p ~/penguin-api/python ~/penguin-api/r/renv'
+```
+
+The Python API needs the script and its requirements file:
+
+```{bash}
+#| eval: false
+#| code-fold: false
+scp -i ~/.ssh/aws-dev.pem \
+  _labs/lab07/Python/mod-api.py \
+  _labs/lab07/Python/requirements-api.txt \
+  ec2-user@YOUR_PUBLIC_IP_ADDRESS:~/penguin-api/python/
+```
+
+::: {style="font-style: italic;"}
+
+```{verbatim}
+mod-api.py                    100% 2958    47.5KB/s   00:00
+requirements-api.txt          100%  124     2.0KB/s   00:00
+```
+
+:::
+
+### Python API
+
+Back on the instance, create a virtual environment from the Python we built in `/opt` and install the API's packages. `requirements-api.txt` doesn't list `python-dotenv` (which `mod-api.py` imports) or `s3fs` (which `pins` needs to read from S3), so we add them:
+
+```{bash}
+#| eval: false
+#| code-fold: false
+cd ~/penguin-api/python
+```
+
+```{bash}
+#| eval: false
+#| code-fold: false
+python3 -m venv .venv
+```
+
+```{bash}
+#| eval: false
+#| code-fold: false
+source .venv/bin/activate
+```
+
+```{bash}
+#| eval: false
+#| code-fold: false
+pip install -r requirements-api.txt python-dotenv s3fs
+```
+
+Setting `USE_S3` tells `mod-api.py` to read the model from the bucket instead of a local folder:
+
+```{bash}
+#| eval: false
+#| code-fold: false
+export USE_S3=true
+```
+
+```{bash}
+#| eval: false
+#| code-fold: false
+python mod-api.py
+```
+
+::: {style="font-style: italic;"}
+
+```{verbatim}
+:-] Loading from S3: penguin-vetiver-model-data/Python/models
+:-] Successfully loaded model: <class 'sklearn.linear_model._base.LinearRegression'>
+Model expects features: ['bill_length_mm', 'species_Chinstrap', 'species_Gentoo', 'sex_male']
+Prototype data shape: (1, 4)
+Prototype columns: ['bill_length_mm', 'species_Chinstrap', 'species_Gentoo', 'sex_male']
+Sample data:
+   bill_length_mm  species_Chinstrap  species_Gentoo  sex_male
+0            45.0                  0               1         1
+:-] Created VetiverModel: <class 'vetiver.vetiver_model.VetiverModel'>
+FastAPI app type: <class 'fastapi.applications.FastAPI'>
+:-] Starting Penguin Model API...
+:-] API Documentation: http://127.0.0.1:8080/docs
+:-] Health Check: http://127.0.0.1:8080/ping
+:-] Model Info: http://127.0.0.1:8080/metadata
+INFO:     Started server process [307332]
+INFO:     Waiting for application startup.
+INFO:     VetiverAPI starting...
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://0.0.0.0:8080 (Press CTRL+C to quit)
+```
+
+:::
+
+We can confirm the API is serving the model from a second SSH session. `dev-sg` only opens port 22, so the request goes to `127.0.0.1` on the instance:
+
+```{bash}
+#| eval: false
+#| code-fold: false
+curl http://127.0.0.1:8080/ping
+```
+
+::: {style="font-style: italic;"}
+
+```{verbatim}
+{"ping":"pong"}
+```
+
+:::
+
+Stop the API with <kbd>Ctrl</kbd> + <kbd>C</kbd> and run `deactivate`.
+
+The Python API loaded its model from S3 with no stored credentials. The instance profile handled access, and the `/opt` Python handled the version AL2 couldn't provide.
+
+The R API is a different story. Its `renv.lock` has close to 100 packages to compile from source, and on a `t3.micro` the build runs out of memory and the instance stops responding. We'll come back to it in [Instance Size](instance-size.qmd#building-the-r-api-with-swap), after we add swap space.
+
 ## Recap
 
 1. `PATH` decides what the shell can find, and `which` tells you which copy is winning. A `command not found` error usually means a directory is missing from the list, not that the software is missing.

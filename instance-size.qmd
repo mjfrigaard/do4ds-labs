@@ -72,8 +72,9 @@ Compiling anything from source, not just Python (see [App Dependencies](app-depe
 
 There are two ways around the limit, and each trades off differently:
 
-* Add swap (one time jobs): swap space lets the kernel page memory out to disk instead of killing the process, so the build finishes on the original instance type. It's slower under memory pressure than real RAM would be, but for a one time build that's a fine trade, and it avoids touching the instance's configuration at all.
-* Change the instance type (ongoing needs): stop the instance, change the type to one with more RAM, and start it back up. This costs a few minutes of downtime, a new public IP, and more spend for every hour it runs, so it fits work that keeps needing the memory (an app or a model that runs every day). For a one time build, we can still size up temporarily and size back down afterward.
+* **Add swap (one time jobs)**: swap space lets the kernel page memory out to disk instead of killing the process, so the build finishes on the original instance type. It's slower under memory pressure than real RAM would be, but for a one time build that's a fine trade, and it avoids touching the instance's configuration at all.
+
+* **Change the instance type (ongoing needs)**: stop the instance, change the type to one with more RAM, and start it back up. This costs a few minutes of downtime, a new public IP, and more spend for every hour it runs, so it fits work that keeps needing the memory (an app or a model that runs every day). For a one time build, we can still size up temporarily and size back down afterward.
 
 To add swap, create a 2 GB file, restrict it to `root`, format it as swap, and turn it on:
 
@@ -130,6 +131,221 @@ Swap:          2.0Gi          0B       2.0Gi
 
 :::
 
+### Building the R API with swap
+
+[App Dependencies](app-depends.qmd#loading-the-penguin-model-from-s3) ran the Python penguin API from S3 but stopped short of the R API: compiling its `renv.lock` packages ran the `t3.micro` out of memory, and the instance stopped responding to SSH until we stopped and started it. With swap turned on, we can finish that build.
+
+From the root of the `do4ds-labs` repo on the local machine, copy the script, the lockfile, and the files `renv` uses to bootstrap itself into the `~/penguin-api/r` folder we created in [App Dependencies](app-depends.qmd#loading-the-penguin-model-from-s3). We skip `renv/library`, because the packages in it were built for macOS:
+
+```{bash}
+#| eval: false
+#| code-fold: false
+scp -i ~/.ssh/aws-dev.pem \
+  _labs/lab07/R/plumber.R \
+  _labs/lab07/R/renv.lock \
+  _labs/lab07/R/.Rprofile \
+  ec2-user@YOUR_PUBLIC_IP_ADDRESS:~/penguin-api/r/
+```
+
+::: {style="font-style: italic;"}
+
+```{verbatim}
+plumber.R                     100% 8986   139.6KB/s   00:00
+renv.lock                     100%  203KB 663.0KB/s   00:00
+.Rprofile                     100%   26     0.4KB/s   00:00
+```
+
+:::
+
+```{bash}
+#| eval: false
+#| code-fold: false
+scp -i ~/.ssh/aws-dev.pem \
+  _labs/lab07/R/renv/activate.R \
+  _labs/lab07/R/renv/settings.json \
+  ec2-user@YOUR_PUBLIC_IP_ADDRESS:~/penguin-api/r/renv/
+```
+
+::: {style="font-style: italic;"}
+
+```{verbatim}
+activate.R                   100%   39KB 318.3KB/s   00:00
+settings.json                100%  466     7.4KB/s   00:00
+```
+
+:::
+
+Back on the instance, some of the packages in `renv.lock` compile against system libraries we haven't installed yet: `ragg`, `textshaping`, and `systemfonts` need the font and image libraries, `sodium` needs `libsodium`, and `fs` needs `libuv`. `nanonext` builds its own networking libraries with `cmake`, and `waysign` (which `plumber2` needs for routing) is written in Rust, so it needs `rust` and `cargo`. AL2023 doesn't install any of these by default:
+
+```{bash}
+#| eval: false
+#| code-fold: false
+sudo dnf install -y freetype-devel fontconfig-devel harfbuzz-devel \
+  fribidi-devel libpng-devel libtiff-devel libjpeg-turbo-devel \
+  libwebp-devel libsodium-devel libuv-devel cmake rust cargo
+```
+
+The `.Rprofile` we copied activates `renv` the first time R starts in this folder, and `renv::restore()` installs the packages in `renv.lock`. The lockfile records R 4.6.0 and the instance runs 4.6.1, so `renv` prints a version warning that's safe to ignore.
+
+Two settings keep the build inside our memory. `renv` builds four packages at once by default, and `RENV_CONFIG_INSTALL_JOBS=1` makes it build one at a time. `exclude = "duckdb"` skips the largest build in the lockfile; `model.R` uses `duckdb`, but `plumber.R` doesn't. Even with both settings, compiling close to 100 packages on a `t3.micro` with swap takes about 25 to 30 minutes:
+
+```{bash}
+#| eval: false
+#| code-fold: false
+cd ~/penguin-api/r
+```
+
+```{bash}
+#| eval: false
+#| code-fold: false
+RENV_CONFIG_INSTALL_JOBS=1 Rscript -e 'renv::restore(prompt = FALSE, exclude = "duckdb")'
+```
+
+::: {style="font-style: italic;"}
+
+```{verbatim}
+✔ reqres 1.2.0                             [built from source in 7.5s]
+✔ fiery 1.5.0                              [built from source in 6.5s]
+✔ firesale 0.1.1                           [built from source in 3.6s]
+✔ routr 2.0.0                              [built from source in 6.0s]
+✔ fireproof 0.1.0                          [built from source in 7.5s]
+✔ firesafety 0.1.0                         [built from source in 5.0s]
+✔ plumber2 0.2.0                           [built from source in 9.7s]
+Successfully installed 98 packages in 170 seconds.
+The dependency tree was repaired during package installation:
+- mime     [0.13]
+- rappdirs [0.3.4]
+Call `renv::snapshot()` to capture these dependencies in the lockfile.
+```
+
+:::
+
+The 170 seconds in that output comes from a rerun after a first attempt; most packages linked from the `renv` cache instead of compiling again. `mime` and `rappdirs` are dependencies that `renv.lock` doesn't record, so `renv` installed them anyway and suggests a snapshot. We're only running the API here, so we can leave the lockfile as it is.
+
+`pins::board_s3()` talks to S3 through the `paws.storage` package, which isn't in `renv.lock`, so we install it into the project library:
+
+```{bash}
+#| eval: false
+#| code-fold: false
+Rscript -e 'renv::install("paws.storage")'
+```
+
+::: {style="font-style: italic;"}
+
+```{verbatim}
+The following package(s) will be installed:
+- httr2        [1.3.0]
+- paws.common  [0.9.0]
+- paws.storage [0.11.0]
+- rlang        [1.3.0]
+These packages will be installed into "~/penguin-api/r/renv/library/linux-amzn-2023/R-4.6/x86_64-pc-linux-gnu".
+
+# Downloading packages -------------------------------------------------------
+✔ paws.storage 0.11.0                      [669 kB in 45s]
+✔ httr2 1.3.0                              [302 kB in 45s]
+✔ paws.common 0.9.0                        [177 kB in 45s]
+✔ rlang 1.3.0                              [784 kB in 49s]
+Successfully downloaded 4 packages in 0.3 seconds.
+
+# Installing packages --------------------------------------------------------
+✔ rlang 1.3.0                              [built from source in 18s]
+✔ httr2 1.3.0                              [built from source in 11s]
+✔ paws.common 0.9.0                        [built from source in 52s]
+✔ paws.storage 0.11.0                      [built from source in 33s]
+Successfully installed 4 packages in 110 seconds.
+```
+
+:::
+
+`plumber.R` reads the same `USE_S3` variable as the Python API and starts the API itself, so `Rscript` is all it takes:
+
+```{bash}
+#| eval: false
+#| code-fold: false
+export USE_S3=true
+Rscript plumber.R
+```
+
+::: {style="font-style: italic;"}
+
+```{verbatim}
+- One or more packages recorded in the lockfile are not installed.
+- Use `renv::status()` for more details.
+Warning: ‘timedatectl’ indicates the non-existent timezone name ‘n/a’
+Warning: Your system is mis-configured: ‘/etc/localtime’ is not a symlink
+Warning: It is strongly recommended to set envionment variable TZ to ‘Etc/UCT’ (or equivalent)
+Loading from S3: penguin-vetiver-model-data/R/models/
+
+=== Model Loaded Successfully ===
+Model name: penguin_lab07_model
+Model class: butchered_lm lm
+Prototype (expected input):
+# A tibble: 0 × 3
+# ℹ 3 variables: bill_length_mm <dbl>, species <fct>, sex <fct>
+Factor levels:
+  species: Adelie, Chinstrap, Gentoo
+  sex: female, male
+=================================
+
+Creating default route in request router
+
+╔════════════════════════════════════════════════════════╗
+║  Penguin Mass Predictor API                            ║
+╚════════════════════════════════════════════════════════╝
+
+🚀 Starting API server on http://127.0.0.1:8080
+
+📖 Documentation:
+   Swagger UI: http://127.0.0.1:8080/__docs__/
+   ReDoc:      http://127.0.0.1:8080/__docs__/?redoc=1
+
+🔍 Available endpoints:
+   Health Checks:
+     GET  /ping               - Basic health check
+     GET  /health             - Detailed health check
+
+   Model Information:
+     GET  /model-info         - Model metadata
+     GET  /model-prototype    - Expected input format
+     GET  /input-schema       - Input documentation
+
+   Predictions:
+     POST /predict            - Single/batch prediction
+     POST /predict-validated  - Prediction with validation
+     POST /predict-batch      - Batch predictions
+
+📊 Model Information:
+   Name:     penguin_lab07_model
+   Version:  20261115T054536Z-54566
+   Type:     butchered_lm
+
+✨ Ready to serve predictions!
+
+plumber2 server started at http://0.0.0.0:8080
+```
+
+:::
+
+The lines above the model output aren't errors. The lockfile message refers to `duckdb`, which we excluded. The three timezone warnings appear because `/etc/localtime` on the instance is a file, not a symlink; `export TZ=Etc/UTC` before `Rscript` silences them.
+
+We can confirm the API is serving the model from a second SSH session:
+
+```{bash}
+#| eval: false
+#| code-fold: false
+curl http://127.0.0.1:8080/ping
+```
+
+::: {style="font-style: italic;"}
+
+```{verbatim}
+{"status":["alive"],"timestamp":["2026-12-02 21:44:50"]}
+```
+
+:::
+
+Stop the API with <kbd>Ctrl</kbd> + <kbd>C</kbd>. The packages are compiled now, so the R API runs without the swap file.
+
 The swap file only lasts until the next reboot. After the build finishes, I turn it off and remove the file:
 
 ```{bash}
@@ -156,7 +372,7 @@ free -h
 
 ```{verbatim}
                total        used        free      shared  buff/cache   available
-Mem:           911Mi       330Mi       151Mi        69Mi       430Mi       369Mi
+Mem:           911Mi       323Mi       375Mi       0.0Ki       212Mi       451Mi
 Swap:             0B          0B          0B
 ```
 
