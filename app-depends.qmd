@@ -22,6 +22,8 @@ co_box(
 )
 ```
 
+In [Upgrade to Amazon Linux 2023](upgrade-al2023.qmd) we moved to a new AL2023 instance and left the installed software behind. This chapter puts it back. We build a current Python into `/opt`, make it visible on `PATH`, and install R with `rig`. Then we use the new Python to run the penguin API from S3.
+
 ## Logging into the instance
 
 Every command in this chapter runs on the EC2 instance, so the first step is getting a shell there. If the instance was stopped, start it from your local machine:
@@ -34,7 +36,7 @@ aws ec2 start-instances \
   --profile dev-deploy
 ```
 
-A stopped instance gets a new public IP address when it starts again (unless it has an Elastic IP), so look up the current one:
+A stopped instance gets a new public IP address when it starts again. Only an Elastic IP (a fixed public address) stays the same, so look up the current one:
 
 ```{bash}
 #| eval: false
@@ -111,6 +113,7 @@ Last login: Fri Nov 20 21:16:58 2026 from YOUR_IP
 The packaged Python is sometimes too old for what you need to run. AL2023 ships with 3.9:
 
 ```{bash}
+#| class-source: instance
 #| eval: false
 #| code-fold: false
 python3 --version
@@ -158,6 +161,7 @@ graph TD
 The `Development Tools` group installs the compiler (`gcc`), `make`, and the other tools a source build needs:
 
 ```{bash}
+#| class-source: instance
 #| eval: false
 #| code-fold: false
 sudo dnf groupinstall -y "Development Tools"
@@ -176,6 +180,7 @@ Complete!
 Python also needs a few development headers for its `ssl`, `bz2`, and `ctypes` modules:
 
 ```{bash}
+#| class-source: instance
 #| eval: false
 #| code-fold: false
 sudo dnf install -y openssl-devel bzip2-devel libffi-devel zlib-devel git
@@ -194,6 +199,7 @@ Complete!
 Next, download the Python 3.12.1 source code with `wget`:
 
 ```{bash}
+#| class-source: instance
 #| eval: false
 #| code-fold: false
 wget https://www.python.org/ftp/python/3.12.1/Python-3.12.1.tgz
@@ -221,6 +227,7 @@ Python-3.12.1.tgz              100%[============================================
 The download is a compressed archive (`.tgz`). Extract it with `tar`:
 
 ```{bash}
+#| class-source: instance
 #| eval: false
 #| code-fold: false
 tar xzf Python-3.12.1.tgz
@@ -229,6 +236,7 @@ tar xzf Python-3.12.1.tgz
 `tar` prints nothing when it succeeds. It leaves a new `Python-3.12.1` folder next to the archive, so move into it:
 
 ```{bash}
+#| class-source: instance
 #| eval: false
 #| code-fold: false
 cd Python-3.12.1
@@ -239,6 +247,7 @@ cd Python-3.12.1
 `./configure` checks the instance for compilers and libraries, then writes a `Makefile` for the build. The `--prefix` option tells it where the finished Python goes:
 
 ```{bash}
+#| class-source: instance
 #| eval: false
 #| code-fold: false
 sudo ./configure --prefix=/opt/python/3.12.1 --enable-optimizations
@@ -257,6 +266,7 @@ config.status: ...
 Finally, `make altinstall` compiles Python and installs it into `/opt/python/3.12.1`. On a `t3.micro` this step takes 20 to 30 minutes (see the note below):
 
 ```{bash}
+#| class-source: instance
 #| eval: false
 #| code-fold: false
 sudo make altinstall
@@ -277,7 +287,7 @@ co_box(
   contents = "
 `--enable-optimizations`, passed to `./configure` above, is what triples the compile time. It builds Python twice: once to produce an instrumented interpreter, then runs it against Python's own test suite to record which code paths get hit most, then rebuilds using that profile data to optimize those paths (profile guided optimization, or PGO). It also turns on link time optimization (LTO). On a `t3.micro` the whole thing takes 20 to 30 minutes with the CPU pegged.
 
-'Runtime speed' here means how fast the finished interpreter executes Python code after it's installed, not how long the build itself takes. PGO typically buys 10 to 20 percent on CPU bound benchmarks. A subprocess-heavy or I/O-bound app isn't CPU bound, so that speedup is not something you'd notice in practice. Drop the flag (`sudo ./configure --prefix=/opt/python/3.12.1`) and the build finishes in a few minutes with a standard, unoptimized interpreter.
+PGO speeds up the finished interpreter (how fast it runs Python code after it's installed), not the build. It typically buys 10 to 20 percent on CPU bound benchmarks. An app that spends its time waiting on subprocesses or disk and network I/O isn't CPU bound, so you wouldn't notice that speedup in practice. Drop the flag (`sudo ./configure --prefix=/opt/python/3.12.1`) and the build finishes in a few minutes with a standard, unoptimized interpreter.
 
 If `make` dies partway through with an out of memory error, see [Instance Size](instance-size.qmd) for what that means and how to work around it on a small instance.
 
@@ -320,11 +330,14 @@ WARNING: Running pip as the 'root' user can result in broken permissions and con
 
 * `Running pip as the 'root' user`: `sudo make` runs the whole build as `root`, so `pip` installed itself as `root` too. It went into `/opt/python/3.12.1`, not the system Python, so `dnf` is unaffected. The advice still applies to everything after this: install packages into a virtual environment, never with `sudo pip`.
 
-* the `--prefix` command we use with `sudo ./configure` keeps the install self contained. `altinstall` installs `python3.12` without also writing a `python3` symlink that would shadow the system copy.
+The `--prefix` option we gave `./configure` keeps the install self contained. `altinstall` installs `python3.12` without also writing a `python3` symlink that would shadow the system copy.
+
+### Checking the build
 
 Confirm you got what you asked for:
 
 ```{bash}
+#| class-source: instance
 #| eval: false
 #| code-fold: false
 /opt/python/3.12.1/bin/python3.12 --version
@@ -341,6 +354,7 @@ Python 3.12.1
 Then confirm the `ssl` module was built. `pip` needs it to download packages from PyPI over HTTPS:
 
 ```{bash}
+#| class-source: instance
 #| eval: false
 #| code-fold: false
 /opt/python/3.12.1/bin/python3.12 -c 'import ssl; print(ssl.OPENSSL_VERSION)'
@@ -393,7 +407,7 @@ That should print an OpenSSL 3 version string, not a traceback.
 
 ## Finding your language installations
 
-Installing a language and being able to *run* it are two different problems. A package manager like `dnf` puts binaries somewhere the shell already knows to look, but anything I install by hand usually lands somewhere the shell won't see. That's when commands I know are installed come back as `command not found`.
+Installing a language and being able to *run* it are two different problems. A package manager like `dnf` puts binaries somewhere the shell already knows to look. Anything I install by hand usually lands somewhere the shell won't see. That's when commands I know are installed come back as `command not found`.
 
 ### The `PATH` variable
 
@@ -402,6 +416,7 @@ Installing a language and being able to *run* it are two different problems. A p
 Print it to see what the shell is actually checking:
 
 ```{bash}
+#| class-source: instance
 #| eval: false
 #| code-fold: false
 echo $PATH
@@ -418,6 +433,7 @@ echo $PATH
 To find out which copy wins, use `which`:
 
 ```{bash}
+#| class-source: instance
 #| eval: false
 #| code-fold: false
 which python3
@@ -431,11 +447,14 @@ which python3
 
 :::
 
-If a command isn't found, the executable is almost always on the box, just not in one of those directories. Adding it is a matter of appending the directory to `PATH` in a startup file so the change survives a new login:
+### Adding a directory to `PATH`
+
+If a command isn't found, the executable is almost always on the box, just not in one of those directories. Adding it is a matter of putting the directory in `PATH` in a startup file, so the change survives a new login.
 
 Say we want to use Python 3.12.1: 
 
 ```{bash}
+#| class-source: instance
 #| eval: false
 #| code-fold: false
 tree /opt/python/ -L 2
@@ -456,9 +475,10 @@ tree /opt/python/ -L 2
 
 :::
 
-We add the path to the binary using the following:
+Add its `bin` directory to the front of `PATH` in `~/.bashrc`, then reload the file:
 
 ```{bash}
+#| class-source: instance
 #| eval: false
 #| code-fold: false
 echo 'export PATH="/opt/python/3.12.1/bin:$PATH"' >> ~/.bashrc
@@ -466,6 +486,7 @@ echo 'export PATH="/opt/python/3.12.1/bin:$PATH"' >> ~/.bashrc
 
 
 ```{bash}
+#| class-source: instance
 #| eval: false
 #| code-fold: false
 source ~/.bashrc
@@ -474,6 +495,7 @@ source ~/.bashrc
 Print `PATH` again to confirm the new directory is at the front of the list:
 
 ```{bash}
+#| class-source: instance
 #| eval: false
 #| code-fold: false
 echo $PATH
@@ -490,6 +512,7 @@ echo $PATH
 Putting the new directory first means it takes priority over anything with the same name further down the list. But `which python3` still finds the system copy:
 
 ```{bash}
+#| class-source: instance
 #| eval: false
 #| code-fold: false
 which python3
@@ -506,6 +529,7 @@ which python3
 That's `altinstall` doing its job. It installed `python3.12` into `/opt/python/3.12.1/bin`, but not a `python3`, so the shell finds no `python3` there and keeps searching until it reaches `/usr/bin`. Ask for the versioned name instead:
 
 ```{bash}
+#| class-source: instance
 #| eval: false
 #| code-fold: false
 which python3.12
@@ -564,6 +588,7 @@ A symlink is a pointer: a small file that redirects to a real one somewhere else
 The `-s` flag makes it symbolic, and the real path always comes first:
 
 ```{bash}
+#| class-source: instance
 #| eval: false
 #| code-fold: false
 sudo ln -s /opt/python/3.12.1/bin/python3.12 /usr/local/bin/python3
@@ -572,6 +597,7 @@ sudo ln -s /opt/python/3.12.1/bin/python3.12 /usr/local/bin/python3
 Confirm the link points where you expect:
 
 ```{bash}
+#| class-source: instance
 #| eval: false
 #| code-fold: false
 ls -l /usr/local/bin/python3
@@ -588,6 +614,7 @@ lrwxrwxrwx. 1 root root 33 Nov 23 17:46 /usr/local/bin/python3 -> /opt/python/3.
 The `l` at the start marks a link, and the trailing `.` means the file carries an SELinux label (AL2023 enables SELinux). Now `which python3` stops at `/usr/local/bin`, which comes before `/usr/bin` in `PATH`:
 
 ```{bash}
+#| class-source: instance
 #| eval: false
 #| code-fold: false
 which python3
@@ -625,7 +652,7 @@ graph TD
     style Real fill:#5b8c5a,stroke:#fff,stroke-width:2px,color:#fff
 ```
 
-The other reason I reach for `ln` is versioning. When a new version of R or Python goes into `/opt` alongside the old one, repointing a single symlink switches every user over, and repointing it back is the rollback.
+The other reason I reach for `ln` is versioning. When a new version of R or Python goes into `/opt` alongside the old one, repointing a single symlink switches every user over. Repointing it back is the rollback.
 
 ## Where do language installations live?
 
@@ -680,15 +707,16 @@ graph TD
 
 ## Language versions
 
-EC2 instances don't ship with current versions of R or Python, so this section installs both on the instance we've SSH'd into.
+AL2023 ships Python 3.9 and no R. We built a newer Python above, so this section puts it to work in a project, then installs R.
 
 ### Python version
 
 The Python already on the instance belongs to the operating system. AL2023 uses it for `dnf` and other internal tooling, so upgrading it or installing packages into it with `sudo pip install` risks breaking the box itself.
 
-The safer pattern is to install your own Python into `/opt`, leave the system copy alone, and create virtual environments from the `/opt` copy (the steps that build it are in [Building Python from source](#building-python-from-source) above):
+The safer pattern is to install your own Python into `/opt` and leave the system copy alone. We built that copy in [Building Python from source](#building-python-from-source) above, so we create virtual environments from it:
 
 ```{bash}
+#| class-source: instance
 #| eval: false
 #| code-fold: false
 /opt/python/3.12.1/bin/python3.12 -m venv ~/my-app/venv
@@ -697,6 +725,7 @@ The safer pattern is to install your own Python into `/opt`, leave the system co
 Activate the virtual environment:
 
 ```{bash}
+#| class-source: instance
 #| eval: false
 #| code-fold: false
 source ~/my-app/venv/bin/activate
@@ -705,6 +734,7 @@ source ~/my-app/venv/bin/activate
 The prompt gains a `(venv)` prefix. Inside the environment, plain `python` is the 3.12.1 copy:
 
 ```{bash}
+#| class-source: instance
 #| eval: false
 #| code-fold: false
 python --version
@@ -723,6 +753,7 @@ Python 3.12.1
 Deactivate the virtual environment with: 
 
 ```{bash}
+#| class-source: instance
 #| eval: false
 #| code-fold: false
 deactivate
@@ -735,6 +766,7 @@ deactivate
 `uv` is a single binary. The install script puts it in `~/.local/bin`, which is already on `PATH` for `ec2-user`:
 
 ```{bash}
+#| class-source: instance
 #| eval: false
 #| code-fold: false
 curl -LsSf https://astral.sh/uv/install.sh | sh
@@ -755,6 +787,7 @@ everything's installed!
 Confirm the install:
 
 ```{bash}
+#| class-source: instance
 #| eval: false
 #| code-fold: false
 uv --version
@@ -771,6 +804,7 @@ uv 0.13.9 (x86_64-unknown-linux-gnu)
 `uv` searches `PATH` for an interpreter. `uv python find` shows which one it would use for 3.12:
 
 ```{bash}
+#| class-source: instance
 #| eval: false
 #| code-fold: false
 uv python find 3.12
@@ -784,11 +818,14 @@ uv python find 3.12
 
 :::
 
-`uv` prefers the versioned `python3.12` in `/opt` over the system 3.9, so the build above is what it will use.
+The system 3.9 doesn't match a request for 3.12, so `uv` finds the `/opt` build we made above.
+
+#### Creating a `uv` project
 
 Create a project with `uv init`. The `--python` option pins the project to the `/opt` interpreter:
 
 ```{bash}
+#| class-source: instance
 #| eval: false
 #| code-fold: false
 uv init --python /opt/python/3.12.1/bin/python3.12 ~/uv-app
@@ -806,6 +843,7 @@ Initialized project `uv-app` at `/home/ec2-user/uv-app`
 `uv init` writes a `pyproject.toml`, a `.python-version` file, and a starter `main.py`. Add a package with `uv add`. It creates the `.venv` on first use, installs the package, and records it in `pyproject.toml` and `uv.lock`:
 
 ```{bash}
+#| class-source: instance
 #| eval: false
 #| code-fold: false
 uv add requests
@@ -835,6 +873,7 @@ Installed 6 packages in 87ms
 `uv run` runs a command inside the project's environment, so there's no `source .venv/bin/activate` step:
 
 ```{bash}
+#| class-source: instance
 #| eval: false
 #| code-fold: false
 uv run python --version
@@ -877,12 +916,14 @@ R has no equivalent system dependency, so multiple versions can coexist in `/opt
 `rig` isn't in the AL2023 repositories, so install it first. The portable Linux build is a tarball that unpacks into `/usr/local`, which puts `rig` in `/usr/local/bin` and on the `PATH` for every account:
 
 ```{bash}
+#| class-source: instance
 #| eval: false
 #| code-fold: false
 curl -Ls https://github.com/r-lib/rig/releases/download/latest/rig-linux-x86_64-latest.tar.gz | sudo tar xz -C /usr/local
 ```
 
 ```{bash}
+#| class-source: instance
 #| eval: false
 #| code-fold: false
 which rig && rig --version
@@ -897,15 +938,16 @@ RIG -- The R Installation Manager 0.11.1
 
 :::
 
-On a Graviton (`arm64`) instance, swap `x86_64` for `aarch64` in the URL. With `rig` installed, add R and make it the default:
+On a Graviton (`arm64`) instance, swap `x86_64` for `aarch64` in the URL. With `rig` installed, add R:
 
 ```{bash}
+#| class-source: instance
 #| eval: false
 #| code-fold: false
 sudo /usr/local/bin/rig add 4.6.1
 ```
 
-`rig` downloads a prebuilt R package for RHEL 9 (AL2023 is close enough to RHEL 9 to use it) and hands it to `dnf`, which pulls in about 40 system libraries R needs. The output is long; the start and end look like this:
+`rig` downloads a prebuilt R package for RHEL 9 (AL2023 is close enough to RHEL 9 to use it) and hands it to `dnf`. `dnf` then pulls in about 40 system libraries that R needs. The output is long; the start and end look like this:
 
 ::: {style="font-style: italic;"}
 
@@ -938,9 +980,12 @@ sudo /usr/local/bin/rig add 4.6.1
 
 Three lines matter. `Complete!` means `dnf` installed R into `/opt/R/4.6.1`. `Adding /usr/local/bin/R-4.6.1` is a versioned symlink, the same `/usr/local/bin` pattern we used for Python. The last step installs [`pak`](https://pak.r-lib.org/), a fast package installer, into our user library.
 
+#### Setting the default R
+
 Set it as the default:
 
 ```{bash}
+#| class-source: instance
 #| eval: false
 #| code-fold: false
 sudo /usr/local/bin/rig default 4.6.1
@@ -949,6 +994,7 @@ sudo /usr/local/bin/rig default 4.6.1
 Confirm the install; the asterisk marks the default version:
 
 ```{bash}
+#| class-source: instance
 #| eval: false
 #| code-fold: false
 rig list
@@ -967,6 +1013,7 @@ rig list
 The default version is what plain `R` and `Rscript` run:
 
 ```{bash}
+#| class-source: instance
 #| eval: false
 #| code-fold: false
 R --version | head -1
@@ -980,7 +1027,9 @@ R version 4.6.1 (2026-06-24) -- "Happy Hop"
 
 :::
 
-`rig` is one way to get R. On an Ubuntu machine (a local workstation, or an Ubuntu AMI instead of Amazon Linux), CRAN publishes its own `apt` repository, which tracks the current release (R 4.6.1 as of this writing). Add CRAN's signing key and repository, then install `r-base`:
+#### R on Ubuntu
+
+`rig` is one way to get R. For an Ubuntu machine (a local workstation, or an Ubuntu AMI instead of Amazon Linux), CRAN publishes its own `apt` repository. It tracks the current release (R 4.6.1 as of this writing). Add CRAN's signing key and repository, then install `r-base`:
 
 ```{bash}
 #| eval: false
@@ -988,7 +1037,7 @@ R version 4.6.1 (2026-06-24) -- "Happy Hop"
 sudo apt update -qq
 ```
 
-Install the tools `add-apt-repository` and key handling depend on:
+Install `software-properties-common` (which provides `add-apt-repository`) and `dirmngr` (which handles signing keys):
 
 ```{bash}
 #| eval: false
@@ -1041,78 +1090,14 @@ R version 4.6.1 (2026-06-24) -- "Happy Hop"
 
 This installs a single, system wide R under `/usr/lib/R` that `apt upgrade` keeps current. If you need several versions side by side, use `rig` instead; it works the same way on Ubuntu.
 
-`rig` answers "*which R is installed on this box?*" It doesn't pin the packages a project uses or the system libraries those packages compile against. [`rix`](https://docs.ropensci.org/rix/) covers that side. It writes a `default.nix` file describing a project's R version, R packages, and system dependencies, and [Nix](https://nixos.org/) builds that environment into `/nix/store`, isolated from both the system and anything `rig` installed.
-
-| Tool | Scope | Lives in |
-|:-----|:------|:---------|
-| `rig` | R versions for the whole instance | `/opt/R/<version>` |
-| `rix` + Nix | R, packages, and system libraries for one project | `/nix/store`, described by `default.nix` |
-
-: rig versus rix {#tbl-rig-rix}
-
-Install Nix with the Determinate Systems installer, which the `rix` docs recommend. The extra configuration adds the `rstats-on-nix` binary cache, so R packages download prebuilt instead of compiling on the instance:
-
-```{bash}
-#| eval: false
-#| code-fold: false
-curl --proto '=https' --tlsv1.2 -sSf -L https://install.determinate.systems/nix | \
-  sh -s -- install --no-confirm --extra-conf "
-trusted-users = root $USER
-substituters = https://cache.nixos.org https://rstats-on-nix.cachix.org
-trusted-public-keys = cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY= rstats-on-nix.cachix.org-1:vdiiVgocg6WeJrODIqdprZRUrhi1JzhBnXv7aWI6+F0="
-```
-
-Open a new shell so `nix-shell` and `nix-build` are on your `PATH`. The R that `rig` installed can generate the environment file, so install `rix` into it and describe the project:
-
-```{bash}
-#| eval: false
-#| code-fold: false
-mkdir -p ~/my-r-app && cd ~/my-r-app
-Rscript -e 'install.packages("rix", repos = "https://cloud.r-project.org")'
-```
-
-```{bash}
-#| eval: false
-#| code-fold: false
-Rscript -e '
-rix::rix(
-  r_ver = "4.6.1",
-  r_pkgs = c("dplyr", "shiny"),
-  system_pkgs = NULL,
-  git_pkgs = NULL,
-  ide = "none",
-  project_path = ".",
-  overwrite = TRUE
-)'
-```
-
-`ide = "none"` fits a server with no editor attached. `rix()` writes `default.nix` and an `.Rprofile`; the `.Rprofile` keeps R inside the Nix environment from reading the library paths of the `rig` installed R.
-
-Build the environment, then enter it:
-
-```{bash}
-#| eval: false
-#| code-fold: false
-nix-build
-nix-shell
-```
-
-Inside `nix-shell`, `R` and `Rscript` resolve to the Nix copy, not `/opt/R`:
-
-```{bash}
-#| eval: false
-#| code-fold: false
-which R
-Rscript -e 'R.version.string'
-```
-
-`which R` should print a path under `/nix/store`. `exit` leaves the shell and puts the `rig` default back in front. Commit `default.nix` with the project and anyone running `nix-build` gets the same R, packages, and system libraries, which also sidesteps the `-devel` packages below for anything Nix provides.
+To pin one project's R, packages, and system libraries together, see [Project environments with `rix`](rix.qmd).
 
 ### System libraries
 
 Both languages depend on system libraries that neither one installs for you. A package that compiles from source will fail with a missing header error until the matching development package is present:
 
 ```{bash}
+#| class-source: instance
 #| eval: false
 #| code-fold: false
 sudo dnf install -y libcurl-devel openssl-devel libxml2-devel
@@ -1137,7 +1122,7 @@ Complete!
 
 Running the command anyway is harmless, and it documents what the server needs in case it's rebuilt in a different order.
 
-These are the three that account for most failed installs of `curl`, `openssl`, and `xml2`, and every R or Python package that depends on them.
+These three account for most failed installs of the `curl`, `openssl`, and `xml2` packages, and of every R or Python package that depends on them.
 
 ```{mermaid}
 %%| fig-cap: 'Language Runtime Installation Pattern'
@@ -1175,7 +1160,7 @@ graph TD
 
 ## Loading the penguin model from S3
 
-In [Lab 7](s3-data.qmd) we pushed the penguin models to S3 and gave both APIs a `USE_S3` switch. That step couldn't run on AL2, which has no R build and an old Python. The instance now has Python 3.12, so we can run the Python API here. The R API needs more memory than a `t3.micro` has, so it waits for [Instance Size](instance-size.qmd).
+In [Lab 7](s3-data.qmd) we pushed the penguin models to S3 and gave both APIs a `USE_S3` switch. Running the APIs couldn't happen on AL2, which has no R build and an old Python. The instance now has Python 3.12, so we can run the Python API here. The R API needs more memory than a `t3.micro` has, so it waits for [Instance Size](instance-size.qmd).
 
 The instance already has permission to read the bucket. [Upgrade to Amazon Linux 2023](upgrade-al2023.qmd) launched it with the `ec2-s3-instance-profile` instance profile, which gives it temporary credentials from the `ec2-s3-read-role` role. Nothing in this section stores an access key on the server.
 
@@ -1212,27 +1197,31 @@ requirements-api.txt          100%  124     2.0KB/s   00:00
 
 ### Python API
 
-Back on the instance, create a virtual environment from the Python we built in `/opt` and install the API's packages. `requirements-api.txt` doesn't list `python-dotenv` (which `mod-api.py` imports) or `s3fs` (which `pins` needs to read from S3), so we add them:
+Back on the instance, create a virtual environment from the Python we built in `/opt` and install the API's packages. `python3` now resolves to that build through the `/usr/local/bin` symlink. `requirements-api.txt` doesn't list `python-dotenv` (which `mod-api.py` imports) or `s3fs` (which `pins` needs to read from S3), so we add them:
 
 ```{bash}
+#| class-source: instance
 #| eval: false
 #| code-fold: false
 cd ~/penguin-api/python
 ```
 
 ```{bash}
+#| class-source: instance
 #| eval: false
 #| code-fold: false
 python3 -m venv .venv
 ```
 
 ```{bash}
+#| class-source: instance
 #| eval: false
 #| code-fold: false
 source .venv/bin/activate
 ```
 
 ```{bash}
+#| class-source: instance
 #| eval: false
 #| code-fold: false
 pip install -r requirements-api.txt python-dotenv s3fs
@@ -1241,12 +1230,14 @@ pip install -r requirements-api.txt python-dotenv s3fs
 Setting `USE_S3` tells `mod-api.py` to read the model from the bucket instead of a local folder:
 
 ```{bash}
+#| class-source: instance
 #| eval: false
 #| code-fold: false
 export USE_S3=true
 ```
 
 ```{bash}
+#| class-source: instance
 #| eval: false
 #| code-fold: false
 python mod-api.py
@@ -1281,6 +1272,7 @@ INFO:     Uvicorn running on http://0.0.0.0:8080 (Press CTRL+C to quit)
 We can confirm the API is serving the model from a second SSH session. `dev-sg` only opens port 22, so the request goes to `127.0.0.1` on the instance:
 
 ```{bash}
+#| class-source: instance
 #| eval: false
 #| code-fold: false
 curl http://127.0.0.1:8080/ping
@@ -1298,6 +1290,8 @@ Stop the API with <kbd>Ctrl</kbd> + <kbd>C</kbd> and run `deactivate`.
 
 The Python API loaded its model from S3 with no stored credentials. The instance profile handled access, and the `/opt` Python handled the version AL2 couldn't provide.
 
+### R API
+
 The R API is a different story. Its `renv.lock` has close to 100 packages to compile from source, and on a `t3.micro` the build runs out of memory and the instance stops responding. We'll come back to it in [Instance Size](instance-size.qmd#building-the-r-api-with-swap), after we add swap space.
 
 ## Recap
@@ -1306,4 +1300,8 @@ The R API is a different story. Its `renv.lock` has close to 100 packages to com
 
 2. Install language runtimes into `/opt` and symlink them into `/usr/local/bin`. That keeps the system Python untouched, makes the version visible to every account and service, and turns a version change into a one line edit.
 
-3. When the packaged interpreter is too old, build your own into `/opt` with `make altinstall` rather than touching the system copy. [Installing a Real Application](install-real-app.qmd) applies the same pattern to a full app.
+3. `rig` installs R versions side by side under `/opt/R`. For one project's R, packages, and system libraries, `rix` and Nix go further ([Project environments with `rix`](rix.qmd)).
+
+4. With the instance profile and `USE_S3=true`, the Python API loaded its model from S3 with no stored keys. The R API waits for swap space in [Instance Size](instance-size.qmd#building-the-r-api-with-swap).
+
+5. When the packaged interpreter is too old, build your own into `/opt` with `make altinstall` rather than touching the system copy. [Installing a Real Application](install-real-app.qmd) applies the same pattern to a full app.

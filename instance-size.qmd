@@ -22,7 +22,7 @@ co_box(
 )
 ```
 
-The `t3.micro` we've used since [Lab 7](lab07.qmd) has 1 GiB of RAM and an 8 GiB disk. What can we do when one of them runs short? [Lab 11](lab11.qmd) showed that memory usually runs out first, so we'll try both fixes on the real instance: swap space for a one time build, and a larger instance type. 
+The `t3.micro` we've used since [Lab 7](lab07.qmd) has 1 GiB of RAM and an 8 GiB disk. What can we do when one of them runs short? [Lab 11](lab11.qmd) showed that memory usually runs out first. We'll try both fixes for it on the real instance: swap space for a one time build, and a larger instance type. 
 
 ```{mermaid}
 %%| fig-cap: 'Two Fixes for Running Short of Memory'
@@ -33,7 +33,7 @@ The `t3.micro` we've used since [Lab 7](lab07.qmd) has 1 GiB of RAM and an 8 GiB
 flowchart TD
     Short(["Memory runs short"])
     Once{"One time job?<br/><em>a build, a compile</em>"}
-    Swap("Add swap space<br/><em>same instance type</em><br/><em>slower, gone after reboot</em>")
+    Swap("Add swap space<br/><em>same instance type</em><br/><em>slower, off after reboot</em>")
     Size("Change the instance type<br/><em>stop, resize, start</em><br/><em>new IP, costs more per hour</em>")
     Done(["Job finishes"])
 
@@ -68,31 +68,36 @@ flowchart TD
 
 ## When a build runs out of memory
 
-Compiling anything from source, not just Python (see [App Dependencies](app-depends.qmd)), is memory hungry in a way normal application workloads aren't. `t3.micro` gives you 1 GB of RAM, and a `make` step that dies partway through with an out of memory error is that limit, not a broken source tree.
+Compiling anything from source, not just Python (see [App Dependencies](app-depends.qmd)), is memory hungry in a way normal application workloads aren't. `t3.micro` gives you 1 GiB of RAM. A `make` step that dies partway through with an out of memory error has hit that limit; the source tree isn't broken.
 
 There are two ways around the limit, and each trades off differently:
 
-* **Add swap (one time jobs)**: swap space lets the kernel page memory out to disk instead of killing the process, so the build finishes on the original instance type. It's slower under memory pressure than real RAM would be, but for a one time build that's a fine trade, and it avoids touching the instance's configuration at all.
+* **Add swap (one time jobs)**: swap space lets the kernel page memory out to disk instead of killing the process. The build finishes on the original instance type. Swap is slower than real RAM under memory pressure, but for a one time build that's a fine trade. It also leaves the instance's configuration alone.
 
-* **Change the instance type (ongoing needs)**: stop the instance, change the type to one with more RAM, and start it back up. This costs a few minutes of downtime, a new public IP, and more spend for every hour it runs, so it fits work that keeps needing the memory (an app or a model that runs every day). For a one time build, we can still size up temporarily and size back down afterward.
+* **Change the instance type (ongoing needs)**: stop the instance, change the type to one with more RAM, and start it back up. This costs a few minutes of downtime, a new public IP, and more spend for every hour it runs. It fits work that keeps needing the memory (an app or a model that runs every day). For a one time build, we can still size up temporarily and size back down afterward.
 
-To add swap, create a 2 GB file, restrict it to `root`, format it as swap, and turn it on:
+### Adding a swap file
+
+To add swap, create a 2 GiB file, restrict it to `root`, format it as swap, and turn it on. Only `mkswap` prints anything; the other three commands are silent when they succeed:
 
 ```{bash}
+#| class-source: instance
 #| eval: false
 #| code-fold: false
 sudo fallocate -l 2G /swapfile
 ```
 
 ```{bash}
+#| class-source: instance
 #| eval: false
 #| code-fold: false
 sudo chmod 600 /swapfile
 ```
 
-Only `mkswap` prints anything; the other three commands are silent when they succeed:
+`mkswap` formats the file and prints its size and a UUID:
 
 ```{bash}
+#| class-source: instance
 #| eval: false
 #| code-fold: false
 sudo mkswap /swapfile
@@ -108,6 +113,7 @@ no label, UUID=df81d2e4-e6cb-4eec-8ac4-7583eef1a0e6
 :::
 
 ```{bash}
+#| class-source: instance
 #| eval: false
 #| code-fold: false
 sudo swapon /swapfile
@@ -116,6 +122,7 @@ sudo swapon /swapfile
 We can confirm the kernel is using it with `free -h`. The `Swap:` row should now show a total of about 2.0Gi:
 
 ```{bash}
+#| class-source: instance
 #| eval: false
 #| code-fold: false
 free -h
@@ -133,9 +140,9 @@ Swap:          2.0Gi          0B       2.0Gi
 
 ### Building the R API with swap
 
-[App Dependencies](app-depends.qmd#loading-the-penguin-model-from-s3) ran the Python penguin API from S3 but stopped short of the R API: compiling its `renv.lock` packages ran the `t3.micro` out of memory, and the instance stopped responding to SSH until we stopped and started it. With swap turned on, we can finish that build.
+[App Dependencies](app-depends.qmd#loading-the-penguin-model-from-s3) ran the Python penguin API from S3 but stopped short of the R API. Compiling its `renv.lock` packages ran the `t3.micro` out of memory, and the instance stopped responding to SSH until we stopped and started it. With swap turned on, we can finish that build.
 
-From the root of the `do4ds-labs` repo on the local machine, copy the script, the lockfile, and the files `renv` uses to bootstrap itself into the `~/penguin-api/r` folder we created in [App Dependencies](app-depends.qmd#loading-the-penguin-model-from-s3). We skip `renv/library`, because the packages in it were built for macOS:
+Run the commands below from the root of the `do4ds-labs` repo on the local machine. They copy the script, the lockfile, and the files `renv` uses to bootstrap itself into the `~/penguin-api/r` folder we created in [App Dependencies](app-depends.qmd#loading-the-penguin-model-from-s3). We skip `renv/library`, because the packages in it were built for macOS:
 
 ```{bash}
 #| eval: false
@@ -175,9 +182,12 @@ settings.json                100%  466     7.4KB/s   00:00
 
 :::
 
-Back on the instance, some of the packages in `renv.lock` compile against system libraries we haven't installed yet: `ragg`, `textshaping`, and `systemfonts` need the font and image libraries, `sodium` needs `libsodium`, and `fs` needs `libuv`. `nanonext` builds its own networking libraries with `cmake`, and `waysign` (which `plumber2` needs for routing) is written in Rust, so it needs `rust` and `cargo`. AL2023 doesn't install any of these by default:
+#### Restoring the R packages
+
+Back on the instance, some of the packages in `renv.lock` compile against system libraries we haven't installed yet. `ragg`, `textshaping`, and `systemfonts` need the font and image libraries, `sodium` needs `libsodium`, and `fs` needs `libuv`. `nanonext` builds its own networking libraries with `cmake`, and `waysign` (which `plumber2` needs for routing) is written in Rust, so it needs `rust` and `cargo`. AL2023 doesn't install any of these by default:
 
 ```{bash}
+#| class-source: instance
 #| eval: false
 #| code-fold: false
 sudo dnf install -y freetype-devel fontconfig-devel harfbuzz-devel \
@@ -190,12 +200,14 @@ The `.Rprofile` we copied activates `renv` the first time R starts in this folde
 Two settings keep the build inside our memory. `renv` builds four packages at once by default, and `RENV_CONFIG_INSTALL_JOBS=1` makes it build one at a time. `exclude = "duckdb"` skips the largest build in the lockfile; `model.R` uses `duckdb`, but `plumber.R` doesn't. Even with both settings, compiling close to 100 packages on a `t3.micro` with swap takes about 25 to 30 minutes:
 
 ```{bash}
+#| class-source: instance
 #| eval: false
 #| code-fold: false
 cd ~/penguin-api/r
 ```
 
 ```{bash}
+#| class-source: instance
 #| eval: false
 #| code-fold: false
 RENV_CONFIG_INSTALL_JOBS=1 Rscript -e 'renv::restore(prompt = FALSE, exclude = "duckdb")'
@@ -225,6 +237,7 @@ The 170 seconds in that output comes from a rerun after a first attempt; most pa
 `pins::board_s3()` talks to S3 through the `paws.storage` package, which isn't in `renv.lock`, so we install it into the project library:
 
 ```{bash}
+#| class-source: instance
 #| eval: false
 #| code-fold: false
 Rscript -e 'renv::install("paws.storage")'
@@ -257,9 +270,12 @@ Successfully installed 4 packages in 110 seconds.
 
 :::
 
+#### Running the R API
+
 `plumber.R` reads the same `USE_S3` variable as the Python API and starts the API itself, so `Rscript` is all it takes:
 
 ```{bash}
+#| class-source: instance
 #| eval: false
 #| code-fold: false
 export USE_S3=true
@@ -328,9 +344,10 @@ plumber2 server started at http://0.0.0.0:8080
 
 The lines above the model output aren't errors. The lockfile message refers to `duckdb`, which we excluded. The three timezone warnings appear because `/etc/localtime` on the instance is a file, not a symlink; `export TZ=Etc/UTC` before `Rscript` silences them.
 
-We can confirm the API is serving the model from a second SSH session:
+We can confirm the API responds from a second SSH session:
 
 ```{bash}
+#| class-source: instance
 #| eval: false
 #| code-fold: false
 curl http://127.0.0.1:8080/ping
@@ -346,15 +363,19 @@ curl http://127.0.0.1:8080/ping
 
 Stop the API with <kbd>Ctrl</kbd> + <kbd>C</kbd>. The packages are compiled now, so the R API runs without the swap file.
 
-The swap file only lasts until the next reboot. After the build finishes, I turn it off and remove the file:
+#### Removing the swap file
+
+Swap stays on only until the next reboot, but the file stays on the disk. After the build finishes, I turn swap off and remove the file:
 
 ```{bash}
+#| class-source: instance
 #| eval: false
 #| code-fold: false
 sudo swapoff /swapfile
 ```
 
 ```{bash}
+#| class-source: instance
 #| eval: false
 #| code-fold: false
 sudo rm /swapfile
@@ -363,6 +384,7 @@ sudo rm /swapfile
 Running `free -h` again confirms the `Swap:` row is back to zero:
 
 ```{bash}
+#| class-source: instance
 #| eval: false
 #| code-fold: false
 free -h
@@ -378,13 +400,14 @@ Swap:             0B          0B          0B
 
 :::
 
-Either way, this is a build-time problem, not a runtime one. Once the compiled artifact exists, running it day to day doesn't need the extra headroom.
+Running out of memory here was a build time problem, not a runtime one. Once the compiled packages exist, running them day to day doesn't need the extra headroom.
 
 ## Step 1: Confirm the current server size
 
 Before changing anything, we record what the `t3.micro` has now. Log in to the instance (see [SSH config](ssh-config.qmd) for the `awsdev` shortcut) and check the CPU, memory, and root volume:
 
 ```{bash}
+#| class-source: instance
 #| eval: false
 #| code-fold: false
 #| echo: true
@@ -404,6 +427,7 @@ Socket(s):                               1
 :::
 
 ```{bash}
+#| class-source: instance
 #| eval: false
 #| code-fold: false
 #| echo: true
@@ -419,6 +443,7 @@ nproc
 :::
 
 ```{bash}
+#| class-source: instance
 #| eval: false
 #| code-fold: false
 #| echo: true
@@ -438,6 +463,7 @@ Swap:             0B          0B          0B
 The `t3.micro` is sold with 1 GiB of RAM, but `free -h` reports 911Mi because the kernel reserves some memory before it starts counting. Only about 377Mi is `available` for anything new we start.
 
 ```{bash}
+#| class-source: instance
 #| eval: false
 #| code-fold: false
 #| echo: true
@@ -478,7 +504,7 @@ i-0514a57a209efcf56
 
 :::
 
-`echo` should print a single ID that starts with `i-`. If it prints nothing, check the tag name in the EC2 console. The variable lasts until the terminal closes, and Step 4 and "Sizing back down" use it too. Next we stop the instance:
+`echo` should print a single ID that starts with `i-`. If it prints nothing, check the tag name in the EC2 console. The variable lasts until the terminal closes, and Step 4 and [Sizing back down later](#sizing-back-down-later) use it too. Next we stop the instance:
 
 ```{bash}
 #| eval: false
@@ -557,6 +583,7 @@ A larger type costs more for every hour it runs. We keep the `t3.small` anyway, 
 Back on the instance, we run the same checks as Step 1:
 
 ```{bash}
+#| class-source: instance
 #| eval: false
 #| code-fold: false
 #| echo: true
@@ -578,6 +605,7 @@ Socket(s):                               1
 The CPU is identical: the same Xeon model, one core, and two threads. A `t3.small` has the same 2 vCPUs as a `t3.micro`.
 
 ```{bash}
+#| class-source: instance
 #| eval: false
 #| code-fold: false
 #| echo: true
@@ -593,6 +621,7 @@ nproc
 :::
 
 ```{bash}
+#| class-source: instance
 #| eval: false
 #| code-fold: false
 #| echo: true
@@ -612,6 +641,7 @@ Swap:             0B          0B          0B
 Memory is the only thing that changed. Total RAM went from 911Mi to 1.9Gi, and `available` went from 377Mi to 1.4Gi, nearly four times the room for new work.
 
 ```{bash}
+#| class-source: instance
 #| eval: false
 #| code-fold: false
 #| echo: true
@@ -627,7 +657,7 @@ Filesystem      Size  Used Avail Use% Mounted on
 
 :::
 
-The root volume is unchanged (8.0G, 62% used), because storage lives on the EBS volume, not the instance type.
+The root volume is unchanged (8.0G, 62% used). Storage lives on the EBS volume (Elastic Block Store, the network disk attached to the instance), not the instance type.
 
 ## Step 4: Upgrade storage (maybe)
 
@@ -661,7 +691,7 @@ Then we set the new size in GiB. A volume can grow but never shrink, and each Gi
 aws ec2 modify-volume --volume-id YOUR_VOLUME_ID --size 16 --profile dev-deploy
 ```
 
-`modify-volume` returns right away with the change in the `modifying` state. The type (`gp3`), IOPS, and throughput stay the same; only the size goes from 8 to 16:
+`modify-volume` returns right away with the change in the `modifying` state. The type (`gp3`), IOPS (input and output operations per second), and throughput stay the same; only the size goes from 8 to 16:
 
 ::: {style="font-style: italic;"}
 
@@ -691,6 +721,7 @@ aws ec2 modify-volume --volume-id YOUR_VOLUME_ID --size 16 --profile dev-deploy
 On the instance, the partition and the filesystem still use the old size. `growpart` extends the root partition, and `xfs_growfs` extends the XFS filesystem that AL2023 uses on `/`:
 
 ```{bash}
+#| class-source: instance
 #| eval: false
 #| code-fold: false
 #| echo: true
@@ -708,6 +739,7 @@ CHANGED: partition=1 start=24576 old: size=16752607 end=16777183 new: size=33529
 `growpart` reports the partition's new size in 512 byte sectors: about 16 GiB, up from 8. If it prints `NOCHANGE` instead, the volume change hasn't reached the instance yet; wait a minute and run it again.
 
 ```{bash}
+#| class-source: instance
 #| eval: false
 #| code-fold: false
 #| echo: true
@@ -736,6 +768,7 @@ data blocks changed from 2094075 to 4191227
 The last line is the one that matters: the filesystem now has twice as many 4 KiB blocks. `df -h` confirms it:
 
 ```{bash}
+#| class-source: instance
 #| eval: false
 #| code-fold: false
 #| echo: true
@@ -819,7 +852,7 @@ The larger EBS volume from Step 4 stays at its new size; only the instance type 
 
 ## Recap
 
-1. Swap space lets a memory hungry, one time job (like compiling from source) finish on a small instance. It's slower than RAM, and the swap file only lasts until the next reboot.
+1. Swap space lets a memory hungry, one time job (like compiling from source) finish on a small instance. It's slower than RAM, and it stays on only until the next reboot.
 
 2. Changing the instance type takes a stop and a start, and the instance comes back with a new public IP. Going from `t3.micro` to `t3.small` raised RAM from 911Mi to 1.9Gi; the CPU stayed at 2 vCPUs (one core, two threads).
 

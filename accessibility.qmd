@@ -69,6 +69,7 @@ We use the same AL2023 instance from [Instance Size](instance-size.qmd). It alre
 The instance is a `t3.small`, which we kept for this chapter (see [Staying on a `t3.small`](instance-size.qmd#staying-on-a-t3.small)). RStudio Server and JupyterHub add two more services that need memory, so check what's free before we start:
 
 ```{bash}
+#| class-source: instance
 #| eval: false
 #| code-fold: false
 #| echo: true
@@ -82,6 +83,7 @@ free -h
 RStudio Server and JupyterHub both log users in with their Linux username and password. `ec2-user` has no password (we log in with a key), so create a user for the lab and give it one:
 
 ```{bash}
+#| class-source: instance
 #| eval: false
 #| code-fold: false
 #| echo: true
@@ -98,6 +100,7 @@ sudo passwd datasci
 Posit doesn't build RStudio Server for Amazon Linux. We use the RHEL 9 package, for the same reason `rig` could use the RHEL 9 build of R: AL2023 is close enough to RHEL 9. Copy the current RHEL 9 download link from the [RStudio Server download page](https://posit.co/download/rstudio-server/) and download it:
 
 ```{bash}
+#| class-source: instance
 #| eval: false
 #| code-fold: false
 #| echo: true
@@ -110,6 +113,7 @@ curl -LO https://download2.rstudio.org/server/rhel9/x86_64/rstudio-server-rhel-V
 `dnf` installs the package and the libraries it depends on:
 
 ```{bash}
+#| class-source: instance
 #| eval: false
 #| code-fold: false
 #| echo: true
@@ -121,6 +125,7 @@ sudo dnf install -y ./rstudio-server-rhel-VERSION-x86_64.rpm
 The package installs a `systemd` unit and starts it. Check that it's running:
 
 ```{bash}
+#| class-source: instance
 #| eval: false
 #| code-fold: false
 #| echo: true
@@ -134,6 +139,7 @@ sudo systemctl status rstudio-server
 RStudio Server listens on every address by default. We want it reachable only through `nginx`, the same way `baseball-trajectory` binds to `127.0.0.1`. Open its config file:
 
 ```{bash}
+#| class-source: instance
 #| eval: false
 #| code-fold: false
 #| echo: true
@@ -149,6 +155,7 @@ www-address=127.0.0.1
 Restart RStudio Server to load the change:
 
 ```{bash}
+#| class-source: instance
 #| eval: false
 #| code-fold: false
 #| echo: true
@@ -162,6 +169,7 @@ We could also set `www-root-path=/rstudio` here. We don't need to, because `ngin
 JupyterHub has two parts. The hub logs users in and starts a notebook server for each one. `configurable-http-proxy`, a Node.js program, sits in front and routes each user's traffic to their server. That means JupyterHub needs Node.js as well as Python:
 
 ```{bash}
+#| class-source: instance
 #| eval: false
 #| code-fold: false
 #| echo: true
@@ -174,6 +182,7 @@ sudo npm install -g configurable-http-proxy
 `npm install -g` puts the proxy in `/usr/local/bin`. Check that it's on the `PATH`:
 
 ```{bash}
+#| class-source: instance
 #| eval: false
 #| code-fold: false
 #| echo: true
@@ -185,6 +194,7 @@ which configurable-http-proxy
 The Python side gets its own virtual environment in `/opt`, built from the `/opt` Python just like `baseball-trajectory`:
 
 ```{bash}
+#| class-source: instance
 #| eval: false
 #| code-fold: false
 #| echo: true
@@ -199,6 +209,7 @@ sudo /opt/jupyterhub/.venv/bin/pip install jupyterhub jupyterlab
 JupyterHub writes a default config file that lists every setting, all commented out. Generate it in `/etc/jupyterhub`:
 
 ```{bash}
+#| class-source: instance
 #| eval: false
 #| code-fold: false
 #| echo: true
@@ -212,6 +223,7 @@ sudo /opt/jupyterhub/.venv/bin/jupyterhub --generate-config
 Open the file and add three settings at the top:
 
 ```{bash}
+#| class-source: instance
 #| eval: false
 #| code-fold: false
 #| echo: true
@@ -235,6 +247,7 @@ The path in `bind_url` is the setting the chapter warns about. JupyterHub writes
 JupyterHub doesn't ship a unit file, so we write one, the same way we did for `baseball-trajectory` in [Installing a Real Application](install-real-app.qmd#the-unit-file):
 
 ```{bash}
+#| class-source: instance
 #| eval: false
 #| code-fold: false
 #| echo: true
@@ -264,6 +277,7 @@ WantedBy=multi-user.target
 Load the unit, then enable and start it:
 
 ```{bash}
+#| class-source: instance
 #| eval: false
 #| code-fold: false
 #| echo: true
@@ -279,6 +293,7 @@ sudo systemctl status jupyterhub
 AL2023's `nginx` package already has a `server` block for port `80` in `/etc/nginx/nginx.conf`. It serves the welcome page, and it reads any file in `/etc/nginx/default.d/`. That means we don't have to replace `nginx.conf`, as the chapter does on Ubuntu. We add two small files instead. Install `nginx` first:
 
 ```{bash}
+#| class-source: instance
 #| eval: false
 #| code-fold: false
 #| echo: true
@@ -290,6 +305,7 @@ sudo dnf install -y nginx
 Confirm the default `server` block includes `default.d`:
 
 ```{bash}
+#| class-source: instance
 #| eval: false
 #| code-fold: false
 #| echo: true
@@ -303,6 +319,7 @@ grep -n 'listen\|default.d' /etc/nginx/nginx.conf
 RStudio and JupyterLab both keep a WebSocket open to the browser (see [Configure SSL](configure-ssl.qmd)). `nginx` only passes it through when the request asks for an upgrade. A `map` sets that header for us, and it has to live in the `http` block, which reads every file in `conf.d/`:
 
 ```{bash}
+#| class-source: instance
 #| eval: false
 #| code-fold: false
 #| echo: true
@@ -321,6 +338,7 @@ map $http_upgrade $connection_upgrade {
 The `location` blocks go in `default.d/`, so they join the existing port `80` server:
 
 ```{bash}
+#| class-source: instance
 #| eval: false
 #| code-fold: false
 #| echo: true
@@ -372,6 +390,7 @@ Each service handles the path its own way. RStudio Server gets the prefix stripp
 `nginx -t` checks every file for errors before we start the server:
 
 ```{bash}
+#| class-source: instance
 #| eval: false
 #| code-fold: false
 #| echo: true
@@ -383,6 +402,7 @@ sudo nginx -t
 Enable and start `nginx`:
 
 ```{bash}
+#| class-source: instance
 #| eval: false
 #| code-fold: false
 #| echo: true
@@ -392,6 +412,7 @@ sudo systemctl enable --now nginx
 `ss` shows every service and the address it listens on. Only `nginx` should listen on all addresses (`0.0.0.0:80`); the rest stay on `127.0.0.1`:
 
 ```{bash}
+#| class-source: instance
 #| eval: false
 #| code-fold: false
 #| echo: true
@@ -403,6 +424,7 @@ sudo ss -tlnp
 Before touching the security group, test all three paths from the instance itself. `curl -I` asks for the headers only:
 
 ```{bash}
+#| class-source: instance
 #| eval: false
 #| code-fold: false
 #| echo: true
@@ -449,6 +471,7 @@ Type `http://` in full. Some browsers try `https://` first, and nothing listens 
 With both sessions open, check memory again:
 
 ```{bash}
+#| class-source: instance
 #| eval: false
 #| code-fold: false
 #| echo: true

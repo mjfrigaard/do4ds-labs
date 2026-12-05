@@ -22,7 +22,9 @@ co_box(
 )
 ```
 
-This chapter covers logging in from a second machine, replacing AWS key pairs, and setting up an SSH config. Working across multiple machines makes it easy to get sloppy with keys, so a few rules are worth stating plainly.
+In [AWS Server Login](aws-ssh-ec2.qmd) we connected with the `aws-dev.pem` key from one computer and added a routine key for daily work. This chapter covers logging in from a second machine, replacing AWS key pairs, and setting up an SSH config. Working across multiple machines makes it easy to get sloppy with keys, so a few rules are worth stating plainly.
+
+{{< include _al2-note.qmd >}}
 
 ## Security considerations
 
@@ -52,7 +54,7 @@ co_box(
 
 ## Logging from other machines
 
-So far we've connected from the same computer that created the key pair. But at some point we'll want to reach the instance from a second machine, like a MacBook Pro we use when we're away from our main desktop. The problem is that our keys live on the original computer, and the server only trusts the keys it already knows about. This section covers how to get set up on a new machine without weakening the security of the instance.
+So far we've connected from the same computer that created the key pair. At some point we'll want to reach the instance from a second machine. For me, that's a MacBook Pro I use away from my main desktop. The problem is that our keys live on the original computer, and the server only trusts the keys it already knows about. This section covers how to get set up on a new machine without weakening the security of the instance.
 
 SSH authentication is based on a key pair: the private key stays on our computer, and the matching public key lives on the server in `~/.ssh/authorized_keys`. The server has no idea *which* machine we're sitting at. It only checks whether the private key we present matches a public key it trusts. This means a new machine can't connect until it holds a private key the server recognizes.
 
@@ -100,7 +102,7 @@ co_box(
   look = "default",
   hsize = "1.10",
   size = "1.00",
-  header = "Do I need to install aws console on my mac to SSH into the EC2 instance?",
+  header = "Do I need the AWS CLI on my Mac to SSH into the EC2 instance?",
   fold = FALSE,
   contents = "
 No. To SSH into an EC2 instance, we only need:
@@ -145,7 +147,7 @@ Enter same passphrase again:
 
 :::
 
-After clicking <kbd>Enter</kbd> twice, you'll see something like: 
+After pressing <kbd>Enter</kbd> twice, you'll see something like: 
 
 ::: {style="font-style: italic;"}
 
@@ -170,7 +172,7 @@ The key's randomart image is:
 
 :::
 
-We now have the following files in the `~/.ssh/`:
+We now have the following files in `~/.ssh/`:
 
 ::: {style="font-style: italic;"}
 
@@ -202,7 +204,7 @@ ssh-ed25519 XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX your-email@example.com
 
 :::
 
-**Copy this somewhere safe (like a password manager).**
+A public key isn't secret, but we need it on the machine that can already reach the instance. **Copy this line to that machine (a password manager or a note works).**
 
 ### Step 3: Append public key to `authorized_keys`
 
@@ -214,9 +216,10 @@ From a machine that can already reach the instance (i.e., my System76/Ubuntu lap
 ssh -i ~/.ssh/<your-key-name> ec2-user@YOUR_PUBLIC_IP_ADDRESS
 ```
 
-After SSH-ing into the EC2 server, we can copy the public key to `~/.ssh/authorized_keys/`:
+After SSH-ing into the EC2 server, we can append the public key to `~/.ssh/authorized_keys`:
 
 ```{bash}
+#| class-source: instance
 #| eval: false
 #| code-fold: false
 echo "MACBOOK_PUBLIC_KEY_CONTENT" >> ~/.ssh/authorized_keys
@@ -247,9 +250,25 @@ Are you sure you want to continue connecting (yes/no/[fingerprint])? yes
 
 :::
 
-The `The authenticity of host ... can't be established.` is the **host key verification**. This means our client has no record of this server yet, so it can't confirm we're talking to the right machine. 
+#### Check the fingerprint
 
-We answer `yes` only after checking the fingerprint against the value AWS reported for the instance. After confirming, we see the key has been added to the list of known hosts.
+This prompt is the [host key verification](aws-ssh-ec2.qmd#host-key-verification) we saw on the first login. The MacBook has no record of this server yet, so it can't confirm we're talking to the right machine.
+
+We answer `yes` only after checking the fingerprint against the host keys in the instance's system log. The AWS CLI prints the log, so we run this on the machine with the `dev-deploy` profile:
+
+```{bash}
+#| eval: false
+#| code-fold: false
+aws ec2 get-console-output \
+  --instance-id <your-instance-id> \
+  --query 'Output' \
+  --output text \
+  --profile dev-deploy
+```
+
+<!-- OUTPUT: aws ec2 get-console-output --instance-id <your-instance-id> --query 'Output' --output text --profile dev-deploy (only the lines from -----BEGIN SSH HOST KEY FINGERPRINTS----- to -----END SSH HOST KEY FINGERPRINTS-----, fingerprints redacted) -->
+
+The `ED25519` fingerprint in that block should match the one in the prompt. After confirming, we see the key has been added to the list of known hosts.
 
 ::: {style="font-style: italic;"}
 
@@ -260,6 +279,8 @@ Warning: Permanently added 'YOUR_PUBLIC_IP_ADDRESS' (ED25519) to the list of kno
 :::
 
 Once we accept it, SSH stores it in `~/.ssh/known_hosts` and won't prompt again unless the key changes.
+
+#### Post-quantum warning
 
 ::: {style="font-style: italic;"}
 
@@ -388,7 +409,7 @@ Key pairs are not tied to security groups. Security groups are attached to the i
   ")
 ```
 
-### Step 1. Create the new key pair
+### Step 1: Create the new key pair
 
 This command creates a new RSA key pair in AWS and saves the private key to a local `.pem` file:
 
@@ -400,7 +421,8 @@ aws ec2 create-key-pair \
   --key-type rsa \
   --key-format pem \
   --query 'KeyMaterial' \
-  --output text > ~/.ssh/<my-better-name>.pem
+  --output text \
+  --profile dev-deploy > ~/.ssh/<my-better-name>.pem
 ```
 
 SSH refuses a private key that other users can read, so we restrict the `.pem` file to read only for our user:
@@ -413,9 +435,9 @@ chmod 400 ~/.ssh/<my-better-name>.pem
 
 Or via Console: **EC2** > **Key Pairs** > **Create key pair**
 
-### Step 2. Get the public key
+### Step 2: Get the public key
 
-The `-y` flag tells `ssh-keygen` to read the private key and write its matching public key to a `.pub` file:
+The `-y` flag tells `ssh-keygen` to read the private key and print its matching public key; the redirect (`>`) saves it to a `.pub` file:
 
 ```{bash}
 #| eval: false 
@@ -431,32 +453,33 @@ Then we print the public key so we can copy it:
 cat ~/.ssh/<my-better-name>.pub
 ```
 
-### Step 3. Add the new public key to the instance
+### Step 3: Add the new public key to the instance
 
-SSH in using the `<old-key>.pem` key:
+SSH in using the `<old-key>.pem` key (`aws-dev.pem` if you followed [Stand up an EC2 instance](aws-ec2.qmd)):
 
 ```{bash}
 #| eval: false 
 #| code-fold: false 
-ssh -i ~/.ssh/<old-key>.pem ec2-user@<instance-ip>
+ssh -i ~/.ssh/<old-key>.pem ec2-user@YOUR_PUBLIC_IP_ADDRESS
 ```
 
 Then append the new public key:
 
 ```{bash}
+#| class-source: instance
 #| eval: false 
 #| code-fold: false 
 echo "ssh-rsa AAAA...new-key-content..." >> ~/.ssh/authorized_keys
 ```
 
-### Step 4. Test the new key in a new terminal (keep the old session open)
+### Step 4: Test the new key in a new terminal (keep the old session open)
 
 In a second terminal, we connect with the new key while the first session stays open as a fallback:
 
 ```{bash}
 #| eval: false 
 #| code-fold: false 
-ssh -i ~/.ssh/<my-better-name>.pem ec2-user@<instance-ip>
+ssh -i ~/.ssh/<my-better-name>.pem ec2-user@YOUR_PUBLIC_IP_ADDRESS
 ```
 
 ### Step 5: Remove the old public key from `authorized_keys`
@@ -470,18 +493,18 @@ Once the new key works, we can delete the old key pair from AWS:
 ```{bash}
 #| eval: false 
 #| code-fold: false 
-aws ec2 delete-key-pair --key-name <old-key>
+aws ec2 delete-key-pair --key-name <old-key> --profile dev-deploy
 ```
 
 Then delete the old `.pem` locally.
 
 ### What a key swap does not change
 
-* The "Key pair name" shown in the EC2 console for an instance reflects the key used at launch and won't update, but access is controlled by `~/.ssh/authorized_keys` on the instance itself.
+* The "Key pair name" shown in the EC2 console for an instance is the key used at launch, and it won't update. Access is controlled by `~/.ssh/authorized_keys` on the instance itself.
 
 * Security groups, IAM roles, EBS volumes, and Elastic IP all remain unchanged.
 
-* If you want the console to reflect the new key name too, you'd need to create an AMI and launch a new instance with the new key, which is usually overkill.
+* If you want the console to reflect the new key name too, you'd need to create an AMI and launch a new instance with the new key. That is usually overkill.
 
 ## Setting up an SSH config 
 
@@ -524,10 +547,12 @@ The `Host` line is the alias we type, `HostName` is the public IP (or Public DNS
 ssh my-ec2
 ```
 
-We can confirm the config is being used by adding `-v` to the command, which prints the identity file and hostname SSH resolved from the alias. If the public IP changes, we only have to update one line in the config rather than remember a new address.
+We can confirm the config is being used by adding `-v` to the command, which prints the identity file and hostname SSH resolved from the alias. If the public IP changes, we only have to update one line in the config rather than remember a new address. The [SSH config](ssh-config.qmd) appendix adds more options, including an `awsdev()` function that finds the new IP.
 
 ## Recap 
 
 1. Prefer generating a fresh key per machine over copying private keys around. It keeps revocation simple.
 
-2. An `~/.ssh/config` entry turns a long connection command into a short alias and gives you one place to update when the instance's IP changes.
+2. AWS key pair names can't change. To replace one, we add the new public key to `authorized_keys` and test it in a second terminal. Then we remove the old key from the instance and from AWS.
+
+3. An `~/.ssh/config` entry turns a long connection command into a short alias and gives you one place to update when the instance's IP changes.

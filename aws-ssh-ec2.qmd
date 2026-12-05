@@ -22,13 +22,15 @@ co_box(
 )
 ```
 
-This lab covers logging into our AWS EC2 server via SSH. We covered getting set up with AWS in [Stand up an EC2 instance](aws-ec2.qmd), but we'll start this lab from the AWS **Console Home**. We can see our previous labs have already added the S3, EC2, and IAM widgets to the **Recently Visited** section:
+This chapter covers logging into our AWS EC2 server via SSH. We covered getting set up with AWS in [Stand up an EC2 instance](aws-ec2.qmd), but we'll start this lab from the AWS **Console Home**. We can see our previous labs have already added the S3, EC2, and IAM widgets to the **Recently Visited** section:
 
-![AWS Console Home](img/lab8-aws-console-home.png){width="100%" fig-width="center"}
+{{< include _al2-note.qmd >}}
+
+![AWS Console Home](img/lab8-aws-console-home.png){width="100%" fig-align="center"}
 
 If we click on the EC2 widget, we'll see we have 1 instance running, 1 key pair, 2 security groups, and 1 volume:
 
-![AWS Console Home](img/lab8-aws-ec2-resources.png){width="100%" fig-width="center"}
+![EC2 resources](img/lab8-aws-ec2-resources.png){width="100%" fig-align="center"}
 
 We want to click on the **Instances (running)** to get the server information. Rather than give you another screenshot, I've created a table below of the information.
 
@@ -38,17 +40,17 @@ The table below describes each detail listed on the instance summary page.
 
 | Server Detail | Description |
 |------------------------------------|------------------------------------|
-| **Instance ID** | Internal identifier assigned by AWS (e.g., `i-0a1b2c3d4e5f6g7h8`). Used to reference the instance in APIs and CLI commands. |
+| **Instance ID** | Internal identifier assigned by AWS (e.g., `i-0a1b2c3d4e5f6a7b8`). Used to reference the instance in APIs and CLI commands. |
 | **Public IPv4 address** | The **public-facing** IP address assigned to the instance, accessible from the internet. Changes when the instance stops/starts unless an Elastic IP is assigned. Shown in the diagram as the connection point from our computer. |
-| **Private IPv4 addresses** | The **private** internal IP address(es) within the **VPC** (e.g., `10.0.1.42`). Used for communication between instances and resources within the **VPC**. This is the address inside the **Subnet** where the instance actually lives. |
+| **Private IPv4 addresses** | The **private** internal IP address(es) within the **VPC** (e.g., `172.31.x.x` in the default VPC). Used for communication between instances and resources within the **VPC**. This is the address inside the **Subnet** where the instance actually lives. |
 | **IPv6 address** | IPv6 address for the instance if IPv6 is enabled on the **VPC** and **subnet**. Can be **public or private** depending on configuration. |
 | **Public DNS** | **Public** DNS hostname provided by AWS that resolves to the **public IPv4 address** (e.g., `ec2-X-X-X-X.compute-1.amazonaws.com`). Valid only while the instance is running. |
 | **Hostname type** | Configuration setting for the type of hostname resolution used (IP-based or resource-based). Determines how the instance appears in DNS. |
 | **Private IP DNS name (IPv4 only)** | **Private** DNS name that resolves to the **private IPv4 address** within the **VPC**. Used for internal communication between instances. |
-| **Answer private resource DNS name** | **Private** alias or CNAME record in Route 53 for private DNS resolution within the **VPC**. |
-| **Instance type** | Configuration: the size and capabilities of the **EC2 Instance** (e.g., `t2.micro`, `t3.small`, `m5.large`). Determines CPU, memory, network, and storage resources. |
+| **Answer private resource DNS name** | Configuration: which DNS records (IPv4 `A`, IPv6 `AAAA`, or both) the **VPC** answers for the instance's resource based **private** DNS name. |
+| **Instance type** | Configuration: the size and capabilities of the **EC2 Instance** (e.g., `t3.micro`, `t3.small`, `m5.large`). Determines CPU, memory, network, and storage resources. |
 | **Elastic IP addresses** | **Public** static IP address that persists through stop/start cycles. Can be associated or disassociated from instances. |
-| **Auto-assigned IP address** | Configuration: indicates whether a **public IPv4 address** is automatically assigned on instance launch (temporary if not Elastic IP). |
+| **Auto-assigned IP address** | The **public IPv4 address** AWS assigned automatically at launch (released on stop unless it's an Elastic IP). Empty if the subnet doesn't assign public IPs. |
 | **VPC ID** | Internal identifier of the **Virtual Private Cloud** where the instance is deployed. Defines the network boundary and routing. |
 | **AWS Compute Optimizer finding** | Configuration: AWS recommendations for optimizing instance type, size, or configuration based on usage metrics. |
 | **IAM role** | Configuration: the Identity and Access Management role attached to the instance. Grants permissions for AWS service access without storing long-lived credentials. |
@@ -56,10 +58,10 @@ The table below describes each detail listed on the instance summary page.
 | **Auto Scaling Group name** | Configuration: if the instance is part of an Auto Scaling Group, this shows the group name. Otherwise empty. |
 | **IMDSv2** | Configuration: Instance Metadata Service version status. IMDSv2 is more secure and requires token-based access to metadata. |
 | **Instance ARN** | Internal identifier: Amazon Resource Name following AWS naming convention (e.g., `arn:aws:ec2:region:account:instance/instance-id`). |
-| **Managed** | Configuration: indicates if the instance is managed by AWS Systems Manager, allowing remote management via the console. |
-| **Operator** | Configuration: the account or role that created and manages the instance. Useful in multi-account environments. |
+| **Managed** | Configuration: `true` if another AWS service (such as Amazon EKS Auto Mode) launched and manages the instance; `false` for an instance we launched ourselves. |
+| **Operator** | Configuration: the AWS service that manages the instance when **Managed** is `true`. Empty for our instance. |
 
-You can research each of these topics on your own in the AWS documentation, but the [do4ds chapter on the Computer Networks](https://do4ds.com/chapters/sec2/2-6-networking.html) is also helpful.
+The AWS documentation covers each of these topics. The [do4ds chapter on Computer Networks](https://do4ds.com/chapters/sec2/2-6-networking.html) is also helpful.
 
 ## Network Architecture Overview
 
@@ -77,19 +79,19 @@ graph TD
     PubDNS("<strong>Public DNS</strong>:<br>ec2-203-0-113-42...")
     IGW["Internet<br>Gateway"]
     VPC("<strong>VPC</strong>")
-    Subnet("<strong>Subnet</strong><br>10.0.1.0/24")
+    Subnet("<strong>Subnet</strong><br>172.31.x.0/20")
     Instance("<strong>EC2 Instance</strong>")
-    PrivIP("<strong>Private IPv4</strong>:<br>10.0.1.42")
-    PrivDNS("<strong>Private DNS</strong>:<br>ip-10-0-1-42...")
+    PrivIP("<strong>Private IPv4</strong>:<br>172.31.x.x")
+    PrivDNS("<strong>Private DNS</strong>:<br>ip-172-31-x-x...")
     
     Client -->|"<em>SSH port 22</em>"| PubIP
-    PubIP -.->|resolves to| PubDNS
+    PubDNS -.->|resolves to| PubIP
     PubIP -->|NAT| IGW
     IGW -->|route| VPC
     VPC --> Subnet
     Subnet --> Instance
     Instance --> PrivIP
-    PrivIP -.->|resolves to| PrivDNS
+    PrivDNS -.->|resolves to| PrivIP
 
     style Client fill:#E8E8E8,stroke:#333,stroke-width:1px,color:#000
     style PubIP fill:#E8A33D,stroke:#000,stroke-width:2px,color:#000
@@ -104,31 +106,31 @@ graph TD
 
 ### Understanding NAT
 
-The **NAT** (Network Address Translation) step in the diagram is where the **Internet Gateway** translates the ***public*** **IPv4 address** to the ***private*** **IPv4 address** of the instance. When we connect via SSH to the public IP, the gateway automatically converts that traffic so it reaches the private IP inside the **VPC** (Virtual Private Cloud): your isolated network environment in AWS where the instance lives. This separation keeps internal instance addresses hidden from the internet while still allowing secure access through the public endpoint.
+The **NAT** (Network Address Translation) step in the diagram is where the **Internet Gateway** swaps the ***public*** **IPv4 address** for the instance's ***private*** **IPv4 address**. The private address lives inside the **VPC** (Virtual Private Cloud), our isolated network in AWS. When we connect via SSH to the public IP, the gateway passes that traffic on to the private IP. This separation keeps internal instance addresses hidden from the internet while still allowing secure access through the public endpoint.
 
 ## Using Your SSH Key
 
-When we created the key pair with the AWS CLI, the private key was written to `~/.ssh/aws-dev.pem` (a key pair created in the console downloads the `.pem` to your browser's download folder instead). This file is our private key; keep it secure and never share it. We'll use the `.pem` key to authenticate when connecting to our **EC2 Instance**.
+In [Stand up an EC2 instance](aws-ec2.qmd#creating-a-key-pair), the AWS CLI wrote the private key to `~/.ssh/aws-dev.pem`. A key pair created in the console downloads the `.pem` to the browser's download folder instead. This file is our private key; keep it secure and never share it. We'll use the `.pem` key to authenticate when connecting to our **EC2 Instance**.
 
 ### Step 1: Set up the key file
 
-First, we move the `.pem` file to our `.ssh` directory:
+If we created the key pair in the console, we first move the downloaded `.pem` file to our `.ssh` directory (the CLI already wrote it there):
 
 ```{bash}
 #| eval: false 
 #| code-fold: false 
-mv ~/Downloads/<your-key-file-name>.pem ~/.ssh/
+mv ~/Downloads/aws-dev.pem ~/.ssh/
 ```
 
-Then set the correct permissions. SSH requires that private keys have restricted permissions (readable only by us):
+Then we check the permissions. SSH requires that private keys have restricted permissions (readable only by us), and `chmod 400` from [Stand up an EC2 instance](aws-ec2.qmd#creating-a-key-pair) does that:
 
 ```{bash}
 #| eval: false 
 #| code-fold: false 
-chmod 600 ~/.ssh/<your-key-file-name>.pem
+chmod 400 ~/.ssh/aws-dev.pem
 ```
 
-If we skip this step, SSH will refuse to use the key with an error like `Permissions 0644 for '.../<your-key-file-name>.pem' are too open`.
+If we skip this step, SSH will refuse to use the key with an error like `Permissions 0644 for '.../aws-dev.pem' are too open`.
 
 ### SSH directory and file permissions
 
@@ -162,7 +164,7 @@ graph LR
     style auth fill:#2A6F77,stroke:#fff,stroke-width:1px,color:#fff,font-family:monospace,text-align:center
 ```
 
-The directory itself (700) and private keys (600) are the most critical. If these are too permissive, SSH silently refuses to use them.
+The directory itself (700) and private keys (600) are the most critical. If these are too permissive, SSH refuses to use them and prints a warning like the one above.
 
 ### Step 2: Connect to the instance
 
@@ -171,7 +173,7 @@ Now we can SSH into our instance using the ***Public*** **IPv4 address** from th
 ```{bash}
 #| eval: false 
 #| code-fold: false 
-ssh -i ~/.ssh/<your-key-file-name>.pem ec2-user@YOUR_PUBLIC_IP_ADDRESS
+ssh -i ~/.ssh/aws-dev.pem ec2-user@YOUR_PUBLIC_IP_ADDRESS
 ```
 
 Replace `YOUR_PUBLIC_IP_ADDRESS` with the actual public IP from the instance details (e.g., `203.0.113.42`).
@@ -193,7 +195,7 @@ Are you sure you want to continue connecting (yes/no/[fingerprint])?
 
 This is SSH verifying the server's public key fingerprint to prevent man-in-the-middle attacks. When we type `yes`, SSH stores the host key in `~/.ssh/known_hosts` so it won't ask again on future connections.
 
-For an EC2 instance we just created, the risk is low, but the fingerprint can still be checked against the host keys printed in the instance's system log (see [Managing SSH Keys](manage-ssh-keys.qmd)).
+For an EC2 instance we just created, the risk is low. We can still check the fingerprint against the host keys printed in the instance's system log (see [Managing SSH Keys](manage-ssh-keys.qmd)).
 
 #### Successful connection
 
@@ -216,26 +218,26 @@ Run "sudo yum update" to apply all updates.
 
 We can now run commands on the server.
 
-## Troubleshooting: Connection closed
+## Troubleshooting: Connection fails
 
-If the connection closes immediately after accepting the host key, the issue is usually one of the following:
+If `ssh` hangs, closes, or refuses the key, the cause is usually one of the following. The error message points to which one.
 
 ### Security Group doesn't allow SSH (port 22)
 
-The most common cause. To check the security group rules:
+The most common cause. SSH hangs and ends with `Connection timed out` (no host key prompt), which also happens when our home IP changes. To check the security group rules:
 
 1.  Go to the EC2 console and click **Instances**
 2.  Select the running instance
-3.  In the details panel, find **Security groups** and click on the group name
+3.  In the details panel, find **Security groups** and click on the group name (`dev-sg`)
 4.  In the security group details, look for the **Inbound rules** tab
-5.  Check if there's a rule allowing **SSH** (port 22) from the IP address
+5.  Check if there's a rule allowing **SSH** (port 22) from our current IP address
 
 If there's no SSH rule, click **Edit inbound rules** and add:
 
 * Type: SSH
 * Protocol: TCP
 * Port: 22
-* Source: Your IP address (or `0.0.0.0/0` to allow from anywhere, which is less secure but simpler for testing)
+* Source: **My IP** (the console fills in our address as a `/32`, like `OUR_IP/32` in [Stand up an EC2 instance](aws-ec2.qmd)). Avoid `0.0.0.0/0`; it opens port 22 to the whole internet.
 
 Click **Save rules** and try connecting again.
 
@@ -248,11 +250,11 @@ Different AMIs use different default usernames:
 * CentOS: `centos`
 * RHEL: `ec2-user`
 
-Try connecting with the correct username for the instance's operating system.
+A wrong username ends with `Permission denied (publickey)`. Try connecting with the correct username for the instance's operating system.
 
 ### Key mismatch
 
-The private key on our computer doesn't match the public key on the instance. Verify that the key pair name in AWS matches the `.pem` file name.
+The private key on our computer doesn't match the public key on the instance, and SSH ends with `Permission denied (publickey)`. Check the **Key pair assigned at launch** on the instance details page (`aws-dev`) and make sure `-i` points to the matching file (`~/.ssh/aws-dev.pem`).
 
 ### Instance not ready
 
@@ -260,9 +262,9 @@ If the instance was just launched, it may still be booting. Wait a minute and tr
 
 ## Creating a regular SSH key for routine access
 
-The AWS `.pem` key is powerful; it's our root access to the instance. For daily work, we want a separate SSH key pair. It grants the same `ec2-user` access, so it doesn't reduce privilege; it separates routine use from the recovery key, which can then stay offline and be revoked independently.
+The AWS `.pem` key is powerful; it's our root access to the instance. For daily work, we want a separate SSH key pair. It grants the same `ec2-user` access, so it doesn't reduce privilege. It separates routine use from the recovery key, which can then stay offline and be revoked on its own.
 
-### Step 1. Generate a new key pair locally
+### Step 1: Generate a new key pair locally
 
 On our computer, we'll create a new SSH key using `ssh-keygen`:
 
@@ -298,40 +300,38 @@ The key's randomart image is:
 :::
 
 
-This creates two files in `~/.ssh.`: 
+This creates two files in `~/.ssh` (next to `known_hosts` and the `aws-dev.pem` key): 
 
 ::: {style="font-style: italic;"}
 
-```{bash}
-#| eval: false 
-#| code-fold: false 
+```{verbatim}
 ~/.ssh/
-├── known_hosts/
+├── aws-dev.pem
+├── known_hosts
 ├── <your-key-name>
-├── <your-key-name>.pem
 └── <your-key-name>.pub
-
 ```
 
 :::
 
 * `~/.ssh/<your-key-name>` is the private key (**keep this secret**)
 
-* `~/.ssh/<your-key-name>.pub` is the public key we will share this with the server
+* `~/.ssh/<your-key-name>.pub` is the public key we share with the server
 
-### Step 2. Add the public key to the server
+### Step 2: Add the public key to the server
 
-Now--we can connect to the instance using the AWS `.pem` key:
+Now we can connect to the instance using the AWS `.pem` key:
 
 ```{bash}
 #| eval: false
 #| code-fold: false
-ssh -i ~/.ssh/<your-key-name>.pem ec2-user@YOUR_PUBLIC_IP_ADDRESS
+ssh -i ~/.ssh/aws-dev.pem ec2-user@YOUR_PUBLIC_IP_ADDRESS
 ```
 
 Once logged in, we can create the `.ssh` directory and add the public key:
 
 ```{bash}
+#| class-source: instance
 #| eval: false
 #| code-fold: false
 mkdir -p ~/.ssh
@@ -349,6 +349,7 @@ cat ~/.ssh/<your-key-name>.pub
 Back on the server, append the key (replace `YOUR_PUBLIC_KEY_CONTENT` with the output of `cat`):
 
 ```{bash}
+#| class-source: instance
 #| eval: false
 #| code-fold: false
 echo "YOUR_PUBLIC_KEY_CONTENT" >> ~/.ssh/authorized_keys
@@ -357,12 +358,13 @@ echo "YOUR_PUBLIC_KEY_CONTENT" >> ~/.ssh/authorized_keys
 And we need to change the permissions on `authorized_keys`:
 
 ```{bash}
+#| class-source: instance
 #| eval: false
 #| code-fold: false
 chmod 600 ~/.ssh/authorized_keys
 ```
 
-### Step 3. Use new key for future connections
+### Step 3: Use the new key for future connections
 
 Now we can log in using our new key without needing the AWS `.pem` file:
 
@@ -383,17 +385,17 @@ In fact, if we log into the **AWS Console**, we can navigate to **Instances** > 
 ```{bash}
 #| eval: false 
 #| code-fold: false 
-ssh -i ~/.ssh/<your-key-file-name>.pem ec2-user@ec2-YOUR-PUBLIC-IP.compute-1.amazonaws.com 
+ssh -i ~/.ssh/aws-dev.pem ec2-user@ec2-YOUR-PUBLIC-IP.compute-1.amazonaws.com 
 ```
 
-The public DNS is convenient for one-off connections; we don't need to look up the IP address. It encodes the IP in the hostname and changes when we stop/restart the instance (for stable, persistent access, we should assign an Elastic IP address to the instance).
+The public DNS is convenient for one off connections; we don't need to look up the IP address. It encodes the IP in the hostname, so it changes when we stop and start the instance. For an address that stays the same, we can assign an Elastic IP address to the instance.
 
 When we log in, we should see something like the following:
 
 ::: {style="font-style: italic;"}
 
 ```{verbatim}
-Last login: <day> <month> <dd> <hh:mm:ss> <yyyy> from YOUR_PUBLIC_IP_ADDRESS
+Last login: <day> <month> <dd> <hh:mm:ss> <yyyy> from OUR_IP
    ,     #_
    ~\_  ####_        Amazon Linux 2
   ~~  \_#####\
@@ -417,4 +419,4 @@ In this lab we logged into our EC2 instance over SSH and created a regular key f
 
 2. Reserve the AWS `.pem` key for recovery, scope your security group to known IPs, and rotate any key you can't fully account for.
 
-In the next chapter we'll cover logging in from a different computer, and how to rename/replace keys. 
+In [Managing SSH Key Pairs](manage-ssh-keys.qmd) we'll log in from a different computer and rename or replace keys. 

@@ -1,0 +1,105 @@
+# Project environments with `rix`
+
+```{r}
+#| label: common
+#| include: false
+source("_common.R")
+```
+
+```{r}
+#| label: co_box_rev
+#| echo: false
+#| results: asis
+#| eval: true
+co_box(
+  color = "o",
+  look = "default",
+  hsize = "1.25",
+  size = "1.00",
+  header = "Caution",
+  fold = FALSE,
+  contents = "This chapter is under review. Thank you for your patience."
+)
+```
+
+[App Dependencies](app-depends.qmd) installs R versions with `rig`. This appendix goes one step further and pins a single project's environment on the same AL2023 instance.
+
+`rig` answers "*which R is installed on this box?*" It doesn't pin the packages a project uses or the system libraries those packages compile against. [`rix`](https://docs.ropensci.org/rix/) covers that side. It writes a `default.nix` file describing a project's R version, R packages, and system dependencies. [Nix](https://nixos.org/) builds that environment into `/nix/store`, isolated from both the system and anything `rig` installed.
+
+| Tool | Scope | Lives in |
+|:-----|:------|:---------|
+| `rig` | R versions for the whole instance | `/opt/R/<version>` |
+| `rix` + Nix | R, packages, and system libraries for one project | `/nix/store`, described by `default.nix` |
+
+: rig versus rix {#tbl-rig-rix}
+
+## Installing Nix
+
+Install Nix with the Determinate Systems installer, which the `rix` docs recommend. The extra configuration adds the `rstats-on-nix` binary cache, so R packages download prebuilt instead of compiling on the instance:
+
+```{bash}
+#| class-source: instance
+#| eval: false
+#| code-fold: false
+curl --proto '=https' --tlsv1.2 -sSf -L https://install.determinate.systems/nix | \
+  sh -s -- install --no-confirm --extra-conf "
+trusted-users = root $USER
+substituters = https://cache.nixos.org https://rstats-on-nix.cachix.org
+trusted-public-keys = cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY= rstats-on-nix.cachix.org-1:vdiiVgocg6WeJrODIqdprZRUrhi1JzhBnXv7aWI6+F0="
+```
+
+## Describing the project
+
+Open a new shell so `nix-shell` and `nix-build` are on your `PATH`. The R that `rig` installed can generate the environment file, so install `rix` into it and describe the project:
+
+```{bash}
+#| class-source: instance
+#| eval: false
+#| code-fold: false
+mkdir -p ~/my-r-app && cd ~/my-r-app
+Rscript -e 'install.packages("rix", repos = "https://cloud.r-project.org")'
+```
+
+```{bash}
+#| class-source: instance
+#| eval: false
+#| code-fold: false
+Rscript -e '
+rix::rix(
+  r_ver = "4.6.1",
+  r_pkgs = c("dplyr", "shiny"),
+  system_pkgs = NULL,
+  git_pkgs = NULL,
+  ide = "none",
+  project_path = ".",
+  overwrite = TRUE
+)'
+```
+
+`ide = "none"` fits a server with no editor attached. `rix()` writes `default.nix` and an `.Rprofile`; the `.Rprofile` keeps R inside the Nix environment from reading the library paths of the `rig` installed R.
+
+## Building and entering the environment
+
+Build the environment, then enter it:
+
+```{bash}
+#| class-source: instance
+#| eval: false
+#| code-fold: false
+nix-build
+nix-shell
+```
+
+Inside `nix-shell`, `R` and `Rscript` resolve to the Nix copy, not `/opt/R`:
+
+```{bash}
+#| class-source: instance
+#| eval: false
+#| code-fold: false
+which R
+Rscript -e 'R.version.string'
+```
+
+<!-- OUTPUT: which R and Rscript -e 'R.version.string' inside nix-shell (a /nix/store path, then the R version string) -->
+
+`which R` should print a path under `/nix/store`. `exit` leaves the shell and puts the `rig` default back in front. Commit `default.nix` with the project and anyone running `nix-build` gets the same R, packages, and system libraries, which also sidesteps the `-devel` packages in [System libraries](app-depends.qmd#system-libraries) for anything Nix provides.

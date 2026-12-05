@@ -24,6 +24,8 @@ co_box(
 
 This chapter sets up two accounts on the EC2 instance: a `sudo` enabled personal account for daily work, and a locked down service account that will run the `baseball-trajectory` app.
 
+{{< include _al2-note.qmd >}}
+
 ## Log in
 
 Log back into the EC2 instance as `ec2-user` (the [Linux Commands](linux-commands.qmd) chapter covers the SSH options and what to expect after connecting). The [AWS Server Login](aws-ssh-ec2.qmd) and [Managing SSH key pairs](manage-ssh-keys.qmd) chapters are there if you need a refresher.
@@ -43,6 +45,7 @@ Everything so far has run as `ec2-user`, which already has `sudo`. That's fine f
 Create the account:
 
 ```{bash}
+#| class-source: instance
 #| eval: false
 #| code-fold: false
 sudo useradd test-user
@@ -53,6 +56,7 @@ Unlike Ubuntu's `adduser`, Amazon Linux 2's `useradd` doesn't prompt for anythin
 Set a password separately:
 
 ```{bash}
+#| class-source: instance
 #| eval: false
 #| code-fold: false
 sudo passwd test-user
@@ -72,6 +76,7 @@ passwd: all authentication tokens updated successfully.
 Add `test-user` to `wheel` so it has `sudo`:
 
 ```{bash}
+#| class-source: instance
 #| eval: false
 #| code-fold: false
 sudo usermod -aG wheel test-user
@@ -82,6 +87,7 @@ sudo usermod -aG wheel test-user
 Confirm it took:
 
 ```{bash}
+#| class-source: instance
 #| eval: false
 #| code-fold: false
 id test-user
@@ -104,6 +110,7 @@ I already have a public key trusted for `ec2-user` (from [Managing SSH key pairs
 First I create a `.ssh/` folder in `test-user`'s home directory and copy over `ec2-user`'s `authorized_keys`:
 
 ```{bash}
+#| class-source: instance
 #| eval: false
 #| code-fold: false
 sudo mkdir -p /home/test-user/.ssh
@@ -113,6 +120,7 @@ sudo cp ~/.ssh/authorized_keys /home/test-user/.ssh/authorized_keys
 Both commands ran via `sudo`, so the new files belong to `root`, not `test-user`. Hand them over and lock them down (SSH silently ignores a `.ssh` directory or key file that's group or world readable):
 
 ```{bash}
+#| class-source: instance
 #| eval: false
 #| code-fold: false
 # change ownership
@@ -207,6 +215,7 @@ If successful, you'll see the following:
 Confirm the account's identity with `whoami`:
 
 ```{bash}
+#| class-source: instance
 #| eval: false
 #| code-fold: false
 whoami
@@ -223,6 +232,7 @@ test-user
 Then confirm `sudo` escalates to root:
 
 ```{bash}
+#| class-source: instance
 #| eval: false
 #| code-fold: false
 sudo whoami
@@ -249,6 +259,7 @@ root
 `test-user` above is a human account: it has a password, a home directory, and (once granted) the same `sudo` rights I use interactively. A service account exists to run one thing and nothing else, so it gets a narrower shape: no login shell, no password, no reason for anyone to ever land a session on it.
 
 ```{bash}
+#| class-source: instance
 #| eval: false
 #| code-fold: false
 sudo useradd -r -s /sbin/nologin baseball-trajectory
@@ -257,6 +268,7 @@ sudo useradd -r -s /sbin/nologin baseball-trajectory
 `-r` puts it in the system UID range rather than the normal human range, so it never collides with, or gets mistaken for, somebody's actual login. `-s /sbin/nologin` means any attempt to log in as `baseball-trajectory`, over SSH or locally, is rejected outright:
 
 ```{bash}
+#| class-source: instance
 #| eval: false
 #| code-fold: false
 sudo su - baseball-trajectory

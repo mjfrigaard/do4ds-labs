@@ -22,9 +22,17 @@ co_box(
 )
 ```
 
-This lab answers the chapter 8 comprehension questions and illustrates how SSH key authentication works.
+This lab answers the comprehension questions from [Chapter 8](https://do4ds.com/chapters/sec2/2-2-cmd-line.html) of DO4DS (The Command Line) and illustrates how SSH key authentication works. [Lab 7](lab07.qmd) launched an Amazon Linux 2 (AL2) instance on EC2. The DO4DS lab [logs in to the server](https://do4ds.com/chapters/sec2/2-2-cmd-line.html#lab-log-in-to-the-server) with the `.pem` key, then creates our own SSH key. This book splits the lab into two chapters:
+
+1. [AWS Server Login](aws-ssh-ec2.qmd): read the instance details, connect with the `aws-dev.pem` key, and fix a failed connection. Then add a regular SSH key for routine access.
+
+2. [Managing SSH Key Pairs](manage-ssh-keys.qmd): log in from a second machine with its own key, replace an AWS key pair, and set up an SSH config.
+
+{{< include _al2-note.qmd >}}
 
 ## Comprehension questions
+
+### Mental map
 
 > "*Draw a mental map that includes the following: terminal, shell, theme manager, operating system, my laptop.*"
 
@@ -32,7 +40,7 @@ This lab answers the chapter 8 comprehension questions and illustrates how SSH k
 %%| fig-cap: 'System Architecture: Layers and Components'
 %%| fig-width: 7.0
 %%| fig-align: 'center'
-%%{init: {'theme': 'base', 'look': 'classic', 'themeVariables': {'fontFamily': 'monospace'}}}%%
+%%{init: {'theme': 'base', 'look': 'classic', 'themeVariables': {'fontFamily': 'monospace', 'fontSize': '16px'}}}%%
 
 graph TD
     Laptop(["<strong>Laptop</strong><br/><em>(Hardware)</em>"])
@@ -55,11 +63,15 @@ graph TD
     
 ```
 
+### Sharing a private key
+
 > "*Under what circumstances should you move or share your SSH private key? (Hint: this is a trick question.)*"
 
 **Never.** A private key is like the password to our entire identity on remote systems. If someone gains access to it, they can impersonate us, access our servers, and compromise our systems.
 
 The only place a private key should exist is on machines we own and control. If we suspect a private key has been compromised, generate a new key pair immediately and update the corresponding public key on all remote systems.
+
+### Public keys
 
 > "*What is it about SSH public keys that makes them safe to share?*"
 
@@ -73,7 +85,7 @@ Here's how SSH keys work in practice when we authenticate to a remote server. Th
 %%| fig-cap: 'SSH Key Authentication Sequence'
 %%| fig-width: 8.0
 %%| fig-align: 'center'
-%%{init: {'theme': 'base', 'look': 'classic', 'themeVariables': {'fontFamily': 'monospace'}}}%%
+%%{init: {'theme': 'base', 'look': 'classic', 'themeVariables': {'fontFamily': 'monospace', 'fontSize': '16px'}}}%%
 
 sequenceDiagram
     actor User as Developer
@@ -95,16 +107,16 @@ sequenceDiagram
         Client->>User: Connected
     else Public key not found
         Server->>Client: ✗ Authentication failed
-        Client->>User: Permission denied
+        Client->>User: Permission denied (publickey)
     end
 ```
 
 ## Recap
 
-1. A private key never moves and is never shared. It should only exist on machines we own and control, and if we suspect it's been compromised, we generate a new key pair and update the public key on every remote system.
+1. A private key never moves and is never shared. It should only exist on machines we own and control. If we suspect it's been compromised, we generate a new key pair and replace the old public key in `authorized_keys` on every remote system.
 
-2. A public key is safe to share because the relationship only runs in one direction: it's computationally infeasible to calculate the private key from the public key.
+2. A public key is safe to share because the relationship only runs in one direction. It's computationally infeasible to calculate the private key from the public key.
 
 3. The server never sees the private key during authentication. It checks a signature made with the private key against the public key in `authorized_keys`, which proves we own the private key without transmitting it.
 
-In [AWS Server Login](aws-ssh-ec2.qmd) we'll use an SSH key pair to log into our EC2 instance.
+In [AWS Server Login](aws-ssh-ec2.qmd) we'll use the `aws-dev.pem` key pair to log into our EC2 instance. In [Managing SSH Key Pairs](manage-ssh-keys.qmd) we'll give each machine its own key.
