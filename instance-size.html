@@ -6,7 +6,7 @@
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
-<meta name="dcterms.date" content="2026-12-02">
+<meta name="dcterms.date" content="2026-12-05">
 <meta name="description" content="DevOps for Data Science: Lab Solutions">
 
 <title>Instance Size – DO4DS: Lab Solutions</title>
@@ -86,8 +86,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <link href="site_libs/quarto-html/quarto-syntax-highlighting-dark-447e42e69aaa9833c0ba1b986f430b20.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
 <script src="site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="site_libs/bootstrap/bootstrap-9f4d274a4e7f1b37f753c200113fea25.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
-<link href="site_libs/bootstrap/bootstrap-dark-075efeefd878a16e0b39073d1d231849.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="site_libs/bootstrap/bootstrap-5f1c649ac0c97c1912eafb54ecae0d75.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-dark-837a9ef864350e3029c617d04d474041.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
 <script id="quarto-search-options" type="application/json">{
   "location": "sidebar",
   "copy-button": false,
@@ -678,6 +678,11 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
+  <a href="./rix.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">Project environments with <code>rix</code></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
   <a href="./httr2.html" class="sidebar-item-text sidebar-link"><span class="chapter-title">More <code>httr2</code> functions</span></a>
   </div>
 </li>
@@ -705,7 +710,13 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <ul>
   <li><a href="#when-a-build-runs-out-of-memory" id="toc-when-a-build-runs-out-of-memory" class="nav-link active" data-scroll-target="#when-a-build-runs-out-of-memory">When a build runs out of memory</a>
   <ul>
-  <li><a href="#building-the-r-api-with-swap" id="toc-building-the-r-api-with-swap" class="nav-link" data-scroll-target="#building-the-r-api-with-swap">Building the R API with swap</a></li>
+  <li><a href="#adding-a-swap-file" id="toc-adding-a-swap-file" class="nav-link" data-scroll-target="#adding-a-swap-file">Adding a swap file</a></li>
+  <li><a href="#building-the-r-api-with-swap" id="toc-building-the-r-api-with-swap" class="nav-link" data-scroll-target="#building-the-r-api-with-swap">Building the R API with swap</a>
+  <ul class="collapse">
+  <li><a href="#restoring-the-r-packages" id="toc-restoring-the-r-packages" class="nav-link" data-scroll-target="#restoring-the-r-packages">Restoring the R packages</a></li>
+  <li><a href="#running-the-r-api" id="toc-running-the-r-api" class="nav-link" data-scroll-target="#running-the-r-api">Running the R API</a></li>
+  <li><a href="#removing-the-swap-file" id="toc-removing-the-swap-file" class="nav-link" data-scroll-target="#removing-the-swap-file">Removing the swap file</a></li>
+  </ul></li>
   </ul></li>
   <li><a href="#step-1-confirm-the-current-server-size" id="toc-step-1-confirm-the-current-server-size" class="nav-link" data-scroll-target="#step-1-confirm-the-current-server-size">Step 1: Confirm the current server size</a></li>
   <li><a href="#step-2-change-the-instance-type-and-bring-it-back" id="toc-step-2-change-the-instance-type-and-bring-it-back" class="nav-link" data-scroll-target="#step-2-change-the-instance-type-and-bring-it-back">Step 2: Change the instance type and bring it back</a></li>
@@ -736,7 +747,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
     <div>
     <div class="quarto-title-meta-heading">Published</div>
     <div class="quarto-title-meta-contents">
-      <p class="date">2026-12-02</p>
+      <p class="date">2026-12-05</p>
     </div>
   </div>
   
@@ -766,7 +777,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 </div>
 </div>
-<p>The <code>t3.micro</code> we’ve used since <a href="./lab07.html">Lab 7</a> has 1 GiB of RAM and an 8 GiB disk. What can we do when one of them runs short? <a href="./lab11.html">Lab 11</a> showed that memory usually runs out first, so we’ll try both fixes on the real instance: swap space for a one time build, and a larger instance type.</p>
+<p>The <code>t3.micro</code> we’ve used since <a href="./lab07.html">Lab 7</a> has 1 GiB of RAM and an 8 GiB disk. What can we do when one of them runs short? <a href="./lab11.html">Lab 11</a> showed that memory usually runs out first. We’ll try both fixes for it on the real instance: swap space for a one time build, and a larger instance type.</p>
 <div class="cell" data-fig-width="7" data-layout-align="center">
 <div class="cell-output-display">
 <div>
@@ -778,7 +789,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 flowchart TD
     Short(["Memory runs short"])
     Once{"One time job?&lt;br/&gt;&lt;em&gt;a build, a compile&lt;/em&gt;"}
-    Swap("Add swap space&lt;br/&gt;&lt;em&gt;same instance type&lt;/em&gt;&lt;br/&gt;&lt;em&gt;slower, gone after reboot&lt;/em&gt;")
+    Swap("Add swap space&lt;br/&gt;&lt;em&gt;same instance type&lt;/em&gt;&lt;br/&gt;&lt;em&gt;slower, off after reboot&lt;/em&gt;")
     Size("Change the instance type&lt;br/&gt;&lt;em&gt;stop, resize, start&lt;/em&gt;&lt;br/&gt;&lt;em&gt;new IP, costs more per hour&lt;/em&gt;")
     Done(["Job finishes"])
 
@@ -822,43 +833,46 @@ flowchart TD
 </div>
 <section id="when-a-build-runs-out-of-memory" class="level2">
 <h2 class="anchored" data-anchor-id="when-a-build-runs-out-of-memory">When a build runs out of memory</h2>
-<p>Compiling anything from source, not just Python (see <a href="./app-depends.html">App Dependencies</a>), is memory hungry in a way normal application workloads aren’t. <code>t3.micro</code> gives you 1 GB of RAM, and a <code>make</code> step that dies partway through with an out of memory error is that limit, not a broken source tree.</p>
+<p>Compiling anything from source, not just Python (see <a href="./app-depends.html">App Dependencies</a>), is memory hungry in a way normal application workloads aren’t. <code>t3.micro</code> gives you 1 GiB of RAM. A <code>make</code> step that dies partway through with an out of memory error has hit that limit; the source tree isn’t broken.</p>
 <p>There are two ways around the limit, and each trades off differently:</p>
 <ul>
-<li><p><strong>Add swap (one time jobs)</strong>: swap space lets the kernel page memory out to disk instead of killing the process, so the build finishes on the original instance type. It’s slower under memory pressure than real RAM would be, but for a one time build that’s a fine trade, and it avoids touching the instance’s configuration at all.</p></li>
-<li><p><strong>Change the instance type (ongoing needs)</strong>: stop the instance, change the type to one with more RAM, and start it back up. This costs a few minutes of downtime, a new public IP, and more spend for every hour it runs, so it fits work that keeps needing the memory (an app or a model that runs every day). For a one time build, we can still size up temporarily and size back down afterward.</p></li>
+<li><p><strong>Add swap (one time jobs)</strong>: swap space lets the kernel page memory out to disk instead of killing the process. The build finishes on the original instance type. Swap is slower than real RAM under memory pressure, but for a one time build that’s a fine trade. It also leaves the instance’s configuration alone.</p></li>
+<li><p><strong>Change the instance type (ongoing needs)</strong>: stop the instance, change the type to one with more RAM, and start it back up. This costs a few minutes of downtime, a new public IP, and more spend for every hour it runs. It fits work that keeps needing the memory (an app or a model that runs every day). For a one time build, we can still size up temporarily and size back down afterward.</p></li>
 </ul>
-<p>To add swap, create a 2 GB file, restrict it to <code>root</code>, format it as swap, and turn it on:</p>
+<section id="adding-a-swap-file" class="level3">
+<h3 class="anchored" data-anchor-id="adding-a-swap-file">Adding a swap file</h3>
+<p>To add swap, create a 2 GiB file, restrict it to <code>root</code>, format it as swap, and turn it on. Only <code>mkswap</code> prints anything; the other three commands are silent when they succeed:</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sudo</span> fallocate <span class="at">-l</span> 2G /swapfile</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode bash instance code-with-copy"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sudo</span> fallocate <span class="at">-l</span> 2G /swapfile</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sudo</span> chmod 600 /swapfile</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode bash instance code-with-copy"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sudo</span> chmod 600 /swapfile</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>Only <code>mkswap</code> prints anything; the other three commands are silent when they succeed:</p>
+<p><code>mkswap</code> formats the file and prints its size and a UUID:</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sudo</span> mkswap /swapfile</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode bash instance code-with-copy"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sudo</span> mkswap /swapfile</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div style="font-style: italic;">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode default code-with-copy"><code class="sourceCode default"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>Setting up swapspace version 1, size = 2 GiB (2147479552 bytes)</span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>no label, UUID=df81d2e4-e6cb-4eec-8ac4-7583eef1a0e6</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sudo</span> swapon /swapfile</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode bash instance code-with-copy"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sudo</span> swapon /swapfile</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>We can confirm the kernel is using it with <code>free -h</code>. The <code>Swap:</code> row should now show a total of about 2.0Gi:</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="fu">free</span> <span class="at">-h</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode bash instance code-with-copy"><code class="sourceCode bash"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="fu">free</span> <span class="at">-h</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div style="font-style: italic;">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode default code-with-copy"><code class="sourceCode default"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>               total        used        free      shared  buff/cache   available</span>
 <span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>Mem:           911Mi       327Mi       153Mi        69Mi       431Mi       372Mi</span>
 <span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>Swap:          2.0Gi          0B       2.0Gi</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
+</section>
 <section id="building-the-r-api-with-swap" class="level3">
 <h3 class="anchored" data-anchor-id="building-the-r-api-with-swap">Building the R API with swap</h3>
-<p><a href="./app-depends.html#loading-the-penguin-model-from-s3">App Dependencies</a> ran the Python penguin API from S3 but stopped short of the R API: compiling its <code>renv.lock</code> packages ran the <code>t3.micro</code> out of memory, and the instance stopped responding to SSH until we stopped and started it. With swap turned on, we can finish that build.</p>
-<p>From the root of the <code>do4ds-labs</code> repo on the local machine, copy the script, the lockfile, and the files <code>renv</code> uses to bootstrap itself into the <code>~/penguin-api/r</code> folder we created in <a href="./app-depends.html#loading-the-penguin-model-from-s3">App Dependencies</a>. We skip <code>renv/library</code>, because the packages in it were built for macOS:</p>
+<p><a href="./app-depends.html#loading-the-penguin-model-from-s3">App Dependencies</a> ran the Python penguin API from S3 but stopped short of the R API. Compiling its <code>renv.lock</code> packages ran the <code>t3.micro</code> out of memory, and the instance stopped responding to SSH until we stopped and started it. With swap turned on, we can finish that build.</p>
+<p>Run the commands below from the root of the <code>do4ds-labs</code> repo on the local machine. They copy the script, the lockfile, and the files <code>renv</code> uses to bootstrap itself into the <code>~/penguin-api/r</code> folder we created in <a href="./app-depends.html#loading-the-penguin-model-from-s3">App Dependencies</a>. We skip <code>renv/library</code>, because the packages in it were built for macOS:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="fu">scp</span> <span class="at">-i</span> ~/.ssh/aws-dev.pem <span class="dt">\</span></span>
 <span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>  _labs/lab07/R/plumber.R <span class="dt">\</span></span>
@@ -881,19 +895,21 @@ flowchart TD
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11"><pre class="sourceCode default code-with-copy"><code class="sourceCode default"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>activate.R                   100%   39KB 318.3KB/s   00:00</span>
 <span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>settings.json                100%  466     7.4KB/s   00:00</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>Back on the instance, some of the packages in <code>renv.lock</code> compile against system libraries we haven’t installed yet: <code>ragg</code>, <code>textshaping</code>, and <code>systemfonts</code> need the font and image libraries, <code>sodium</code> needs <code>libsodium</code>, and <code>fs</code> needs <code>libuv</code>. <code>nanonext</code> builds its own networking libraries with <code>cmake</code>, and <code>waysign</code> (which <code>plumber2</code> needs for routing) is written in Rust, so it needs <code>rust</code> and <code>cargo</code>. AL2023 doesn’t install any of these by default:</p>
+<section id="restoring-the-r-packages" class="level4">
+<h4 class="anchored" data-anchor-id="restoring-the-r-packages">Restoring the R packages</h4>
+<p>Back on the instance, some of the packages in <code>renv.lock</code> compile against system libraries we haven’t installed yet. <code>ragg</code>, <code>textshaping</code>, and <code>systemfonts</code> need the font and image libraries, <code>sodium</code> needs <code>libsodium</code>, and <code>fs</code> needs <code>libuv</code>. <code>nanonext</code> builds its own networking libraries with <code>cmake</code>, and <code>waysign</code> (which <code>plumber2</code> needs for routing) is written in Rust, so it needs <code>rust</code> and <code>cargo</code>. AL2023 doesn’t install any of these by default:</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sudo</span> dnf install <span class="at">-y</span> freetype-devel fontconfig-devel harfbuzz-devel <span class="dt">\</span></span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode bash instance code-with-copy"><code class="sourceCode bash"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sudo</span> dnf install <span class="at">-y</span> freetype-devel fontconfig-devel harfbuzz-devel <span class="dt">\</span></span>
 <span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>  fribidi-devel libpng-devel libtiff-devel libjpeg-turbo-devel <span class="dt">\</span></span>
 <span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>  libwebp-devel libsodium-devel libuv-devel cmake rust cargo</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>The <code>.Rprofile</code> we copied activates <code>renv</code> the first time R starts in this folder, and <code>renv::restore()</code> installs the packages in <code>renv.lock</code>. The lockfile records R 4.6.0 and the instance runs 4.6.1, so <code>renv</code> prints a version warning that’s safe to ignore.</p>
 <p>Two settings keep the build inside our memory. <code>renv</code> builds four packages at once by default, and <code>RENV_CONFIG_INSTALL_JOBS=1</code> makes it build one at a time. <code>exclude = "duckdb"</code> skips the largest build in the lockfile; <code>model.R</code> uses <code>duckdb</code>, but <code>plumber.R</code> doesn’t. Even with both settings, compiling close to 100 packages on a <code>t3.micro</code> with swap takes about 25 to 30 minutes:</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> ~/penguin-api/r</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode bash instance code-with-copy"><code class="sourceCode bash"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> ~/penguin-api/r</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="va">RENV_CONFIG_INSTALL_JOBS</span><span class="op">=</span>1 <span class="ex">Rscript</span> <span class="at">-e</span> <span class="st">'renv::restore(prompt = FALSE, exclude = "duckdb")'</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode bash instance code-with-copy"><code class="sourceCode bash"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="va">RENV_CONFIG_INSTALL_JOBS</span><span class="op">=</span>1 <span class="ex">Rscript</span> <span class="at">-e</span> <span class="st">'renv::restore(prompt = FALSE, exclude = "duckdb")'</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div style="font-style: italic;">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb15"><pre class="sourceCode default code-with-copy"><code class="sourceCode default"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>✔ reqres 1.2.0                             [built from source in 7.5s]</span>
@@ -912,7 +928,7 @@ flowchart TD
 <p>The 170 seconds in that output comes from a rerun after a first attempt; most packages linked from the <code>renv</code> cache instead of compiling again. <code>mime</code> and <code>rappdirs</code> are dependencies that <code>renv.lock</code> doesn’t record, so <code>renv</code> installed them anyway and suggests a snapshot. We’re only running the API here, so we can leave the lockfile as it is.</p>
 <p><code>pins::board_s3()</code> talks to S3 through the <code>paws.storage</code> package, which isn’t in <code>renv.lock</code>, so we install it into the project library:</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="ex">Rscript</span> <span class="at">-e</span> <span class="st">'renv::install("paws.storage")'</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode bash instance code-with-copy"><code class="sourceCode bash"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="ex">Rscript</span> <span class="at">-e</span> <span class="st">'renv::install("paws.storage")'</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div style="font-style: italic;">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb17"><pre class="sourceCode default code-with-copy"><code class="sourceCode default"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>The following package(s) will be installed:</span>
@@ -936,9 +952,12 @@ flowchart TD
 <span id="cb17-19"><a href="#cb17-19" aria-hidden="true" tabindex="-1"></a>✔ paws.storage 0.11.0                      [built from source in 33s]</span>
 <span id="cb17-20"><a href="#cb17-20" aria-hidden="true" tabindex="-1"></a>Successfully installed 4 packages in 110 seconds.</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
+</section>
+<section id="running-the-r-api" class="level4">
+<h4 class="anchored" data-anchor-id="running-the-r-api">Running the R API</h4>
 <p><code>plumber.R</code> reads the same <code>USE_S3</code> variable as the Python API and starts the API itself, so <code>Rscript</code> is all it takes:</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="bu">export</span> <span class="va">USE_S3</span><span class="op">=</span>true</span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode bash instance code-with-copy"><code class="sourceCode bash"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="bu">export</span> <span class="va">USE_S3</span><span class="op">=</span>true</span>
 <span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a><span class="ex">Rscript</span> plumber.R</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div style="font-style: italic;">
@@ -997,38 +1016,42 @@ flowchart TD
 <span id="cb19-53"><a href="#cb19-53" aria-hidden="true" tabindex="-1"></a>plumber2 server started at http://0.0.0.0:8080</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>The lines above the model output aren’t errors. The lockfile message refers to <code>duckdb</code>, which we excluded. The three timezone warnings appear because <code>/etc/localtime</code> on the instance is a file, not a symlink; <code>export TZ=Etc/UTC</code> before <code>Rscript</code> silences them.</p>
-<p>We can confirm the API is serving the model from a second SSH session:</p>
+<p>We can confirm the API responds from a second SSH session:</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="ex">curl</span> http://127.0.0.1:8080/ping</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20"><pre class="sourceCode bash instance code-with-copy"><code class="sourceCode bash"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="ex">curl</span> http://127.0.0.1:8080/ping</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div style="font-style: italic;">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb21"><pre class="sourceCode default code-with-copy"><code class="sourceCode default"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>{"status":["alive"],"timestamp":["2026-12-02 21:44:50"]}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>Stop the API with <kbd>Ctrl</kbd> + <kbd>C</kbd>. The packages are compiled now, so the R API runs without the swap file.</p>
-<p>The swap file only lasts until the next reboot. After the build finishes, I turn it off and remove the file:</p>
+</section>
+<section id="removing-the-swap-file" class="level4">
+<h4 class="anchored" data-anchor-id="removing-the-swap-file">Removing the swap file</h4>
+<p>Swap stays on only until the next reboot, but the file stays on the disk. After the build finishes, I turn swap off and remove the file:</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb22"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sudo</span> swapoff /swapfile</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb22"><pre class="sourceCode bash instance code-with-copy"><code class="sourceCode bash"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sudo</span> swapoff /swapfile</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb23"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sudo</span> rm /swapfile</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb23"><pre class="sourceCode bash instance code-with-copy"><code class="sourceCode bash"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sudo</span> rm /swapfile</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>Running <code>free -h</code> again confirms the <code>Swap:</code> row is back to zero:</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb24"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a><span class="fu">free</span> <span class="at">-h</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb24"><pre class="sourceCode bash instance code-with-copy"><code class="sourceCode bash"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a><span class="fu">free</span> <span class="at">-h</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div style="font-style: italic;">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb25"><pre class="sourceCode default code-with-copy"><code class="sourceCode default"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a>               total        used        free      shared  buff/cache   available</span>
 <span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a>Mem:           911Mi       323Mi       375Mi       0.0Ki       212Mi       451Mi</span>
 <span id="cb25-3"><a href="#cb25-3" aria-hidden="true" tabindex="-1"></a>Swap:             0B          0B          0B</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>Either way, this is a build-time problem, not a runtime one. Once the compiled artifact exists, running it day to day doesn’t need the extra headroom.</p>
+<p>Running out of memory here was a build time problem, not a runtime one. Once the compiled packages exist, running them day to day doesn’t need the extra headroom.</p>
+</section>
 </section>
 </section>
 <section id="step-1-confirm-the-current-server-size" class="level2">
 <h2 class="anchored" data-anchor-id="step-1-confirm-the-current-server-size">Step 1: Confirm the current server size</h2>
 <p>Before changing anything, we record what the <code>t3.micro</code> has now. Log in to the instance (see <a href="./ssh-config.html">SSH config</a> for the <code>awsdev</code> shortcut) and check the CPU, memory, and root volume:</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb26"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a><span class="ex">lscpu</span> <span class="kw">|</span> <span class="fu">grep</span> <span class="at">-E</span> <span class="st">'^(Model name|CPU\(s\)|Thread|Core|Socket)'</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb26"><pre class="sourceCode bash instance code-with-copy"><code class="sourceCode bash"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a><span class="ex">lscpu</span> <span class="kw">|</span> <span class="fu">grep</span> <span class="at">-E</span> <span class="st">'^(Model name|CPU\(s\)|Thread|Core|Socket)'</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div style="font-style: italic;">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb27"><pre class="sourceCode default code-with-copy"><code class="sourceCode default"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a>CPU(s):                                  2</span>
@@ -1038,13 +1061,13 @@ flowchart TD
 <span id="cb27-5"><a href="#cb27-5" aria-hidden="true" tabindex="-1"></a>Socket(s):                               1</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb28"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a><span class="fu">nproc</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb28"><pre class="sourceCode bash instance code-with-copy"><code class="sourceCode bash"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a><span class="fu">nproc</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div style="font-style: italic;">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb29"><pre class="sourceCode default code-with-copy"><code class="sourceCode default"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a>2</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb30"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a><span class="fu">free</span> <span class="at">-h</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb30"><pre class="sourceCode bash instance code-with-copy"><code class="sourceCode bash"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a><span class="fu">free</span> <span class="at">-h</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div style="font-style: italic;">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb31"><pre class="sourceCode default code-with-copy"><code class="sourceCode default"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a>               total        used        free      shared  buff/cache   available</span>
@@ -1053,7 +1076,7 @@ flowchart TD
 </div>
 <p>The <code>t3.micro</code> is sold with 1 GiB of RAM, but <code>free -h</code> reports 911Mi because the kernel reserves some memory before it starts counting. Only about 377Mi is <code>available</code> for anything new we start.</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb32"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a><span class="fu">df</span> <span class="at">-h</span> /</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb32"><pre class="sourceCode bash instance code-with-copy"><code class="sourceCode bash"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a><span class="fu">df</span> <span class="at">-h</span> /</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div style="font-style: italic;">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb33"><pre class="sourceCode default code-with-copy"><code class="sourceCode default"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a>Filesystem      Size  Used Avail Use% Mounted on</span>
@@ -1074,7 +1097,7 @@ flowchart TD
 <div style="font-style: italic;">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb35"><pre class="sourceCode default code-with-copy"><code class="sourceCode default"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a>i-0514a57a209efcf56</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p><code>echo</code> should print a single ID that starts with <code>i-</code>. If it prints nothing, check the tag name in the EC2 console. The variable lasts until the terminal closes, and Step 4 and “Sizing back down” use it too. Next we stop the instance:</p>
+<p><code>echo</code> should print a single ID that starts with <code>i-</code>. If it prints nothing, check the tag name in the EC2 console. The variable lasts until the terminal closes, and Step 4 and <a href="#sizing-back-down-later">Sizing back down later</a> use it too. Next we stop the instance:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb36"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb36-1"><a href="#cb36-1" aria-hidden="true" tabindex="-1"></a><span class="ex">aws</span> ec2 stop-instances <span class="at">--instance-ids</span> <span class="st">"</span><span class="va">$INSTANCE_ID</span><span class="st">"</span> <span class="at">--profile</span> dev-deploy</span>
 <span id="cb36-2"><a href="#cb36-2" aria-hidden="true" tabindex="-1"></a><span class="ex">aws</span> ec2 wait instance-stopped <span class="at">--instance-ids</span> <span class="st">"</span><span class="va">$INSTANCE_ID</span><span class="st">"</span> <span class="at">--profile</span> dev-deploy</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
@@ -1129,7 +1152,7 @@ flowchart TD
 <h2 class="anchored" data-anchor-id="step-3-confirm-the-new-server-size">Step 3: Confirm the new server size</h2>
 <p>Back on the instance, we run the same checks as Step 1:</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb40"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb40-1"><a href="#cb40-1" aria-hidden="true" tabindex="-1"></a><span class="ex">lscpu</span> <span class="kw">|</span> <span class="fu">grep</span> <span class="at">-E</span> <span class="st">'^(Model name|CPU\(s\)|Thread|Core|Socket)'</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb40"><pre class="sourceCode bash instance code-with-copy"><code class="sourceCode bash"><span id="cb40-1"><a href="#cb40-1" aria-hidden="true" tabindex="-1"></a><span class="ex">lscpu</span> <span class="kw">|</span> <span class="fu">grep</span> <span class="at">-E</span> <span class="st">'^(Model name|CPU\(s\)|Thread|Core|Socket)'</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div style="font-style: italic;">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb41"><pre class="sourceCode default code-with-copy"><code class="sourceCode default"><span id="cb41-1"><a href="#cb41-1" aria-hidden="true" tabindex="-1"></a>CPU(s):                                  2</span>
@@ -1140,13 +1163,13 @@ flowchart TD
 </div>
 <p>The CPU is identical: the same Xeon model, one core, and two threads. A <code>t3.small</code> has the same 2 vCPUs as a <code>t3.micro</code>.</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb42"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb42-1"><a href="#cb42-1" aria-hidden="true" tabindex="-1"></a><span class="fu">nproc</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb42"><pre class="sourceCode bash instance code-with-copy"><code class="sourceCode bash"><span id="cb42-1"><a href="#cb42-1" aria-hidden="true" tabindex="-1"></a><span class="fu">nproc</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div style="font-style: italic;">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb43"><pre class="sourceCode default code-with-copy"><code class="sourceCode default"><span id="cb43-1"><a href="#cb43-1" aria-hidden="true" tabindex="-1"></a>2</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb44"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb44-1"><a href="#cb44-1" aria-hidden="true" tabindex="-1"></a><span class="fu">free</span> <span class="at">-h</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb44"><pre class="sourceCode bash instance code-with-copy"><code class="sourceCode bash"><span id="cb44-1"><a href="#cb44-1" aria-hidden="true" tabindex="-1"></a><span class="fu">free</span> <span class="at">-h</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div style="font-style: italic;">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb45"><pre class="sourceCode default code-with-copy"><code class="sourceCode default"><span id="cb45-1"><a href="#cb45-1" aria-hidden="true" tabindex="-1"></a>               total        used        free      shared  buff/cache   available</span>
@@ -1155,13 +1178,13 @@ flowchart TD
 </div>
 <p>Memory is the only thing that changed. Total RAM went from 911Mi to 1.9Gi, and <code>available</code> went from 377Mi to 1.4Gi, nearly four times the room for new work.</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb46"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb46-1"><a href="#cb46-1" aria-hidden="true" tabindex="-1"></a><span class="fu">df</span> <span class="at">-h</span> /</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb46"><pre class="sourceCode bash instance code-with-copy"><code class="sourceCode bash"><span id="cb46-1"><a href="#cb46-1" aria-hidden="true" tabindex="-1"></a><span class="fu">df</span> <span class="at">-h</span> /</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div style="font-style: italic;">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb47"><pre class="sourceCode default code-with-copy"><code class="sourceCode default"><span id="cb47-1"><a href="#cb47-1" aria-hidden="true" tabindex="-1"></a>Filesystem      Size  Used Avail Use% Mounted on</span>
 <span id="cb47-2"><a href="#cb47-2" aria-hidden="true" tabindex="-1"></a>/dev/nvme0n1p1  8.0G  4.9G  3.1G  62% /</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>The root volume is unchanged (8.0G, 62% used), because storage lives on the EBS volume, not the instance type.</p>
+<p>The root volume is unchanged (8.0G, 62% used). Storage lives on the EBS volume (Elastic Block Store, the network disk attached to the instance), not the instance type.</p>
 </section>
 <section id="step-4-upgrade-storage-maybe" class="level2">
 <h2 class="anchored" data-anchor-id="step-4-upgrade-storage-maybe">Step 4: Upgrade storage (maybe)</h2>
@@ -1179,7 +1202,7 @@ flowchart TD
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb50"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb50-1"><a href="#cb50-1" aria-hidden="true" tabindex="-1"></a><span class="ex">aws</span> ec2 modify-volume <span class="at">--volume-id</span> YOUR_VOLUME_ID <span class="at">--size</span> 16 <span class="at">--profile</span> dev-deploy</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p><code>modify-volume</code> returns right away with the change in the <code>modifying</code> state. The type (<code>gp3</code>), IOPS, and throughput stay the same; only the size goes from 8 to 16:</p>
+<p><code>modify-volume</code> returns right away with the change in the <code>modifying</code> state. The type (<code>gp3</code>), IOPS (input and output operations per second), and throughput stay the same; only the size goes from 8 to 16:</p>
 <div style="font-style: italic;">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb51"><pre class="sourceCode default code-with-copy"><code class="sourceCode default"><span id="cb51-1"><a href="#cb51-1" aria-hidden="true" tabindex="-1"></a>{</span>
 <span id="cb51-2"><a href="#cb51-2" aria-hidden="true" tabindex="-1"></a>    "VolumeModification": {</span>
@@ -1202,14 +1225,14 @@ flowchart TD
 </div>
 <p>On the instance, the partition and the filesystem still use the old size. <code>growpart</code> extends the root partition, and <code>xfs_growfs</code> extends the XFS filesystem that AL2023 uses on <code>/</code>:</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb52"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb52-1"><a href="#cb52-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sudo</span> growpart /dev/nvme0n1 1</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb52"><pre class="sourceCode bash instance code-with-copy"><code class="sourceCode bash"><span id="cb52-1"><a href="#cb52-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sudo</span> growpart /dev/nvme0n1 1</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div style="font-style: italic;">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb53"><pre class="sourceCode default code-with-copy"><code class="sourceCode default"><span id="cb53-1"><a href="#cb53-1" aria-hidden="true" tabindex="-1"></a>CHANGED: partition=1 start=24576 old: size=16752607 end=16777183 new: size=33529823 end=33554399</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p><code>growpart</code> reports the partition’s new size in 512 byte sectors: about 16 GiB, up from 8. If it prints <code>NOCHANGE</code> instead, the volume change hasn’t reached the instance yet; wait a minute and run it again.</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb54"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb54-1"><a href="#cb54-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sudo</span> xfs_growfs <span class="at">-d</span> /</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb54"><pre class="sourceCode bash instance code-with-copy"><code class="sourceCode bash"><span id="cb54-1"><a href="#cb54-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sudo</span> xfs_growfs <span class="at">-d</span> /</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div style="font-style: italic;">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb55"><pre class="sourceCode default code-with-copy"><code class="sourceCode default"><span id="cb55-1"><a href="#cb55-1" aria-hidden="true" tabindex="-1"></a>meta-data=/dev/nvme0n1p1         isize=512    agcount=2, agsize=1047040 blks</span>
@@ -1227,7 +1250,7 @@ flowchart TD
 </div>
 <p>The last line is the one that matters: the filesystem now has twice as many 4 KiB blocks. <code>df -h</code> confirms it:</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb56"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb56-1"><a href="#cb56-1" aria-hidden="true" tabindex="-1"></a><span class="fu">df</span> <span class="at">-h</span> /</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb56"><pre class="sourceCode bash instance code-with-copy"><code class="sourceCode bash"><span id="cb56-1"><a href="#cb56-1" aria-hidden="true" tabindex="-1"></a><span class="fu">df</span> <span class="at">-h</span> /</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div style="font-style: italic;">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb57"><pre class="sourceCode default code-with-copy"><code class="sourceCode default"><span id="cb57-1"><a href="#cb57-1" aria-hidden="true" tabindex="-1"></a>Filesystem      Size  Used Avail Use% Mounted on</span>
@@ -1285,7 +1308,7 @@ timeline
 <section id="recap" class="level2">
 <h2 class="anchored" data-anchor-id="recap">Recap</h2>
 <ol type="1">
-<li><p>Swap space lets a memory hungry, one time job (like compiling from source) finish on a small instance. It’s slower than RAM, and the swap file only lasts until the next reboot.</p></li>
+<li><p>Swap space lets a memory hungry, one time job (like compiling from source) finish on a small instance. It’s slower than RAM, and it stays on only until the next reboot.</p></li>
 <li><p>Changing the instance type takes a stop and a start, and the instance comes back with a new public IP. Going from <code>t3.micro</code> to <code>t3.small</code> raised RAM from 911Mi to 1.9Gi; the CPU stayed at 2 vCPUs (one core, two threads).</p></li>
 <li><p>Storage belongs to the EBS volume, not the instance type. The volume can grow while the instance runs (<code>modify-volume</code>, <code>growpart</code>, <code>xfs_growfs</code>), but it can never shrink.</p></li>
 <li><p>We stay on the <code>t3.small</code> because the labs ahead keep RStudio Server and JupyterHub running next to the app. It costs twice as much per hour, so stopping the instance between sessions matters more than its size. A larger volume costs more every month, whether the instance runs or not.</p></li>
@@ -1311,15 +1334,15 @@ timeline
 (function () {
   // hue-bearing colors: same swap regardless of which property they're on
   var HUE_MAP = {
-    "#d2562b": "#ff6f3c", "#ff6b35": "#ff6f3c",              // burnt/rocket orange
-    "#2a6f77": "#2ec4b6",                                    // teal -> atomic teal
+    "#d2562b": "#f06f17", "#ff6b35": "#f06f17",              // burnt orange -> flare orange
+    "#2a6f77": "#4fbcfd",                                    // teal -> tanith blue, lightened
     "#5b8c5a": "#5fd068", "#4caf50": "#5fd068",               // avocado -> atomic green
-    "#e8a33d": "#ffd23f",                                    // harvest gold -> solar yellow
+    "#e8a33d": "#fab008",                                    // harvest gold -> devil star gold
     "#1b2a41": "#1f3a5c",                                    // midnight navy, lightened
     "#485466": "#3e5c76",                                    // slate blue-grey, lightened
     "#3e2a1e": "#8b5e3c",                                     // chocolate brown, lightened
-    "#fbf7ec": "#cbcbcb", "#f2e6c2": "#cbcbcb",               // cream fills -> aluminum
-    "#e8e8e8": "#cbcbcb", "#a2aaad": "#cbcbcb",               // light/steel grey -> aluminum
+    "#fbf7ec": "#e9e1e2", "#f2e6c2": "#e9e1e2",               // cream fills -> starlight
+    "#e8e8e8": "#e9e1e2", "#a2aaad": "#e9e1e2",               // light/steel grey -> starlight
     "#999999": "#a9b4bd",                                     // mid grey, lightened
     "#666666": "#7c8a99"                                      // dark grey, lightened
   };
