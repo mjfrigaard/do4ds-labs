@@ -426,6 +426,7 @@ The [model-db.qmd](_labs/lab03/model-db.qmd) file contains the model from [Lab 1
 It begins by importing `duckdb`, `pandas`, `numpy`, and `scikit-learn`:
 
 ```{python}
+#| class-source: quarto
 #| eval: false
 #| code-fold: false
 import duckdb
@@ -438,6 +439,7 @@ from sklearn import preprocessing
 The code below connects to `my-db.duckdb`, queries the `penguins` table into a data frame (dropping missing rows), and closes the connection:
 
 ```{python}
+#| class-source: quarto
 #| eval: false
 #| code-fold: false
 con = duckdb.connect('my-db.duckdb')
@@ -450,6 +452,7 @@ df.head(3)
 Next, we create dummy variables with `get_dummies()` and fit a linear regression model:
 
 ```{python}
+#| class-source: quarto
 #| eval: false
 #| code-fold: false
 X = get_dummies(df[['bill_length_mm', 'species', 'sex']], drop_first = True)
@@ -461,6 +464,7 @@ model = LinearRegression().fit(X, y)
 Finally, we print the R-squared, intercept, columns, and coefficients from the fitted model:
 
 ```{python}
+#| class-source: quarto
 #| eval: false
 #| code-fold: false
 print(f"R^2 {model.score(X,y)}")
@@ -476,6 +480,7 @@ print(f"Coefficients {model.coef_}")
 #### UI 
 
 ```{python}
+#| class-source: script
 #| eval: false
 #| code-fold: false
 from shiny import App, render, ui, reactive
@@ -506,6 +511,7 @@ app_ui = ui.page_fluid(
 #### Server
 
 ```{python}
+#| class-source: script
 #| eval: false
 #| code-fold: false
 def server(input, output, session):
@@ -538,6 +544,7 @@ def server(input, output, session):
 ```
 
 ```{python}
+#| class-source: script
 #| eval: false
 #| code-fold: false
 app = App(app_ui, server)
@@ -549,6 +556,7 @@ app = App(app_ui, server)
 `py-data-load.py` loads the `palmerpenguins` data and writes it to a `penguins` table in `my-db.duckdb`:
 
 ```{python}
+#| class-source: script
 #| eval: false
 #| code-fold: false
 import duckdb
@@ -583,6 +591,7 @@ The [`eda-db.qmd`](_labs/lab03/eda-db.qmd) file has the EDA R code from [Lab 1](
 It begins by loading the libraries: 
 
 ```{r}
+#| class-source: quarto
 #| eval: false
 library(DBI) # add this
 library(duckdb) # add this
@@ -595,6 +604,7 @@ library(dbplyr)
 The original file reads the `penguins` table with `dplyr::tbl()`, so `r-data-load.R` has to run first. My version below registers the `penguins` data with `duckdb` and creates the table before the queries run.
 
 ```{r}
+#| class-source: quarto
 #| eval: false
 # load penguins data first
 penguins_data <- palmerpenguins::penguins
@@ -614,6 +624,7 @@ df <- dbGetQuery(con, "SELECT * FROM penguins") |> na.omit()
 The code below creates a table of the means of the measurements (body mass, flipper length, and bill length/depth) by species and sex:
 
 ```{r}
+#| class-source: quarto
 #| eval: false
 df %>%
   group_by(species, sex) %>%
@@ -630,6 +641,7 @@ df %>%
 The code below plots the best-fit linear relationship between `bill_length_mm` and `body_mass_g` by `species`:
 
 ```{r}
+#| class-source: quarto
 #| eval: false
 df %>%
   ggplot(
@@ -645,6 +657,7 @@ df %>%
 And we finish by closing the connection to the database.
 
 ```{r}
+#| class-source: quarto
 #| eval: false
 DBI::dbDisconnect(con)
 ```
@@ -654,6 +667,7 @@ DBI::dbDisconnect(con)
 `app-api.R` creates an R Shiny application that calls the `vetiver` API. The top of the file creates an `api_url`:
 
 ```{r}
+#| class-source: script
 #| eval: false
 api_url <- "http://127.0.0.1:8080/predict"
 ```
@@ -663,6 +677,7 @@ api_url <- "http://127.0.0.1:8080/predict"
 The UI definition is below: 
 
 ```{r}
+#| class-source: script
 #| eval: false
 ui <- fluidPage(
   titlePanel("Penguin Mass Predictor"),
@@ -710,6 +725,7 @@ ui <- fluidPage(
 The server definition is below: 
 
 ```{r}
+#| class-source: script
 #| eval: false
 server <- function(input, output) {
   # Input params
@@ -739,6 +755,7 @@ server <- function(input, output) {
 ```
 
 ```{r}
+#| class-source: script
 #| eval: false
 shinyApp(ui = ui, server = server)
 ```
@@ -748,6 +765,7 @@ shinyApp(ui = ui, server = server)
 `r-data-load.R` connects to `my-db.duckdb`, writes the `palmerpenguins` data to a `penguins` table with `dbWriteTable()`, and disconnects:
 
 ```{r}
+#| class-source: script
 #| eval: false
 con <- DBI::dbConnect(duckdb::duckdb(), dbdir = "my-db.duckdb")
 

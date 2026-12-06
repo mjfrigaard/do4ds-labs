@@ -123,6 +123,7 @@ Below we load the packages for app design (`bslib`, `bsicons`), making the API r
 I chose the [`logger` package](https://daroczig.github.io/logger/index.html) instead of the example from the text ([`log4r`](https://github.com/r-lib/log4r)) because I'm more [familiar with its features](https://mjfrigaard.github.io/shiny-app-pkgs/logging.html#sec-logging-logger). 
 
 ```{r}
+#| class-source: script
 #| eval: false
 #| code-fold: false
 library(shiny)
@@ -142,6 +143,7 @@ Below we'll configure the log level and assign the [`log_appender()`](https://da
 `logger` also gives us control over the format of the log file with [`log_formatter()`](https://daroczig.github.io/logger/reference/log_formatter.html) (I've found using the [`glue` or `sprintf`](https://daroczig.github.io/logger/reference/formatter_glue_or_sprintf.html) formatter makes the logs more UI friendly). 
 
 ```{r}
+#| class-source: script
 #| eval: false
 #| code-fold: false
 logger::log_threshold(level = "INFO")
@@ -156,6 +158,7 @@ With the threshold at `INFO`, the `log_debug()` calls below stay out of the log;
 We'll start by logging the application startup within an observer to access session data (high `priority` to run early). 
 
 ```{r}
+#| class-source: script
 #| eval: false 
 #| code-fold: false
 #| code-overflow: wrap
@@ -169,6 +172,7 @@ This log records when a new user session begins with the session token and clien
 `app.R` also logs one line when the app itself loads (outside the `server` function, before any session starts):
 
 ```{r}
+#| class-source: script
 #| eval: false 
 #| code-fold: false
 #| code-overflow: wrap
@@ -185,6 +189,7 @@ We'll also track user interactions (but `throttle` to avoid excessive logging).[
 [^throttle]: "*Throttling delays invalidation if the throttled reactive recently (within the time window) invalidated. New `r` invalidations do not reset the time window. This means that if invalidations continually come from `r` within the time window, the throttled reactive will invalidate regularly, at a rate equal to or slower than the time window.*" (see the [`shiny::throttle()`](https://shiny.posit.co/r/reference/shiny/latest/debounce.html) documentation for more info).
 
 ```{r}
+#| class-source: script
 #| eval: false 
 #| code-fold: false
 #| code-overflow: wrap
@@ -208,6 +213,7 @@ We'll display the **Session Token** (a subset of `session$token` as `log_status`
 A custom `div()` is a good option here (with some minimal styling):
 
 ```{r}
+#| class-source: script
 #| label: token
 #| eval: false
 #| code-fold: false
@@ -223,6 +229,7 @@ A custom `div()` is a good option here (with some minimal styling):
 This output is generated from `substr(session$token, 1, 8)`:
 
 ```{r}
+#| class-source: script
 #| label: token-server
 #| eval: false
 #| code-fold: false
@@ -245,6 +252,7 @@ The parameter display and predictions from the API remain largely unchanged here
 The params and predictions are displayed in two `bslib::card()`s and include a `value_box()` and `bs_icon()` for the response from the API.
 
 ```{r}
+#| class-source: script
 #| label: main-content
 #| eval: false
 #| code-fold: true
@@ -284,6 +292,7 @@ Note that I've added values for `col_widths` and `row_heights`.
 In the server, we create the reactive `vals()` to be displayed in the **Penguin Parameters** section. I've included warning and error logs for input validation, and a single debugging log to examine the data sent to the API: 
 
 ```{r}
+#| class-source: script
 #| label: main-vals-server
 #| eval: false
 #| code-fold: false
@@ -336,12 +345,14 @@ The `vals()` are printed to the UI in a `data.frame`:
 I've added logs to the predictions reactive values below. As you can see, the majority of the logs are errors and warnings, but I've also included notifications (`showNotification()`) for major events, too. The request goes to `api_url`, which `app.R` sets near the top (after the logging setup):
 
 ```{r}
+#| class-source: script
 #| eval: false
 #| code-fold: false
 api_url <- "http://127.0.0.1:8080/predict"
 ```
 
 ```{r}
+#| class-source: script
 #| label: main-pred-server
 #| eval: false
 #| code-fold: false
@@ -480,6 +491,7 @@ The **System Status** display has three outputs:
 We can make room for a **System Status** section in the UI as a `card()` using `layout_columns()` (as long as we set the `col_widths` and a fixed `height`). The `div()` for the logs also gets some custom styling:
 
 ```{r}
+#| class-source: script
 #| label: sys-status-ui
 #| eval: false
 #| code-fold: false
@@ -524,6 +536,7 @@ The status of the `ping` sent to the API can return one of three results:
 * `❌ API Offline` (non-response)  
 
 ```{r}
+#| class-source: script
 #| label: api_health
 #| eval: false
 #| code-fold: false
@@ -629,6 +642,7 @@ flowchart TD
 The reactive returned from `reactiveFileReader()` holds a list with three items. `lines` holds the log lines, `last_mod` holds the time the file was last modified, and `total_lines` counts the lines in the file.
 
 ```{r}
+#| class-source: script
 #| label: log_file_content
 #| eval: false
 #| code-fold: false
@@ -723,6 +737,7 @@ flowchart TD
 ```
 
 ```{r}
+#| class-source: script
 #| label: recent_logs
 #| eval: false
 #| code-fold: false
@@ -811,6 +826,7 @@ app/
 The final **Last updated** section shows `last_mod` from `log_file_content()`: the time `shiny_app.log` was last modified. 
 
 ```{r}
+#| class-source: script
 #| label: log_timestamp-server
 #| eval: false
 #| code-fold: false

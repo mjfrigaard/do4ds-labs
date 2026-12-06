@@ -143,6 +143,7 @@ os.environ['PINS_ALLOW_PICKLE_READ'] = '1'  # For development
 Third, we'll import `vetiver` and `pins` for the model, `uvicorn` to run the server, and `pandas` to build the prototype data.
 
 ```{python}
+#| class-source: script
 #| eval: false 
 #| code-fold: false
 # pkgs
@@ -165,6 +166,7 @@ import pandas as pd
 [`model_board.pin_read()`](https://rstudio.github.io/pins-python/reference/pin_read.html#pins.boards.BaseBoard.pin_read) reads the latest version (the newest timestamp folder). It deserializes the `joblib` file back into a live Python object and returns the raw `scikit-learn` model (NOT a vetiver object yet).
 
 ```{python}
+#| class-source: script
 #| eval: false 
 #| code-fold: false
 model_board = pins.board_folder("../../../lab02/model-vetiver/models/") #<1>
@@ -195,6 +197,7 @@ The `if` condition below will check if the model remembers the names of the inpu
 [^py-app-api-1]: `sklearn` models trained with `pandas` `DataFrames` retain column names.
 
 ```{python}
+#| class-source: script
 #| eval: false 
 #| code-fold: false
 if hasattr(sklearn_model, 'feature_names_in_'): #<1>
@@ -219,6 +222,7 @@ Model expects features: ['bill_length_mm', 'species_Chinstrap', 'species_Gentoo'
 Now we'll create `prototype_data` with `pandas.DataFrame()` and fill it in with realistic example values:
 
 ```{python}
+#| class-source: script
 #| eval: false 
 #| code-fold: false
     # ... continued from above...
@@ -247,6 +251,7 @@ Now we'll create `prototype_data` with `pandas.DataFrame()` and fill it in with 
 However, if our model *doesn't* have the `feature_names_in_`, we'll create a best guess `prototype_data` (based on what we know about the `penguins` dataset).
 
 ```{python}
+#| class-source: script
 #| eval: false 
 #| code-fold: false
     # ... continued from above...
@@ -267,6 +272,7 @@ else:
 I've written three `print()` statements below to provide confirmation (or debugging info) for `prototype_data`'s 1) shape (dimensions), 2) column names, and 3) the full structure:
 
 ```{python}
+#| class-source: script
 #| eval: false 
 #| code-fold: false
 print("Prototype data shape:", prototype_data.shape)
@@ -281,6 +287,7 @@ Prototype data shape: (1, 4)
 :::
 
 ```{python}
+#| class-source: script
 #| eval: false 
 #| code-fold: false
 print("Prototype columns:", list(prototype_data.columns))
@@ -295,6 +302,7 @@ Prototype columns: ['bill_length_mm', 'species_Chinstrap', 'species_Gentoo', 'se
 :::
 
 ```{python}
+#| class-source: script
 #| eval: false 
 #| code-fold: false
 print("Sample data:")
@@ -318,6 +326,7 @@ The `prototype_data` can be used for API input validation and documentation.
 The code below will convert the `scikit-learn` model (as `sklearn_model`) into a Vetiver Model again, using the `prototype_data`. This is stored as `v`:
 
 ```{python}
+#| class-source: script
 #| eval: false 
 #| code-fold: false
 # wrap as VetiverModel
@@ -352,6 +361,7 @@ Below we create `vetiver_api` and `app`:
 *   We can extract the `FastAPI` instance with `.app`
 
 ```{python}
+#| class-source: script
 #| eval: false 
 #| code-fold: false
 
@@ -365,6 +375,7 @@ app = vetiver_api.app #<2>
 The `print()` statement below will tell us if the `.app` extracted the `FastAPI app`:
 
 ```{python}
+#| class-source: script
 #| eval: false 
 #| code-fold: false
 print(f"FastAPI app type: {type(app)}")
@@ -427,6 +438,7 @@ graph TB
 The print statements below will provide messages/debugging information and links to the documents/health check/metadata.
 
 ```{python}
+#| class-source: script
 #| eval: false 
 #| code-fold: false
 if __name__ == "__main__":
@@ -730,6 +742,7 @@ I'm going to dive a little into the [syntax differences](https://shiny.posit.co/
 At the top of the `app-api.py` script, we import the libraries and provide the `api_url`:
 
 ```{python}
+#| class-source: script
 #| eval: false 
 #| code-fold: show 
 from shiny import App, render, ui, reactive
@@ -761,6 +774,7 @@ Python uses module prefix (`ui.`), while R uses function suffix (`Input`, `Outpu
 
 
 ```{python}
+#| class-source: script
 #| eval: false 
 #| code-fold: show 
 #| code-summary: 'show/hide UI inputs'
@@ -799,6 +813,7 @@ The server code looks much different than R, but the documentation provides exce
 Reactive calculations (*expressions*) are indicated with function [decorators](https://shiny.posit.co/py/docs/comp-r-shiny.html#decorators): `@reactive.calc` creates the calculation, and `@reactive.event` makes it wait for an event (like a button click). The inputs are accessed in the server with `input.` (not `input$`).
 
 ```{python}
+#| class-source: script
 #| eval: false 
 #| code-fold: show 
 #| code-summary: 'show/hide Python syntax'
@@ -831,6 +846,7 @@ Shiny for Python outputs also use decorators (i.e., `@render.text`), and instead
 Expand the R code below to compare:
 
 ```{r}
+#| class-source: script
 #| eval: false 
 #| code-fold: true 
 #| code-summary: 'show/hide R syntax'
@@ -885,6 +901,7 @@ The predictions in the server are handled by `requests.post()`, which attempts t
     
 
 ```{python}
+#| class-source: script
 #| eval: false 
 #| code-fold: show 
 #| code-summary: 'show/hide outputs'
@@ -930,6 +947,7 @@ def server(input, output, session):
 The request itself is handled by `requests.post()`, which takes our URL, the data, and a timeout value. To contrast this with R, the `httr2` package performs the request with a series of function calls, then handles the errors with `tryCatch()` and pattern matching (`grepl()`): 
 
 ```{r}
+#| class-source: script
 #| eval: false 
 #| code-fold: true 
 #| code-summary: 'show/hide httr2 function calls'

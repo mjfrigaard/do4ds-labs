@@ -166,6 +166,7 @@ virtualenv_install(
 Now we can import the Python packages/functions. 
 
 ```{python}
+#| class-source: quarto
 from palmerpenguins import load_penguins
 from pandas import get_dummies
 import numpy as np
@@ -212,6 +213,7 @@ NameError: name 'df' is not defined
 Below we load the penguins data and connect to `duckdb`:
 
 ```{python}
+#| class-source: quarto
 penguins_data = load_penguins()
 con = duckdb.connect('my-db.duckdb')
 ```
@@ -219,6 +221,7 @@ con = duckdb.connect('my-db.duckdb')
 The `load_penguins()` function puts the penguins data in a DataFrame, so we can insert it into DuckDB *before* querying:
 
 ```{python}
+#| class-source: quarto
 con.execute("CREATE OR REPLACE TABLE penguins AS SELECT * FROM penguins_data")
 df = con.execute("SELECT * FROM penguins").fetchdf().dropna()
 con.close()
@@ -227,6 +230,7 @@ con.close()
 Confirm the data: 
 
 ```{python}
+#| class-source: quarto
 df.head(3)
 ```
 
@@ -235,6 +239,7 @@ df.head(3)
 The model is created below (like Lab 1). 
 
 ```{python}
+#| class-source: quarto
 X = get_dummies(df[['bill_length_mm', 'species', 'sex']], drop_first = True)
 y = df['body_mass_g']
 
@@ -246,6 +251,7 @@ model = LinearRegression().fit(X, y)
 This will print the model information. 
 
 ```{python}
+#| class-source: quarto
 print(f"R^2 {model.score(X,y)}")
 print(f"Intercept {model.intercept_}")
 print(f"Columns {X.columns}")
@@ -257,6 +263,7 @@ print(f"Coefficients {model.coef_}")
 `VetiverModel()` wraps the trained model in a class that adds deployment and versioning metadata.
 
 ```{python}
+#| class-source: quarto
 from vetiver import VetiverModel
 v = VetiverModel(model, model_name='penguin_model', prototype_data=X)
 ```
@@ -449,6 +456,7 @@ flowchart LR
 Finally, we'll turn the model into an API. 
 
 ```{python}
+#| class-source: quarto
 from vetiver import VetiverAPI
 app = VetiverAPI(v, check_prototype = True)
 ```

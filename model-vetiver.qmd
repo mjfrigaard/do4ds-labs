@@ -39,6 +39,7 @@ virtualenv_install(
 ```
 
 ```{python}
+#| class-source: quarto
 #| eval: false
 from palmerpenguins import load_penguins #<1>
 from pandas import get_dummies
@@ -54,6 +55,7 @@ import duckdb
 The code below loads the `penguins` data, writes it to a `duckdb` table, and reads it back as a DataFrame without missing values.
 
 ```{python}
+#| class-source: quarto
 #| eval: false
 penguins_data = load_penguins() #<1>
 con = duckdb.connect('my-db.duckdb')
@@ -71,6 +73,7 @@ df.head(3)
 Next, we dummy code `species` and `sex` and fit a linear regression that predicts `body_mass_g`.
 
 ```{python}
+#| class-source: quarto
 #| eval: false
 X = get_dummies(df[['bill_length_mm', 'species', 'sex']], drop_first = True)
 y = df['body_mass_g']
@@ -83,6 +86,7 @@ model = LinearRegression().fit(X, y)
 The fitted model's R², intercept, columns, and coefficients are printed below.
 
 ```{python}
+#| class-source: quarto
 #| eval: false
 print(f"R^2 {model.score(X,y)}")
 print(f"Intercept {model.intercept_}")
@@ -109,6 +113,7 @@ Coefficients [  32.53688677 -298.76553447 1094.86739145  547.36692408]
 `VetiverModel()` wraps the fitted model with its name and prototype data (`X`).
 
 ```{python}
+#| class-source: quarto
 #| eval: false
 from vetiver import VetiverModel
 v = VetiverModel(model, model_name='penguin_model', prototype_data=X)
@@ -119,6 +124,7 @@ v = VetiverModel(model, model_name='penguin_model', prototype_data=X)
 The code below creates a `pins` board in `./models` and writes a versioned copy of the `VetiverModel` to it.
 
 ```{python}
+#| class-source: quarto
 #| eval: false
 from pins import board_folder
 from vetiver import vetiver_pin_write
@@ -136,6 +142,7 @@ After the pin is written, `models/penguin_model/` holds a timestamped version fo
 Finally, `VetiverAPI()` wraps `v` in a FastAPI app.
 
 ```{python}
+#| class-source: quarto
 #| eval: false
 from vetiver import VetiverAPI
 app = VetiverAPI(v, check_prototype = True)

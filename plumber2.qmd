@@ -10,7 +10,7 @@ source("_common.R")
 #| label: co_box_rev
 #| echo: false
 #| results: asis
-#| eval: false
+#| eval: true
 co_box(
   color = "r",
   look = "default",
@@ -123,6 +123,7 @@ renv::init()
 Open a new RStudio/Positron session from [`_labs/lab03/R/plumber2/api`](https://github.com/mjfrigaard/do4ds-labs/tree/main/_labs/lab03/R/plumber2/api). The `model.R` file contains the packages and functions to build the linear model used to generate predictions from our Shiny app. This code is identical to the original `plumber` API's `model.R` file; expand the chunk below to review it.
 
 ```{r}
+#| class-source: script
 #| eval: false
 #| code-fold: true
 #| code-summary: 'show/hide model.R'
@@ -281,6 +282,7 @@ Below is a table comparing `plumber` to the new `plumber2` syntax.
 The code below loads the packages and reads the pinned `vetiver` model from the board:
 
 ```{r}
+#| class-source: script
 #| eval: false
 #| code-fold: false
 library(vetiver) #<1>
@@ -300,6 +302,7 @@ v <- vetiver::vetiver_pin_read(model_board, "penguin_model") #<3>
 JSON doesn't have factors, only strings. We'll use the `prep_pred_data()` helper function again to bridge the gap: it converts the `species` and `sex` strings to factors with the levels stored in the `vetiver` model prototype.
 
 ```{r}
+#| class-source: script
 #| eval: false
 #| code-fold: false
 prep_pred_data <- function(input_data) {
@@ -364,6 +367,7 @@ Each handler specializes in a different type of request. I've organized the hand
 A minimal health check that returns a status and timestamp:
 
 ```{r}
+#| class-source: script
 #| eval: false
 #| code-fold: show
 #| code-summary: 'show/hide handle_ping()'
@@ -406,6 +410,7 @@ curl http://127.0.0.1:8081/ping
 An extended health check that includes model metadata and R version:
 
 ```{r}
+#| class-source: script
 #| eval: false
 #| code-fold: show
 #| code-summary: 'show/hide handle_health()'
@@ -451,6 +456,7 @@ curl http://127.0.0.1:8081/health
 Returns the expected input format for all prediction requests:
 
 ```{r}
+#| class-source: script
 #| eval: false
 #| code-fold: show
 #| code-summary: 'show/hide handle_model_prototype()'
@@ -513,6 +519,7 @@ curl http://127.0.0.1:8081/model-prototype
 Returns comprehensive metadata about the deployed model:
 
 ```{r}
+#| class-source: script
 #| eval: false
 #| code-fold: true
 #| code-summary: 'show/hide handle_model_info()'
@@ -561,6 +568,7 @@ curl http://127.0.0.1:8081/model-info
 Returns the field specifications and an example request:
 
 ```{r}
+#| class-source: script
 #| eval: false
 #| code-fold: show
 #| code-summary: 'show/hide handle_input_schema()'
@@ -645,6 +653,7 @@ curl http://127.0.0.1:8081/input-schema
 The main prediction endpoint. In `plumber2`, the `body` argument replaces the `req$postBody` + `jsonlite::fromJSON()` pattern from `plumber`; `plumber2` parses the JSON request body automatically.
 
 ```{r}
+#| class-source: script
 #| eval: false
 #| code-fold: show
 #| code-summary: 'show/hide handle_predict()'
@@ -737,6 +746,7 @@ curl -X POST http://127.0.0.1:8081/predict \
 Validates all inputs before making a prediction and returns descriptive error messages on failure:
 
 ```{r}
+#| class-source: script
 #| eval: false
 #| code-fold: true
 #| code-summary: 'show/hide handle_predict_validated()'
@@ -883,6 +893,7 @@ curl -X POST http://127.0.0.1:8081/predict-validated \
 Accepts arrays of values to return multiple predictions in a single request:
 
 ```{r}
+#| class-source: script
 #| eval: false
 #| code-fold: true
 #| code-summary: 'show/hide handle_predict_batch()'
@@ -959,6 +970,7 @@ Each `api_get()` or `api_post()` call maps a URL path and HTTP method to a handl
 The `GET` endpoints register the health, model info, and documentation handlers:
 
 ```{r}
+#| class-source: script
 #| eval: false
 #| code-fold: show
 #| code-summary: 'show/hide GET endpoints'
@@ -1002,6 +1014,7 @@ app <- plumber2::api() |>
 The pipe continues from the last `api_get()` call above, and the `POST` endpoints add the three prediction handlers to the same router:
 
 ```{r}
+#| class-source: script
 #| eval: false
 #| code-fold: show
 #| code-summary: 'show/hide POST endpoints'
@@ -1032,6 +1045,7 @@ The pipe continues from the last `api_get()` call above, and the `POST` endpoint
 `api_run()` replaces `pr_run()` to start the server:
 
 ```{r}
+#| class-source: script
 #| eval: false
 #| code-fold: false
 app |> plumber2::api_run(port = 8081, host = "127.0.0.1")
@@ -1054,6 +1068,7 @@ The `app-api.R` file is a Shiny application that sends user input to the API and
 The API URL is defined at the top of the file:
 
 ```{r}
+#| class-source: script
 #| eval: false
 #| code-fold: false
 api_url <- "http://127.0.0.1:8081/predict"
@@ -1064,6 +1079,7 @@ api_url <- "http://127.0.0.1:8081/predict"
 The UI collects the bill length, sex, and species in the sidebar and displays the current inputs and the predicted mass in two cards:
 
 ```{r}
+#| class-source: script
 #| eval: false
 #| code-fold: show
 #| code-summary: 'show/hide UI'
@@ -1122,6 +1138,7 @@ ui <- page_sidebar(
 Because the `plumber2` API's `/predict` endpoint accepts `species` and `sex` as strings (not dummy variables), `vals()` can pass them directly (no numeric encoding required):
 
 ```{r}
+#| class-source: script
 #| eval: false
 #| code-fold: false
 vals <- reactive({
@@ -1141,6 +1158,7 @@ This is simpler than the app for the `vetiver` API in [R App & API](r-app-api.qm
 The `pred` reactive sends `vals()` to the API and extracts the prediction from the response:
 
 ```{r}
+#| class-source: script
 #| eval: false
 #| code-fold: show
 #| code-summary: 'show/hide pred reactive'
@@ -1210,6 +1228,7 @@ graph TD
 The server renders `vals()` and `pred()` to the UI:
 
 ```{r}
+#| class-source: script
 #| eval: false
 #| code-fold: false
 output$vals <- renderPrint(vals())
@@ -1222,6 +1241,7 @@ output$pred <- renderText({
 ### Full server
 
 ```{r}
+#| class-source: script
 #| eval: false
 #| code-fold: true
 #| code-summary: 'show/hide full server'

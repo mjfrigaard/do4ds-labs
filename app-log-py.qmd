@@ -56,6 +56,7 @@ You can access the code for this application in [this folder on GitHub](https://
 In the top of our `app.py` file (in [`_labs/lab04/Python/app/`](https://github.com/mjfrigaard/do4ds-labs/tree/main/_labs/lab04/Python/app)), we load the following packages.
 
 ```{python}
+#| class-source: script
 #| label: packages 
 #| eval: false 
 #| code-fold: false 
@@ -78,6 +79,7 @@ Below we configure the logging in the application with `logging`.[^logging] `Pat
 
 
 ```{python}
+#| class-source: script
 #| label: setup_logging
 #| eval: false 
 #| code-fold: false 
@@ -201,6 +203,7 @@ And our log file is created in `logs/` directory:
 Below we define the URLs for the API and `ping` (for the health check).
 
 ```{python}
+#| class-source: script
 #| label: api
 #| eval: false 
 #| code-fold: false 
@@ -230,6 +233,7 @@ Inside the `ui.div()`, we'll add some custom CSS styling so the **Session** has 
 
 
 ```{python}
+#| class-source: script
 #| label: token-ui
 #| eval: false 
 #| code-fold: false 
@@ -282,6 +286,7 @@ co_box(
 ```
 
 ```{python}
+#| class-source: script
 #| eval: false 
 #| code-fold: false 
 def server(input, output, session): #<1> 
@@ -319,6 +324,7 @@ The first log (`logging.info`) tells us the Shiny session has started.
 To render the `session_id`, we define `session_display()` under the [`@render.text`](https://shiny.posit.co/py/api/core/render.text.html) decorator and link this to the `id` we created in the [`ui.output_text()`](https://shiny.posit.co/py/api/core/ui.output_text.html).
 
 ```{python}
+#| class-source: script
 #| eval: false 
 #| code-fold: false 
     @render.text #<1>
@@ -409,6 +415,7 @@ graph TD
 The input values are stored in a `ui.card()` and include our four inputs: `input.bill_length()`, `input.sex()`, `input.species()`, and `input.predict()`.
 
 ```{python}
+#| class-source: script
 #| eval: false 
 #| code-fold: false 
 ui.layout_columns(
@@ -452,6 +459,7 @@ The returned prediction is styled with the following CSS variables:
 5. [`color`](https://developer.mozilla.org/en-US/docs/Web/CSS/color)        
 
 ```{python}
+#| class-source: script
 #| eval: false 
 #| code-fold: false 
   ui.layout_columns(
@@ -491,6 +499,7 @@ These outputs won't render until we add the corresponding server components.
 I've separated the server code for the **Input Values** and **Predicted Mass** sections below. The user inputs are displayed as a plain-text representation of the values before they are sent to the API. 
 
 ```{python}
+#| class-source: script
 #| eval: false 
 #| code-fold: false 
     @reactive.calc
@@ -561,6 +570,7 @@ graph LR
 To render the reactive `vals()`, we define `vals_out()` with `@render.text` and include a `debug` level log to review or investigate any issues. With `level=logging.INFO` set above, `debug` logs aren't written; changing the level to `logging.DEBUG` adds them to the console and the log file. 
 
 ```{python}
+#| class-source: script
 #| eval: false 
 #| code-fold: false 
     @render.text
@@ -581,6 +591,7 @@ To render the reactive `vals()`, we define `vals_out()` with `@render.text` and 
 The **Predicted Mass** is really the heart of the application, and it's definitely the most complicated reactive value in the server. The full definition is below, but we'll dive into each level of logging in the following sections. 
 
 ```{python}
+#| class-source: script
 #| eval: false 
 #| code-fold: true 
 #| code-summary: 'show/hide pred() reactive' 
@@ -661,6 +672,7 @@ The **Predicted Mass** is really the heart of the application, and it's definite
 The `@reactive.calc` and `@reactive.event(input.predict)` decorators override the standard reactive behavior so the `pred()` function only executes when the **Predict** button is clicked (rather than whenever any input changes). This allows users to adjust input parameters without sending accidental API calls. Predictions only happen when the user asks for one.
 
 ```{python}
+#| class-source: script
 #| eval: false 
 #| code-fold: false 
     @reactive.calc #<1>
@@ -738,6 +750,7 @@ Performance timing is calculated using:
 The first `if` statement is a rolling window/circular buffer that focuses on the last 10 items and prevents the list from growing infinitely. Then `request_times.set(current_times)` updates the stored value (recall that `request_times` is a Shiny-specific reactive value). 
 
 ```{python}
+#| class-source: script
 #| eval: false 
 #| code-fold: false 
     try: #<1>
@@ -819,6 +832,7 @@ graph LR
 The error handling starts by checking the response code (**`200`**), `r.json()` is converted to a Python dictionary (`result`), then a confirmation message is printed if it's successful. `[0]` is used to index the first element in the returned list and store the result in `prediction`:
 
 ```{python}
+#| class-source: script
 #| eval: false 
 #| code-fold: false 
         if r.status_code == 200: #<1>
@@ -915,6 +929,7 @@ In the console, the returned predictions display the following logs:
 **Exceptions**
 
 ```{python}
+#| class-source: script
 #| eval: false 
 #| code-fold: false 
         
@@ -945,6 +960,7 @@ The first exception uses the `requests.exceptions.` [`ConnectionError`](https://
 :::
 
 ```{python}
+#| class-source: script
 #| eval: false 
 #| code-fold: false 
       
@@ -974,6 +990,7 @@ The second exception uses `requests.exceptions`[`.Timeout`](https://requests.rea
 :::
 
 ```{python}
+#| class-source: script
 #| eval: false 
 #| code-fold: false 
       
@@ -1001,6 +1018,7 @@ The final exception uses a generic `Exception` to handle any unexpected errors n
 The `@render.text` decorator defines the `pred_out()` function, which doesn't receive the prediction value as a parameter. Instead, it calls `pred()` directly, creating an implicit reactive dependency. This means the render function automatically re-executes whenever the prediction function returns a new value.
 
 ```{python}
+#| class-source: script
 #| eval: false 
 #| code-fold: false 
 @render.text
@@ -1070,6 +1088,7 @@ The system status `ui.card()` contains the status of the API connection, a displ
 Each section is stored in a `ui.div()` inside `ui.layout_columns()`. We can arrange each section by rows if we set a single column width to `12`. The recent log display and last updated sections also contain CSS styling.
 
 ```{python}
+#| class-source: script
 #| eval: false 
 #| code-fold: false 
   ui.card(
@@ -1114,6 +1133,7 @@ Each section is stored in a `ui.div()` inside `ui.layout_columns()`. We can arra
 The UI displays the API health check with a `ui.output_text()`: 
 
 ```{python}
+#| class-source: script
 #| eval: false 
 #| code-fold: false 
     ui.h4("API Health Check:"),
@@ -1160,6 +1180,7 @@ graph TB
 The server contains a corresponding `@reactive.calc` and defines the `api_health_check()` with the following error catching:  
 
 ```{python}
+#| class-source: script
 #| eval: false 
 #| code-fold: false 
     @reactive.calc #<1>
@@ -1227,6 +1248,7 @@ When a health check returns a non-`200` HTTP status, `logging.warning()` creates
 
 
 ```{python}
+#| class-source: script
 #| eval: false 
 #| code-fold: false 
         except requests.exceptions.ConnectionError as e: #<1>
@@ -1280,6 +1302,7 @@ The final exception uses a generic `Exception` to handle any unexpected errors n
 The code above checks if the API server is responding, like calling a phone number to see if someone answers. `api_health_check()` reads no inputs or reactive values, so it runs once when the session starts (reload the app to check again). The `@render.text` decorator converts the returned value to a string and sends it to the UI. It re-renders whenever its dependencies change. 
 
 ```{python}
+#| class-source: script
 #| eval: false 
 #| code-fold: false 
     @render.text #<1>
@@ -1367,6 +1390,7 @@ The UI contains the following CSS styling variables to make it look like the con
 9. [`white-space`](https://developer.mozilla.org/en-US/docs/Web/CSS/white-space)  
 
 ```{python}
+#| class-source: script
 #| eval: false 
 #| code-fold: false 
   ui.h4("Recent Logs:"),
@@ -1434,6 +1458,7 @@ In the server, we define `log_file_content()`, which watches the file and re-run
 `f.readlines()` reads the entire file as a list, with one element per line. The function returns this list in a dictionary with `last_modified` (when the file was read) and `total_lines` (the number of lines in the log file). 
 
 ```{python}
+#| class-source: script
 #| eval: false 
 #| code-fold: false 
     @reactive.file_reader(log_file_path) #<1>
@@ -1470,6 +1495,7 @@ The exception is generic and returns an error and safe default if log file can't
 For rendering, we get the last 10 lines for better monitoring and remove the whitespace with `line.rstrip()`. Before returning the logs, we combine the list of `lines` into single string with line breaks. When the logs update, a `debug` log records the session ID and the number of lines displayed. If there are no logs, a message is returned.  
 
 ```{python}
+#| class-source: script
 #| eval: false 
 #| code-fold: false 
     @render.text #<1>
@@ -1567,6 +1593,7 @@ In the UI, the last updated section includes a CSS styled text output:
 3. [`font-size`](https://developer.mozilla.org/en-US/docs/Web/CSS/font-size)          
 
 ```{python}
+#| class-source: script
 #| eval: false 
 #| code-fold: false 
   ui.p(
@@ -1581,6 +1608,7 @@ In the UI, the last updated section includes a CSS styled text output:
 In the server, the `log_file_content()` is used to extract the `last_modified` date, which is formatted before returning to the UI. 
 
 ```{python}
+#| class-source: script
 #| eval: false 
 #| code-fold: false 
     @render.text #<1> 
