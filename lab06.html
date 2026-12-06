@@ -6,7 +6,7 @@
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
-<meta name="dcterms.date" content="2026-12-05">
+<meta name="dcterms.date" content="2026-12-06">
 <meta name="description" content="DevOps for Data Science: Lab Solutions">
 
 <title>Lab 6: Demystifying Docker – DO4DS: Lab Solutions</title>
@@ -86,8 +86,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <link href="site_libs/quarto-html/quarto-syntax-highlighting-dark-447e42e69aaa9833c0ba1b986f430b20.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
 <script src="site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="site_libs/bootstrap/bootstrap-5f1c649ac0c97c1912eafb54ecae0d75.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
-<link href="site_libs/bootstrap/bootstrap-dark-837a9ef864350e3029c617d04d474041.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="site_libs/bootstrap/bootstrap-a228f9a3409820543e4c941b3c3007ce.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-dark-98845d9554c6e8f80f1ce7b72d2d694d.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
 <script src="site_libs/quarto-contrib/glightbox/glightbox.min.js"></script>
 <link href="site_libs/quarto-contrib/glightbox/glightbox.min.css" rel="stylesheet">
 <link href="site_libs/quarto-contrib/glightbox/lightbox.css" rel="stylesheet">
@@ -750,7 +750,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
     <div>
     <div class="quarto-title-meta-heading">Published</div>
     <div class="quarto-title-meta-contents">
-      <p class="date">2026-12-05</p>
+      <p class="date">2026-12-06</p>
     </div>
   </div>
   
@@ -1152,99 +1152,129 @@ graph LR
 </main> <!-- /main -->
 <script>
 // Every mermaid diagram in this book colors its own nodes with explicit
-// `style nodeId fill:#hex,stroke:#hex,color:#hex` directives. Mermaid
-// renders those as inline `style` attributes on the SVG elements, which
-// beat any CSS class rule by specificity, so the light/dark toggle can't
-// reach them through styles.scss / styles-dark.scss alone. This walks the
-// rendered SVGs and swaps each known light-palette hex for its Atomic Age
-// Space Race dark equivalent whenever body.quarto-dark is active, restoring
-// the original on switch back to light.
+// `style nodeId fill:#hex,stroke:#hex,color:#hex` directives written in an
+// older palette. styles.scss and styles-dark.scss give unstyled diagram
+// parts their theme colors, but they also force node fills with !important.
+// This script walks the rendered SVGs and swaps each known source hex for a
+// World of the Mad color (one table per mode), sets it as inline !important
+// so it wins over the stylesheet, and picks dark or light label text by
+// contrast with the new fill. The diagram source never changes.
 //
 // Chrome normalizes any color assigned via el.style.* to "rgb(r, g, b)"
-// when read back, even if it was originally specified as a hex string, so
-// values are converted to a canonical #rrggbb before the table lookup.
+// when read back, so values are converted to #rrggbb before the lookup.
 (function () {
-  // hue-bearing colors: same swap regardless of which property they're on
-  var HUE_MAP = {
-    "#d2562b": "#f06f17", "#ff6b35": "#f06f17",              // burnt orange -> flare orange
-    "#2a6f77": "#4fbcfd",                                    // teal -> tanith blue, lightened
-    "#5b8c5a": "#5fd068", "#4caf50": "#5fd068",               // avocado -> atomic green
-    "#e8a33d": "#fab008",                                    // harvest gold -> devil star gold
-    "#1b2a41": "#1f3a5c",                                    // midnight navy, lightened
-    "#485466": "#3e5c76",                                    // slate blue-grey, lightened
-    "#3e2a1e": "#8b5e3c",                                     // chocolate brown, lightened
-    "#fbf7ec": "#e9e1e2", "#f2e6c2": "#e9e1e2",               // cream fills -> starlight
-    "#e8e8e8": "#e9e1e2", "#a2aaad": "#e9e1e2",               // light/steel grey -> starlight
-    "#999999": "#a9b4bd",                                     // mid grey, lightened
-    "#666666": "#7c8a99"                                      // dark grey, lightened
+  // World of the Mad: Devil Star Gold #FAB008, Flare Orange #D75F0E,
+  // Tanith Blue #013B5E, Midnight #020516, Starlight #E9E1E2
+  var LIGHT_MAP = {
+    "#2a6f77": "#013b5e",                       // teal -> tanith blue
+    "#d2562b": "#d75f0e", "#ff6b35": "#d75f0e", // burnt orange -> flare orange
+    "#5b8c5a": "#2b8fd0", "#4caf50": "#2b8fd0", // avocado -> sky (tanith, lightened)
+    "#e8a33d": "#fab008",                       // harvest gold -> devil star gold
+    "#1b2a41": "#020516",                       // midnight navy -> midnight
+    "#3e2a1e": "#7a3608",                       // chocolate -> flare, darkened
+    "#fbf7ec": "#f4f0f0", "#f2e6c2": "#f4f0f0"  // cream -> starlight tint
   };
-  // near-black borders/text: fine on a light page, invisible on a dark one
-  var DARK_NEUTRAL_MAP = {
-    "#000000": "#33475c", "#333333": "#33475c"
+  var DARK_MAP = {
+    "#2a6f77": "#1e6fa3",                       // teal -> tanith, lifted
+    "#d2562b": "#f06f17", "#ff6b35": "#f06f17", // burnt orange -> flare, lightened
+    "#5b8c5a": "#4fbcfd", "#4caf50": "#4fbcfd", // avocado -> sky
+    "#e8a33d": "#fab008",                       // harvest gold -> devil star gold
+    "#1b2a41": "#013b5e",                       // midnight navy -> tanith blue
+    "#485466": "#3e5c76",                       // slate, lightened
+    "#3e2a1e": "#8a3d0a",                       // chocolate -> flare, darkened
+    "#fbf7ec": "#012034", "#f2e6c2": "#012034", // cream -> tanith deep
+    "#e8e8e8": "#e9e1e2", "#a2aaad": "#e9e1e2", // light greys -> starlight
+    "#999999": "#a9b4bd", "#666666": "#7c8a99", // greys, lightened
+    "#000000": "#6e6668", "#333333": "#6e6668"  // near black borders -> dim starlight
   };
+  var DARK_TEXT = "#020516", LIGHT_TEXT = "#ffffff";
+  var SHAPES = ["rect", "circle", "ellipse", "polygon", "path"];
+  var LABELS = ".nodeLabel, .nodeLabel *, .label span, .label p, .label div, text, tspan";
 
   function toHex(value) {
     if (!value) return null;
-    var v = value.trim().toLowerCase();
+    var v = value.trim().toLowerCase().replace(/\s*!important$/, "");
     if (v[0] === "#") {
-      if (v.length === 4) {
-        v = "#" + v[1] + v[1] + v[2] + v[2] + v[3] + v[3];
-      }
+      if (v.length === 4) v = "#" + v[1] + v[1] + v[2] + v[2] + v[3] + v[3];
       return v;
     }
     var m = v.match(/^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/);
-    if (!m) return v; // named colors etc. -- won't match the table, harmless
-    var toByte = function (n) {
-      return ("0" + parseInt(n, 10).toString(16)).slice(-2);
-    };
-    return "#" + toByte(m[1]) + toByte(m[2]) + toByte(m[3]);
+    if (!m) return v;
+    var b = function (n) { return ("0" + parseInt(n, 10).toString(16)).slice(-2); };
+    return "#" + b(m[1]) + b(m[2]) + b(m[3]);
   }
 
-  function mapped(value) {
-    var key = toHex(value);
-    if (!key) return null;
-    return HUE_MAP[key] || DARK_NEUTRAL_MAP[key] || null;
+  function luminance(hex) {
+    var c = [1, 3, 5].map(function (i) {
+      var x = parseInt(hex.substr(i, 2), 16) / 255;
+      return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4);
+    });
+    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
   }
 
-  function recolorEl(el) {
-    if (!el.style) return;
-    ["fill", "stroke", "color"].forEach(function (prop) {
-      var current = el.style[prop];
-      if (!current) return;
-      var origAttr = "orig" + prop.charAt(0).toUpperCase() + prop.slice(1);
-      if (!el.dataset[origAttr]) {
-        el.dataset[origAttr] = current;
-      }
-      var original = el.dataset[origAttr];
-      var dark = document.body.classList.contains("quarto-dark");
-      if (dark) {
-        var swap = mapped(original);
-        el.style[prop] = swap || original;
-      } else {
-        el.style[prop] = original;
+  // remember the color mermaid wrote, so each toggle maps from the source
+  function original(el, prop) {
+    var key = "orig" + prop.charAt(0).toUpperCase() + prop.slice(1);
+    if (el.dataset[key] === undefined) {
+      el.dataset[key] = el.style.getPropertyValue(prop) || "";
+    }
+    return el.dataset[key];
+  }
+
+  function recolorShape(el, map) {
+    var fill = null;
+    ["fill", "stroke"].forEach(function (prop) {
+      var orig = toHex(original(el, prop));
+      if (!orig) return;
+      var swap = map[orig] || orig;
+      el.style.setProperty(prop, swap, "important");
+      if (prop === "fill") fill = swap;
+    });
+    return fill;
+  }
+
+  function shapesOf(g) {
+    var sel = [];
+    SHAPES.forEach(function (s) { sel.push(":scope > " + s, ":scope > g > " + s); });
+    return g.querySelectorAll(sel.join(", "));
+  }
+
+  function recolorGroup(g, map) {
+    var fill = null;
+    shapesOf(g).forEach(function (el) {
+      var f = recolorShape(el, map);
+      if (f && f[0] === "#" && !fill) fill = f;
+    });
+    if (!fill) return;
+    // whichever of Midnight or white has more contrast with the fill
+    var l = luminance(fill);
+    var text = (l + 0.05) / (luminance(DARK_TEXT) + 0.05) > 1.05 / (l + 0.05)
+      ? DARK_TEXT : LIGHT_TEXT;
+    g.querySelectorAll(LABELS).forEach(function (t) {
+      t.style.setProperty("color", text, "important");
+      if (t.tagName === "text" || t.tagName === "tspan") {
+        t.style.setProperty("fill", text, "important");
       }
     });
   }
 
   function recolorAll() {
-    document.querySelectorAll("svg.mermaid-js *").forEach(recolorEl);
+    var map = document.body.classList.contains("quarto-dark") ? DARK_MAP : LIGHT_MAP;
+    document.querySelectorAll("svg.mermaid-js g.node, svg.mermaid-js g.cluster")
+      .forEach(function (g) { recolorGroup(g, map); });
   }
 
-  // new diagrams get rendered into the page asynchronously by mermaid-init.js
-  new MutationObserver(recolorAll).observe(document.body, {
-    childList: true,
-    subtree: true
-  });
+  var pending = false;
+  function schedule() {
+    if (pending) return;
+    pending = true;
+    requestAnimationFrame(function () { pending = false; recolorAll(); });
+  }
 
-  // the color-scheme toggle only changes body's class list, no custom event
-  new MutationObserver(recolorAll).observe(document.body, {
-    attributes: true,
-    attributeFilter: ["class"]
-  });
-
-  window.addEventListener("load", function () {
-    setTimeout(recolorAll, 0);
-  });
+  // diagrams render asynchronously; the color toggle only changes body's class
+  new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true });
+  new MutationObserver(schedule).observe(document.body, { attributes: true, attributeFilter: ["class"] });
+  window.addEventListener("load", function () { setTimeout(recolorAll, 0); });
 })();
 </script>
 <script id="quarto-html-after-body" type="application/javascript">
