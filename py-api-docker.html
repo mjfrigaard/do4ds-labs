@@ -753,24 +753,6 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </header>
 
 
-<div class="callout callout-style-default callout-warning no-icon callout-titled">
-<div class="callout-header d-flex align-content-center" data-bs-toggle="collapse" data-bs-target=".callout-1-contents" aria-controls="callout-1" aria-expanded="true" aria-label="Toggle callout">
-<div class="callout-icon-container">
-<i class="callout-icon no-icon"></i>
-</div>
-<div class="callout-title-container flex-fill">
-<span class="screen-reader-only">Warning</span><span style="font-weight: bold; font-size: 1.25em;">Caution</span>
-</div>
-<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
-</div>
-<div id="callout-1" class="callout-1-contents callout-collapse collapse show">
-<div class="callout-body-container callout-body">
-<div style="font-size: 1.00em; color: var(--callout-body-color, #282b2d);">
-<p>This chapter is under review. Thank you for your patience.</p>
-</div>
-</div>
-</div>
-</div>
 <p>In <a href="./lab06.html">Lab 6</a>, we installed Docker Desktop and moved the Python and R APIs into <code>_labs/lab06/</code>. This chapter puts the Python <code>vetiver</code> API from <a href="./py-app-api.html">Lab 3</a> in a Docker container. We’ll run the API locally first, then build the image and run it with the model mounted from the host.</p>
 <section id="set-up" class="level2">
 <h2 class="anchored" data-anchor-id="set-up">Set up</h2>
@@ -829,16 +811,15 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb9-18"><a href="#cb9-18" aria-hidden="true" tabindex="-1"></a>343            50.2               True           False     False</span>
 <span id="cb9-19"><a href="#cb9-19" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb9-20"><a href="#cb9-20" aria-hidden="true" tabindex="-1"></a>[333 rows x 4 columns]</span>
-<span id="cb9-21"><a href="#cb9-21" aria-hidden="true" tabindex="-1"></a>Columns Index(['bill_length_mm', 'species_Chinstrap', 'species_Gentoo', 'sex_male'], dtype='object')</span>
-<span id="cb9-22"><a href="#cb9-22" aria-hidden="true" tabindex="-1"></a>Coefficients [  32.53688677 -298.76553447 1094.86739145  547.36692408]</span>
-<span id="cb9-23"><a href="#cb9-23" aria-hidden="true" tabindex="-1"></a>Model Cards provide a framework for transparent, responsible reporting. </span>
-<span id="cb9-24"><a href="#cb9-24" aria-hidden="true" tabindex="-1"></a> Use the vetiver `.qmd` Quarto template as a place to start, </span>
-<span id="cb9-25"><a href="#cb9-25" aria-hidden="true" tabindex="-1"></a> with vetiver.model_card()</span>
-<span id="cb9-26"><a href="#cb9-26" aria-hidden="true" tabindex="-1"></a>Writing pin:</span>
-<span id="cb9-27"><a href="#cb9-27" aria-hidden="true" tabindex="-1"></a>Name: 'penguin_model'</span>
-<span id="cb9-28"><a href="#cb9-28" aria-hidden="true" tabindex="-1"></a>Version: 20260618T104900Z-91fdd</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb9-21"><a href="#cb9-21" aria-hidden="true" tabindex="-1"></a>Columns Index(['bill_length_mm', 'species_Chinstrap', 'species_Gentoo', 'sex_male'],</span>
+<span id="cb9-22"><a href="#cb9-22" aria-hidden="true" tabindex="-1"></a>      dtype='str')</span>
+<span id="cb9-23"><a href="#cb9-23" aria-hidden="true" tabindex="-1"></a>Coefficients [  32.53688677 -298.76553447 1094.86739145  547.36692408]</span>
+<span id="cb9-24"><a href="#cb9-24" aria-hidden="true" tabindex="-1"></a>Model Cards provide a framework for transparent, responsible reporting. </span>
+<span id="cb9-25"><a href="#cb9-25" aria-hidden="true" tabindex="-1"></a> Use the vetiver `.qmd` Quarto template as a place to start, </span>
+<span id="cb9-26"><a href="#cb9-26" aria-hidden="true" tabindex="-1"></a> with vetiver.model_card()</span>
+<span id="cb9-27"><a href="#cb9-27" aria-hidden="true" tabindex="-1"></a>('The hash of pin "penguin_model" has not changed. Your pin will not be stored.',)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p><code>palmerpenguins</code> also prints a <code>UserWarning</code> that <code>pkg_resources</code> is deprecated; it’s harmless, and <code>requirements.txt</code> pins <code>setuptools</code> below 81 so the import still works. If the model hasn’t changed, <code>vetiver</code> skips the write and prints <code>The hash of pin "penguin_model" has not changed. Your pin will not be stored.</code> instead of <code>Writing pin:</code>.</p>
+<p>The model hasn’t changed since the last pin, so <code>vetiver</code> skips the write. If the model changes, <code>vetiver</code> prints <code>Writing pin:</code> with the pin name and the new version instead.</p>
 </section>
 <section id="run-the-api" class="level2">
 <h2 class="anchored" data-anchor-id="run-the-api">Run the API</h2>
@@ -1118,7 +1099,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span data-code-cell="annotated-cell-11" data-code-lines="16" data-code-annotation="10">runs the FastAPI application when the container starts</span>
 </dd>
 </dl>
-<p>The <code>python:3.11-slim</code> base image minimizes container size. It runs Python 3.11 rather than the local 3.12.3. The mismatch is safe because <code>requirements-api.txt</code> pins the same <code>scikit-learn</code> version (1.6.1) used to train the model.</p>
+<p>The <code>python:3.11-slim</code> base image minimizes container size. It runs Python 3.11 rather than the local 3.12.3. The mismatch is safe because <code>requirements-api.txt</code> pins the same <code>scikit-learn</code> version (1.9.1) used to train the model.</p>
 <p>The <code>--no-cache-dir</code> flag stops <code>pip</code> from caching downloaded packages, which keeps the image smaller. The <code>ENV</code> lines are environment variables (the path to the model board and the pickle setting). <code>EXPOSE</code> only documents that the API listens on port 8080 (the port set in <code>mod-api.py</code>); the <code>-p</code> flag in <code>docker run</code> publishes it.</p>
 <p>Start Docker Desktop:</p>
 <div class="cell">
