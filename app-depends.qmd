@@ -1027,6 +1027,93 @@ R version 4.6.1 (2026-06-24) -- "Happy Hop"
 
 :::
 
+#### Adding another version
+
+When a new R release comes out, we add it next to the old one instead of replacing it:
+
+```{bash}
+#| class-source: instance
+#| eval: false
+#| code-fold: false
+sudo /usr/local/bin/rig add 4.6.2
+```
+
+This time `dnf` installs a single package. The system libraries came in with 4.6.1, and `pak` is already in the `4.6` user library that both versions share, so `rig` has nothing more to add:
+
+::: {style="font-style: italic;"}
+
+```{verbatim}
+▶ Downloading https://cdn.posit.co/r/rhel-9/pkgs/R-4.6.2-1-1.x86_64.rpm -> /tmp/rig-0/R-4.6.2-1-1.x86_64.rpm
+▶ Running "dnf install -y /tmp/rig-0/R-4.6.2-1-1.x86_64.rpm"
+> Dependencies resolved.
+> ================================================================================
+>  Package           Architecture     Version        Repository              Size
+> ================================================================================
+> Installing:
+>  R-4.6.2           x86_64           1-1            @commandline            68 M
+>
+> Transaction Summary
+> ================================================================================
+> Install  1 Package
+...
+> Installed:
+>   R-4.6.2-1-1.x86_64
+>
+> Complete!
+▶ Adding /usr/local/bin/R-4.6.2 -> /opt/R/4.6.2/bin/R
+▶ Installing pak for R 4.6.2 (if not installed yet)
+```
+
+:::
+
+Make the new version the default:
+
+```{bash}
+#| class-source: instance
+#| eval: false
+#| code-fold: false
+sudo /usr/local/bin/rig default 4.6.2
+```
+
+`rig list` now shows both versions, with the asterisk on 4.6.2:
+
+```{bash}
+#| class-source: instance
+#| eval: false
+#| code-fold: false
+rig list
+```
+
+::: {style="font-style: italic;"}
+
+```{verbatim}
+* name   version  aliases
+------------------------------------------
+  4.6.1
+* 4.6.2
+```
+
+:::
+
+Plain `R` and `Rscript` now run 4.6.2:
+
+```{bash}
+#| class-source: instance
+#| eval: false
+#| code-fold: false
+R --version | head -1
+```
+
+::: {style="font-style: italic;"}
+
+```{verbatim}
+R version 4.6.2 (2026-10-29) -- "Diversified Portfolio"
+```
+
+:::
+
+4.6.1 stays in `/opt/R/4.6.1`, so `sudo /usr/local/bin/rig default 4.6.1` switches back if a project needs the older version.
+
 #### R on Ubuntu
 
 `rig` is one way to get R. For an Ubuntu machine (a local workstation, or an Ubuntu AMI instead of Amazon Linux), CRAN publishes its own `apt` repository. It tracks the current release (R 4.6.1 as of this writing). Add CRAN's signing key and repository, then install `r-base`:
