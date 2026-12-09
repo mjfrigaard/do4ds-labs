@@ -10,7 +10,7 @@ source("_common.R")
 #| label: co_box_rev
 #| echo: false
 #| results: asis
-#| eval: true
+#| eval: false
 co_box(
   color = "o",
   look = "default", 
@@ -399,6 +399,44 @@ Swap:             0B          0B          0B
 ```
 
 :::
+
+To check that, we start the R API again in `~/penguin-api/r` (`export USE_S3=true`, then `Rscript plumber.R`) and open a second SSH session while it runs. The API still responds:
+
+```{bash}
+#| class-source: instance
+#| eval: false
+#| code-fold: false
+curl http://127.0.0.1:8080/ping
+```
+
+::: {style="font-style: italic;"}
+
+```{verbatim}
+{"status":["alive"],"timestamp":["2026-12-09 14:24:18"]}
+```
+
+:::
+
+And `free -h` shows it running with no swap:
+
+```{bash}
+#| class-source: instance
+#| eval: false
+#| code-fold: false
+free -h
+```
+
+::: {style="font-style: italic;"}
+
+```{verbatim}
+               total        used        free      shared  buff/cache   available
+Mem:           911Mi       592Mi        70Mi        68Mi       248Mi       110Mi
+Swap:             0B          0B          0B
+```
+
+:::
+
+The API uses about 270Mi more than the idle instance above, and 110Mi is still available. That's enough to serve predictions, but not enough to compile packages again.
 
 Running out of memory here was a build time problem, not a runtime one. Once the compiled packages exist, running them day to day doesn't need the extra headroom.
 
