@@ -47,7 +47,7 @@ co_box(
   hsize = "1.10",
   size = "1.00",
   header = "Tip: one key per machine",
-  fold = FALSE,
+  fold = TRUE,
   contents = "Naming keys after the machine that holds them (`<your-key-name>-macbook`, `<your-key-name>-desktop`) makes the entries in `authorized_keys` self-documenting. When you need to revoke access for a single device, you know exactly which line to remove."
 )
 ```
@@ -103,7 +103,7 @@ co_box(
   hsize = "1.10",
   size = "1.00",
   header = "Do I need the AWS CLI on my Mac to SSH into the EC2 instance?",
-  fold = FALSE,
+  fold = TRUE,
   contents = "
 No. To SSH into an EC2 instance, we only need:
 
@@ -158,15 +158,15 @@ The key fingerprint is:
 SHA256:XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX your-email@example.com
 The key's randomart image is:
 +--[ED25519 256]--+
-|        + *o+=o..|
-|  ...  o *.*o+*. |
-|       ..oo+ + o.|
-|      o S =.*.   |
-| o     o o +   . |
-|       .=*o o o.+|
-|   =  . . . . o =|
-|     ..     .  ..|
-|S.    Eo   . o +o|
+|     .o .        |
+|    .o * .       |
+|     .O + +      |
+| o ..+ = X       |
+|  =.o E S =      |
+|..=o+o   o .     |
+|+..*+o.   o      |
+|=o++.o   .       |
+|++=+...          |
 +----[SHA256]-----+
 ```
 
@@ -254,21 +254,24 @@ Are you sure you want to continue connecting (yes/no/[fingerprint])? yes
 
 This prompt is the [host key verification](aws-ssh-ec2.qmd#host-key-verification) we saw on the first login. The MacBook has no record of this server yet, so it can't confirm we're talking to the right machine.
 
-We answer `yes` only after checking the fingerprint against the host keys in the instance's system log. The AWS CLI prints the log, so we run this on the machine with the `dev-deploy` profile:
+We answer `no` for now and check the fingerprint from the computer we already trust. On the laptop, log in to the instance as before and print the server's ED25519 host key fingerprint:
 
 ```{bash}
+#| class-source: instance
 #| eval: false
 #| code-fold: false
-aws ec2 get-console-output \
-  --instance-id <your-instance-id> \
-  --query 'Output' \
-  --output text \
-  --profile dev-deploy
+ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub
 ```
 
-<!-- OUTPUT: aws ec2 get-console-output --instance-id <your-instance-id> --query 'Output' --output text --profile dev-deploy (only the lines from -----BEGIN SSH HOST KEY FINGERPRINTS----- to -----END SSH HOST KEY FINGERPRINTS-----, fingerprints redacted) -->
+::: {style="font-style: italic;"}
 
-The `ED25519` fingerprint in that block should match the one in the prompt. After confirming, we see the key has been added to the list of known hosts.
+```{verbatim}
+256 SHA256:XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX root@ip-172-31-x-x.ec2.internal (ED25519)
+```
+
+:::
+
+The fingerprint should match the one in the MacBook's prompt. If it does, we connect again from the MacBook and answer `yes`. We see the key has been added to the list of known hosts.
 
 ::: {style="font-style: italic;"}
 
@@ -301,7 +304,7 @@ In the Terminal, we'll see `Last login: ...` and the `[ec2-user@ip-... ~]$` prom
 ::: {style="font-style: italic;"}
 
 ```{verbatim}
-Last login: <day> <month> <dd> <hh:mm:ss> <yyyy> from YOUR_PUBLIC_IP_ADDRESS
+Last login: <day> <month> <dd> <hh:mm:ss> <yyyy> from OUR_IP
    ,     #_
    ~\_  ####_        Amazon Linux 2
   ~~  \_#####\
@@ -402,8 +405,8 @@ co_box(
   look = "default", 
   hsize = "1.25", 
   size = "1.00", 
-  header = "Note", 
-  fold = FALSE,
+  header = "Key Pairs & Security Groups", 
+  fold = TRUE,
   contents = " 
 Key pairs are not tied to security groups. Security groups are attached to the instance separately and won't change. We're just swapping the SSH public key on the instance.
   ")
