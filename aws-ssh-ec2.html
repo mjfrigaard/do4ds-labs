@@ -6,7 +6,7 @@
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
-<meta name="dcterms.date" content="2026-12-07">
+<meta name="dcterms.date" content="2026-12-09">
 <meta name="description" content="DevOps for Data Science: Lab Solutions">
 
 <title>AWS Server Login  – DO4DS: Lab Solutions</title>
@@ -761,7 +761,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
     <div>
     <div class="quarto-title-meta-heading">Published</div>
     <div class="quarto-title-meta-contents">
-      <p class="date">2026-12-07</p>
+      <p class="date">2026-12-09</p>
     </div>
   </div>
   
@@ -773,27 +773,9 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </header>
 
 
-<div class="callout callout-style-default callout-warning no-icon callout-titled">
-<div class="callout-header d-flex align-content-center" data-bs-toggle="collapse" data-bs-target=".callout-1-contents" aria-controls="callout-1" aria-expanded="true" aria-label="Toggle callout">
-<div class="callout-icon-container">
-<i class="callout-icon no-icon"></i>
-</div>
-<div class="callout-title-container flex-fill">
-<span class="screen-reader-only">Warning</span><span style="font-weight: bold; font-size: 1.25em;">Caution</span>
-</div>
-<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
-</div>
-<div id="callout-1" class="callout-1-contents callout-collapse collapse show">
-<div class="callout-body-container callout-body">
-<div style="font-size: 1.00em; color: var(--callout-body-color, #282b2d);">
-<p>This chapter is under review. Thank you for your patience.</p>
-</div>
-</div>
-</div>
-</div>
 <p>This chapter covers logging into our AWS EC2 server via SSH. We covered getting set up with AWS in <a href="./aws-ec2.html">Stand up an EC2 instance</a>, but we’ll start this lab from the AWS <strong>Console Home</strong>. We can see our previous labs have already added the S3, EC2, and IAM widgets to the <strong>Recently Visited</strong> section:</p>
 <div class="callout callout-style-default callout-important no-icon callout-titled">
-<div class="callout-header d-flex align-content-center" data-bs-toggle="collapse" data-bs-target=".callout-2-contents" aria-controls="callout-2" aria-expanded="true" aria-label="Toggle callout">
+<div class="callout-header d-flex align-content-center" data-bs-toggle="collapse" data-bs-target=".callout-1-contents" aria-controls="callout-1" aria-expanded="true" aria-label="Toggle callout">
 <div class="callout-icon-container">
 <i class="callout-icon no-icon"></i>
 </div>
@@ -802,7 +784,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
 </div>
-<div id="callout-2" class="callout-2-contents callout-collapse collapse show">
+<div id="callout-1" class="callout-1-contents callout-collapse collapse show">
 <div class="callout-body-container callout-body">
 <div style="font-size: 1.00em; color: var(--callout-body-color, #282b2d);">
 <p>Labs 7 through 9 run on Amazon Linux 2 (AL2), which reached end of life on 2026-06-30. It still works for the SSH, user, and shell commands in these labs. <a href="./aws-ec2.html#launch-ec2">Stand up an EC2 instance</a> explains why we use it, and <a href="./upgrade-al2023.html">Lab 10</a> moves the instance to Amazon Linux 2023.</p>
@@ -979,7 +961,45 @@ graph TD
 </div>
 <section id="understanding-nat" class="level3">
 <h3 class="anchored" data-anchor-id="understanding-nat">Understanding NAT</h3>
-<p>The <strong>NAT</strong> (Network Address Translation) step in the diagram is where the <strong>Internet Gateway</strong> swaps the <strong><em>public</em></strong> <strong>IPv4 address</strong> for the instance’s <strong><em>private</em></strong> <strong>IPv4 address</strong>. The private address lives inside the <strong>VPC</strong> (Virtual Private Cloud), our isolated network in AWS. When we connect via SSH to the public IP, the gateway passes that traffic on to the private IP. This separation keeps internal instance addresses hidden from the internet while still allowing secure access through the public endpoint.</p>
+<p>The <strong>NAT</strong> (Network Address Translation) step in the diagram is where the <strong>Internet Gateway</strong> swaps the <strong><em>public</em></strong> <strong>IPv4 address</strong> for the instance’s <strong><em>private</em></strong> <strong>IPv4 address</strong>. The private address lives inside the <strong>VPC</strong> (Virtual Private Cloud), our isolated network in AWS.</p>
+<p>When we connect via SSH to the public IP, the gateway passes that traffic on to the private IP. This separation keeps internal instance addresses hidden from the internet while still allowing secure access through the public endpoint.</p>
+<div class="cell" data-fig-width="8" data-layout-align="center">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">%%{init: {'theme': 'base', 'look': 'classic', 'themeVariables': {'fontFamily': 'monospace'}}}%%
+
+graph TD
+    Client(["Our Computer"])
+    PubIP("&lt;strong&gt;Public IPv4&lt;/strong&gt;:&lt;br&gt;203.0.113.42")
+    IGW["Internet&lt;br&gt;Gateway"]
+    Swap("&lt;strong&gt;NAT&lt;/strong&gt;:&lt;br&gt;swap public IP&lt;br&gt;for private IP")
+    subgraph VPC["&lt;strong&gt;VPC&lt;/strong&gt;"]
+        PrivIP("&lt;strong&gt;Private IPv4&lt;/strong&gt;:&lt;br&gt;172.31.x.x")
+        Instance("&lt;strong&gt;EC2 Instance&lt;/strong&gt;")
+    end
+
+    Client --&gt;|"&lt;em&gt;i. ssh to public IP&lt;/em&gt;"| PubIP
+    PubIP --&gt;|"&lt;em&gt;ii. arrives at&lt;/em&gt;"| IGW
+    IGW --&gt;|"&lt;em&gt;iii. translates&lt;/em&gt;"| Swap
+    Swap --&gt;|"&lt;em&gt;iv. passes on to&lt;/em&gt;"| PrivIP
+    PrivIP --&gt; Instance
+
+    style Client fill:#E8E8E8,stroke:#333,stroke-width:1px,color:#000
+    style PubIP fill:#E8A33D,stroke:#000,stroke-width:2px,color:#000
+    style IGW fill:#E8A33D,stroke:#000,stroke-width:2px,color:#000
+    style Swap fill:#E8A33D,stroke:#000,stroke-width:1px,color:#000
+    style VPC fill:#1B2A41,stroke:#fff,stroke-width:2px,color:#fff
+    style PrivIP fill:#5B8C5A,stroke:#fff,stroke-width:2px,color:#fff
+    style Instance fill:#D2562B,stroke:#fff,stroke-width:2px,color:#fff
+</pre>
+</div>
+<p></p><figcaption> Connection via SSH to public IP</figcaption> </figure><p></p>
+</div>
+</div>
+</div>
 </section>
 </section>
 <section id="using-your-ssh-key" class="level2">
@@ -1053,7 +1073,7 @@ graph LR
 <span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>Are you sure you want to continue connecting (yes/no/[fingerprint])?</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>This is SSH verifying the server’s public key fingerprint to prevent man-in-the-middle attacks. When we type <code>yes</code>, SSH stores the host key in <code>~/.ssh/known_hosts</code> so it won’t ask again on future connections.</p>
-<p>For an EC2 instance we just created, the risk is low. We can still check the fingerprint against the host keys printed in the instance’s system log (see <a href="./manage-ssh-keys.html">Managing SSH Keys</a>).</p>
+<p>For an EC2 instance we just created, the risk is low. We can still check the fingerprint from a computer that already has a trusted connection (see <a href="./manage-ssh-keys.html#check-the-fingerprint">Check the fingerprint</a>).</p>
 </section>
 <section id="successful-connection" class="level4">
 <h4 class="anchored" data-anchor-id="successful-connection">Successful connection</h4>
