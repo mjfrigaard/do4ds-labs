@@ -10,7 +10,7 @@ source("_common.R")
 #| label: co_box_rev
 #| echo: false
 #| results: asis
-#| eval: true
+#| eval: false
 co_box(
   color = "o",
   look = "default", 
@@ -46,14 +46,13 @@ graph TD
     Laptop(["<strong>Laptop</strong><br/><em>(Hardware)</em>"])
     OS("<strong>Operating System</strong><br/><em>(macOS, Linux,<br>Windows)</em>")
     Shell("<strong>Shell</strong><br/><em>(bash, zsh, fish)</em>")
-    Terminal("<strong>Terminal</strong><br/><em>(Application)</em>")
-    Theme("<strong>Theme Manager</strong><br/><em>(Appearance settings)</em>")
+    Theme("<strong>Theme Manager</strong><br/><em>(Prezto, Oh My Zsh)</em>")
+    Terminal("<strong>Terminal</strong><br/><em>(iTerm2, Terminal)</em>")
 
     Laptop --> OS
-    OS --> Shell
-    OS --> Theme
-    Shell --> Terminal
-    Theme --> Terminal
+    OS --> Terminal
+    Terminal -->|runs| Shell
+    Theme -->|configures| Shell
 
     style Laptop fill:#5B8C5A,stroke:#000000,stroke-width:1px,color:#ffffff
     style OS fill:#1B2A41,stroke:#000000,stroke-width:1px,color:#ffffff
@@ -69,13 +68,13 @@ graph TD
 
 **Never.** A private key is like the password to our entire identity on remote systems. If someone gains access to it, they can impersonate us, access our servers, and compromise our systems.
 
-The only place a private key should exist is on machines we own and control. If we suspect a private key has been compromised, generate a new key pair immediately and update the corresponding public key on all remote systems.
+The only place a private key should exist is the machine where we created it. If we suspect a private key has been compromised, generate a new key pair immediately and replace the old public key in `authorized_keys` on every remote system.
 
 ### Public keys
 
 > "*What is it about SSH public keys that makes them safe to share?*"
 
-SSH public keys are safe to share because the math behind each key pair (typically Ed25519 or RSA) only works in one direction: given a public key, it's computationally infeasible to calculate the corresponding private key. A server uses our public key to verify signatures that only our private key can create, so we can distribute the public key anywhere (GitHub, servers, etc.) without exposing the private key.
+SSH public keys are safe to share because the math behind each key pair (typically Ed25519 or RSA) only works in one direction. Given a public key, it's computationally infeasible to calculate the corresponding private key. A server uses our public key to verify signatures that only our private key can create. We can share the public key anywhere (GitHub, servers, etc.) without exposing the private key.
 
 ## SSH Key Authentication Flow
 
@@ -113,7 +112,7 @@ sequenceDiagram
 
 ## Recap
 
-1. A private key never moves and is never shared. It should only exist on machines we own and control. If we suspect it's been compromised, we generate a new key pair and replace the old public key in `authorized_keys` on every remote system.
+1. A private key never moves and is never shared. It should only exist on the machine where we created it. If we suspect it's been compromised, we generate a new key pair and replace the old public key in `authorized_keys` on every remote system.
 
 2. A public key is safe to share because the relationship only runs in one direction. It's computationally infeasible to calculate the private key from the public key.
 
