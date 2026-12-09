@@ -106,7 +106,40 @@ graph TD
 
 ### Understanding NAT
 
-The **NAT** (Network Address Translation) step in the diagram is where the **Internet Gateway** swaps the ***public*** **IPv4 address** for the instance's ***private*** **IPv4 address**. The private address lives inside the **VPC** (Virtual Private Cloud), our isolated network in AWS. When we connect via SSH to the public IP, the gateway passes that traffic on to the private IP. This separation keeps internal instance addresses hidden from the internet while still allowing secure access through the public endpoint.
+The **NAT** (Network Address Translation) step in the diagram is where the **Internet Gateway** swaps the ***public*** **IPv4 address** for the instance's ***private*** **IPv4 address**. The private address lives inside the **VPC** (Virtual Private Cloud), our isolated network in AWS. 
+
+When we connect via SSH to the public IP, the gateway passes that traffic on to the private IP. This separation keeps internal instance addresses hidden from the internet while still allowing secure access through the public endpoint.
+
+```{mermaid}
+%%| fig-cap: 'Connection via SSH to public IP'
+%%| fig-width: 8.0
+%%| fig-align: 'center'
+%%{init: {'theme': 'base', 'look': 'classic', 'themeVariables': {'fontFamily': 'monospace'}}}%%
+
+graph TD
+    Client(["Our Computer"])
+    PubIP("<strong>Public IPv4</strong>:<br>203.0.113.42")
+    IGW["Internet<br>Gateway"]
+    Swap("<strong>NAT</strong>:<br>swap public IP<br>for private IP")
+    subgraph VPC["<strong>VPC</strong>"]
+        PrivIP("<strong>Private IPv4</strong>:<br>172.31.x.x")
+        Instance("<strong>EC2 Instance</strong>")
+    end
+
+    Client -->|"<em>i. ssh to public IP</em>"| PubIP
+    PubIP -->|"<em>ii. arrives at</em>"| IGW
+    IGW -->|"<em>iii. translates</em>"| Swap
+    Swap -->|"<em>iv. passes on to</em>"| PrivIP
+    PrivIP --> Instance
+
+    style Client fill:#E8E8E8,stroke:#333,stroke-width:1px,color:#000
+    style PubIP fill:#E8A33D,stroke:#000,stroke-width:2px,color:#000
+    style IGW fill:#E8A33D,stroke:#000,stroke-width:2px,color:#000
+    style Swap fill:#E8A33D,stroke:#000,stroke-width:1px,color:#000
+    style VPC fill:#1B2A41,stroke:#fff,stroke-width:2px,color:#fff
+    style PrivIP fill:#5B8C5A,stroke:#fff,stroke-width:2px,color:#fff
+    style Instance fill:#D2562B,stroke:#fff,stroke-width:2px,color:#fff
+```
 
 ## Using Your SSH Key
 
@@ -195,7 +228,7 @@ Are you sure you want to continue connecting (yes/no/[fingerprint])?
 
 This is SSH verifying the server's public key fingerprint to prevent man-in-the-middle attacks. When we type `yes`, SSH stores the host key in `~/.ssh/known_hosts` so it won't ask again on future connections.
 
-For an EC2 instance we just created, the risk is low. We can still check the fingerprint against the host keys printed in the instance's system log (see [Managing SSH Keys](manage-ssh-keys.qmd)).
+For an EC2 instance we just created, the risk is low. We can still check the fingerprint against the host keys printed in the instance's system log (see [Check the fingerprint](manage-ssh-keys.qmd#check-the-fingerprint)).
 
 #### Successful connection
 
