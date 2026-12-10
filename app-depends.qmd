@@ -138,7 +138,7 @@ That's the copy `dnf` depends on, so upgrading it in place is off the table. The
 graph TD
     Check{"<strong>python3 --version</strong><br/>3.11 or newer?"}
     Yes("Use it directly")
-    Build("Build into<br/><strong>/opt/python/3.12.1</strong>")
+    Build("Build into<br/><strong>/opt/python/3.12.16</strong>")
     Venv("<strong>/opt/myapp/.venv</strong>")
     Sys["<strong>/usr/bin/python3</strong><br/><em>3.9, owned by dnf</em>"]
 
@@ -196,13 +196,13 @@ Complete!
 
 ### Downloading the source
 
-Next, download the Python 3.12.1 source code with `wget`:
+Next, download the Python 3.12.16 source code with `wget`:
 
 ```{bash}
 #| class-source: instance
 #| eval: false
 #| code-fold: false
-wget https://www.python.org/ftp/python/3.12.1/Python-3.12.1.tgz
+wget https://www.python.org/ftp/python/3.12.16/Python-3.12.16.tgz
 ```
 
 `wget` prints the HTTP request and the server's response. `200 OK` means the download worked:
@@ -210,16 +210,16 @@ wget https://www.python.org/ftp/python/3.12.1/Python-3.12.1.tgz
 ::: {style="font-style: italic;"}
 
 ```{verbatim}
---2026-11-23 16:30:01--  https://www.python.org/ftp/python/3.12.1/Python-3.12.1.tgz
-Resolving www.python.org (www.python.org)... 151.101.0.223, 151.101.64.223, 151.101.128.223, ...
-Connecting to www.python.org (www.python.org)|151.101.0.223|:443... connected.
+--2026-12-10 07:54:57--  https://www.python.org/ftp/python/3.12.16/Python-3.12.16.tgz
+Resolving www.python.org (www.python.org)... 151.101.192.223, 151.101.0.223, 151.101.64.223, ...
+Connecting to www.python.org (www.python.org)|151.101.192.223|:443... connected.
 HTTP request sent, awaiting response... 200 OK
-Length: 27053241 (26M) [application/octet-stream]
-Saving to: ‘Python-3.12.1.tgz’
+Length: 27310261 (26M) [application/octet-stream]
+Saving to: ‘Python-3.12.16.tgz’
 
-Python-3.12.1.tgz              100%[==================================================>]  25.80M  71.7MB/s    in 0.4s
+Python-3.12.16.tgz     100%[============================>]  26.04M  --.-KB/s    in 0.08s
 
-2026-11-23 16:30:01 (71.7 MB/s) - ‘Python-3.12.1.tgz’ saved [27053241/27053241]
+2026-12-10 07:54:57 (320 MB/s) - ‘Python-3.12.16.tgz’ saved [27310261/27310261]
 ```
 
 :::
@@ -230,16 +230,16 @@ The download is a compressed archive (`.tgz`). Extract it with `tar`:
 #| class-source: instance
 #| eval: false
 #| code-fold: false
-tar xzf Python-3.12.1.tgz
+tar xzf Python-3.12.16.tgz
 ```
 
-`tar` prints nothing when it succeeds. It leaves a new `Python-3.12.1` folder next to the archive, so move into it:
+`tar` prints nothing when it succeeds. It leaves a new `Python-3.12.16` folder next to the archive, so move into it:
 
 ```{bash}
 #| class-source: instance
 #| eval: false
 #| code-fold: false
-cd Python-3.12.1
+cd Python-3.12.16
 ```
 
 ### Configuring and compiling
@@ -250,7 +250,7 @@ cd Python-3.12.1
 #| class-source: instance
 #| eval: false
 #| code-fold: false
-sudo ./configure --prefix=/opt/python/3.12.1 --enable-optimizations
+sudo ./configure --prefix=/opt/python/3.12.16 --enable-optimizations
 ```
 
 ::: {style="font-style: italic;"}
@@ -263,7 +263,7 @@ config.status: ...
 
 :::
 
-Finally, `make altinstall` compiles Python and installs it into `/opt/python/3.12.1`. On a `t3.micro` this step takes 20 to 30 minutes (see the note below):
+Finally, `make altinstall` compiles Python and installs it into `/opt/python/3.12.16`. On a `t3.micro` this step takes 20 to 30 minutes (see the note below):
 
 ```{bash}
 #| class-source: instance
@@ -287,7 +287,7 @@ co_box(
   contents = "
 `--enable-optimizations`, passed to `./configure` above, is what triples the compile time. It builds Python twice: once to produce an instrumented interpreter, then runs it against Python's own test suite to record which code paths get hit most, then rebuilds using that profile data to optimize those paths (profile guided optimization, or PGO). It also turns on link time optimization (LTO). On a `t3.micro` the whole thing takes 20 to 30 minutes with the CPU pegged.
 
-PGO speeds up the finished interpreter (how fast it runs Python code after it's installed), not the build. It typically buys 10 to 20 percent on CPU bound benchmarks. An app that spends its time waiting on subprocesses or disk and network I/O isn't CPU bound, so you wouldn't notice that speedup in practice. Drop the flag (`sudo ./configure --prefix=/opt/python/3.12.1`) and the build finishes in a few minutes with a standard, unoptimized interpreter.
+PGO speeds up the finished interpreter (how fast it runs Python code after it's installed), not the build. It typically buys 10 to 20 percent on CPU bound benchmarks. An app that spends its time waiting on subprocesses or disk and network I/O isn't CPU bound, so you wouldn't notice that speedup in practice. Drop the flag (`sudo ./configure --prefix=/opt/python/3.12.16`) and the build finishes in a few minutes with a standard, unoptimized interpreter.
 
 If `make` dies partway through with an out of memory error, see [Instance Size](instance-size.qmd) for what that means and how to work around it on a small instance.
 
@@ -301,10 +301,10 @@ The output scrolls for a long time. In the last lines, `make` creates the manual
 ::: {style="font-style: italic;"}
 
 ```{verbatim}
-Creating directory /opt/python/3.12.1/share/man
-Creating directory /opt/python/3.12.1/share/man/man1
+Creating directory /opt/python/3.12.16/share/man
+Creating directory /opt/python/3.12.16/share/man/man1
 /usr/bin/install -c -m 644 ./Misc/python.man \
-    /opt/python/3.12.1/share/man/man1/python3.12.1
+    /opt/python/3.12.16/share/man/man1/python3.12.1
 if test "xupgrade" != "xno"  ; then \
     case upgrade in \
         upgrade) ensurepip="--altinstall --upgrade" ;; \
@@ -313,22 +313,22 @@ if test "xupgrade" != "xno"  ; then \
      ./python -E -m ensurepip \
         $ensurepip --root=/ ; \
 fi
-Looking in links: /tmp/tmp2ltxc2r9
-Processing /tmp/tmp2ltxc2r9/pip-23.2.1-py3-none-any.whl
+Looking in links: /tmp/tmp53hda0fv
+Processing /tmp/tmp53hda0fv/pip-25.0.1-py3-none-any.whl
 Installing collected packages: pip
-  WARNING: The script pip3.12 is installed in '/opt/python/3.12.1/bin' which is not on PATH.
+  WARNING: The script pip3.12 is installed in '/opt/python/3.12.16/bin' which is not on PATH.
   Consider adding this directory to PATH or, if you prefer to suppress this warning, use --no-warn-script-location.
-Successfully installed pip-23.2.1
-WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv
+Successfully installed pip-25.0.1
+WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager, possibly rendering your system unusable. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv. Use the --root-user-action option if you know what you are doing and want to suppress this warning.
 ```
 
 :::
 
-`Successfully installed pip-23.2.1` means the build worked, and neither warning is a problem here:
+`Successfully installed pip-25.0.1` means the build worked, and neither warning is a problem here:
 
-* `not on PATH`: the shell doesn't look in `/opt/python/3.12.1/bin` yet. [Finding your language installations](#finding-your-language-installations) below adds it.
+* `not on PATH`: the shell doesn't look in `/opt/python/3.12.16/bin` yet. [Finding your language installations](#finding-your-language-installations) below adds it.
 
-* `Running pip as the 'root' user`: `sudo make` runs the whole build as `root`, so `pip` installed itself as `root` too. It went into `/opt/python/3.12.1`, not the system Python, so `dnf` is unaffected. The advice still applies to everything after this: install packages into a virtual environment, never with `sudo pip`.
+* `Running pip as the 'root' user`: `sudo make` runs the whole build as `root`, so `pip` installed itself as `root` too. It went into `/opt/python/3.12.16`, not the system Python, so `dnf` is unaffected. The advice still applies to everything after this: install packages into a virtual environment, never with `sudo pip`.
 
 The `--prefix` option we gave `./configure` keeps the install self contained. `altinstall` installs `python3.12` without also writing a `python3` symlink that would shadow the system copy.
 
@@ -340,13 +340,13 @@ Confirm you got what you asked for:
 #| class-source: instance
 #| eval: false
 #| code-fold: false
-/opt/python/3.12.1/bin/python3.12 --version
+/opt/python/3.12.16/bin/python3.12 --version
 ```
 
 ::: {style="font-style: italic;"}
 
 ```{verbatim}
-Python 3.12.1
+Python 3.12.16
 ```
 
 :::
@@ -357,7 +357,7 @@ Then confirm the `ssl` module was built. `pip` needs it to download packages fro
 #| class-source: instance
 #| eval: false
 #| code-fold: false
-/opt/python/3.12.1/bin/python3.12 -c 'import ssl; print(ssl.OPENSSL_VERSION)'
+/opt/python/3.12.16/bin/python3.12 -c 'import ssl; print(ssl.OPENSSL_VERSION)'
 ```
 
 ::: {style="font-style: italic;"}
@@ -388,17 +388,17 @@ On AL2023, `openssl-devel` is OpenSSL 3, which Python 3.12 builds against withou
 
 > `sudo dnf install -y openssl-devel`
 >
-> `cd ~/Python-3.12.1`
+> `cd ~/Python-3.12.16`
 >
-> `sudo ./configure --prefix=/opt/python/3.12.1 --enable-optimizations`
+> `sudo ./configure --prefix=/opt/python/3.12.16 --enable-optimizations`
 >
 > `sudo make altinstall`
 
-You don't need to redownload the source or delete the existing `/opt/python/3.12.1` tree; `altinstall` overwrites in place.
+You don't need to redownload the source or delete the existing `/opt/python/3.12.16` tree; `altinstall` overwrites in place.
 
 Confirm the module built this time before retrying the venv:
 
-`/opt/python/3.12.1/bin/python3.12 -c 'import ssl; print(ssl.OPENSSL_VERSION)'`
+`/opt/python/3.12.16/bin/python3.12 -c 'import ssl; print(ssl.OPENSSL_VERSION)'`
 
 That should print an OpenSSL 3 version string, not a traceback.
   "
@@ -451,7 +451,7 @@ which python3
 
 If a command isn't found, the executable is almost always on the box, just not in one of those directories. Adding it is a matter of putting the directory in `PATH` in a startup file, so the change survives a new login.
 
-Say we want to use Python 3.12.1: 
+Say we want to use Python 3.12.16: 
 
 ```{bash}
 #| class-source: instance
@@ -464,7 +464,7 @@ tree /opt/python/ -L 2
 
 ```{verbatim}
 /opt/python/
-└── 3.12.1
+└── 3.12.16
     ├── bin
     ├── include
     ├── lib
@@ -481,7 +481,7 @@ Add its `bin` directory to the front of `PATH` in `~/.bashrc`, then reload the f
 #| class-source: instance
 #| eval: false
 #| code-fold: false
-echo 'export PATH="/opt/python/3.12.1/bin:$PATH"' >> ~/.bashrc
+echo 'export PATH="/opt/python/3.12.16/bin:$PATH"' >> ~/.bashrc
 ```
 
 
@@ -504,7 +504,7 @@ echo $PATH
 ::: {style="font-style: italic;"}
 
 ```{verbatim}
-/opt/python/3.12.1/bin:/home/ec2-user/.local/bin:/home/ec2-user/bin:/usr/local/bin:/usr/bin:/usr/local/sbin:/usr/sbin
+/opt/python/3.12.16/bin:/home/ec2-user/.local/bin:/home/ec2-user/bin:/usr/local/bin:/usr/bin:/usr/local/sbin:/usr/sbin
 ```
 
 :::
@@ -526,7 +526,7 @@ which python3
 
 :::
 
-That's `altinstall` doing its job. It installed `python3.12` into `/opt/python/3.12.1/bin`, but not a `python3`, so the shell finds no `python3` there and keeps searching until it reaches `/usr/bin`. Ask for the versioned name instead:
+That's `altinstall` doing its job. It installed `python3.12` into `/opt/python/3.12.16/bin`, but not a `python3`, so the shell finds no `python3` there and keeps searching until it reaches `/usr/bin`. Ask for the versioned name instead:
 
 ```{bash}
 #| class-source: instance
@@ -538,7 +538,7 @@ which python3.12
 ::: {style="font-style: italic;"}
 
 ```{verbatim}
-/opt/python/3.12.1/bin/python3.12
+/opt/python/3.12.16/bin/python3.12
 ```
 
 :::
@@ -591,7 +591,7 @@ The `-s` flag makes it symbolic, and the real path always comes first:
 #| class-source: instance
 #| eval: false
 #| code-fold: false
-sudo ln -s /opt/python/3.12.1/bin/python3.12 /usr/local/bin/python3
+sudo ln -s /opt/python/3.12.16/bin/python3.12 /usr/local/bin/python3
 ```
 
 Confirm the link points where you expect:
@@ -606,7 +606,7 @@ ls -l /usr/local/bin/python3
 ::: {style="font-style: italic;"}
 
 ```{verbatim}
-lrwxrwxrwx. 1 root root 33 Nov 23 17:46 /usr/local/bin/python3 -> /opt/python/3.12.1/bin/python3.12
+lrwxrwxrwx. 1 root root 34 Dec 10 08:25 /usr/local/bin/python3 -> /opt/python/3.12.16/bin/python3.12
 ```
 
 :::
@@ -639,7 +639,7 @@ which python3
 graph TD
     User(["User types:<br/><code>python3</code>"])
     Link("<strong>/usr/local/bin/python3</strong>")
-    Points("<strong>/opt/python/3.12.1/<br>bin/python3.12</strong>")
+    Points("<strong>/opt/python/3.12.16/<br>bin/python3.12</strong>")
     Real("<strong>Actual binary</strong>")
 
     User --"Shell finds symlink"--> Link
@@ -679,7 +679,7 @@ graph TD
     Bin("<strong>/bin</strong> or<br><strong>/usr/bin</strong>")
     Local("<strong>/usr/local/bin</strong>")
     Opt("<strong>/opt</strong>")
-    OptPy("<strong>/opt/python/3.12.1</strong>")
+    OptPy("<strong>/opt/python/3.12.16</strong>")
     OptR("<strong>/opt/R/4.6.1</strong>")
     Etc("<strong>/etc</strong>")
     Log("<strong>/var/log</strong>")
@@ -719,7 +719,7 @@ The safer pattern is to install your own Python into `/opt` and leave the system
 #| class-source: instance
 #| eval: false
 #| code-fold: false
-/opt/python/3.12.1/bin/python3.12 -m venv ~/my-app/venv
+/opt/python/3.12.16/bin/python3.12 -m venv ~/my-app/venv
 ```
 
 Activate the virtual environment:
@@ -731,7 +731,7 @@ Activate the virtual environment:
 source ~/my-app/venv/bin/activate
 ```
 
-The prompt gains a `(venv)` prefix. Inside the environment, plain `python` is the 3.12.1 copy:
+The prompt gains a `(venv)` prefix. Inside the environment, plain `python` is the 3.12.16 copy:
 
 ```{bash}
 #| class-source: instance
@@ -744,7 +744,7 @@ which python
 ::: {style="font-style: italic;"}
 
 ```{verbatim}
-Python 3.12.1
+Python 3.12.16
 ~/my-app/venv/bin/python
 ```
 
@@ -813,7 +813,7 @@ uv python find 3.12
 ::: {style="font-style: italic;"}
 
 ```{verbatim}
-/opt/python/3.12.1/bin/python3.12
+/opt/python/3.12.16/bin/python3.12
 ```
 
 :::
@@ -828,7 +828,7 @@ Create a project with `uv init`. The `--python` option pins the project to the `
 #| class-source: instance
 #| eval: false
 #| code-fold: false
-uv init --python /opt/python/3.12.1/bin/python3.12 ~/uv-app
+uv init --python /opt/python/3.12.16/bin/python3.12 ~/uv-app
 cd ~/uv-app
 ```
 
@@ -852,15 +852,15 @@ uv add requests
 ::: {style="font-style: italic;"}
 
 ```{verbatim}
-Using CPython 3.12.1 interpreter at: /opt/python/3.12.1/bin/python3.12
+Using CPython 3.12.16 interpreter at: /opt/python/3.12.16/bin/python3.12
 Creating virtual environment at: .venv
-Resolved 6 packages in 221ms
+Resolved 6 packages in 100ms
       Built uv-app @ file:///home/ec2-user/uv-app
-Prepared 6 packages in 64ms
-Installed 6 packages in 87ms
+Prepared 2 packages in 22ms
+Installed 6 packages in 22ms
  + certifi==2026.11.20
  + charset-normalizer==3.5.3
- + idna==3.20
+ + idna==3.21
  + requests==2.34.2
  + urllib3==2.8.0
  + uv-app==0.1.0 (from file:///home/ec2-user/uv-app)
@@ -883,7 +883,7 @@ uv run python -c 'import requests; print(requests.__version__)'
 ::: {style="font-style: italic;"}
 
 ```{verbatim}
-Python 3.12.1
+Python 3.12.16
 2.34.2
 ```
 
@@ -1219,7 +1219,7 @@ These three account for most failed installs of the `curl`, `openssl`, and `xml2
 
 graph TD
     SysPy["System Python<br/><em>owned by OS</em>"]
-    OptPy(["Your Python<br/><strong>/opt/python/3.12.1</strong><br/><em>isolated version</em>"])
+    OptPy(["Your Python<br/><strong>/opt/python/3.12.16</strong><br/><em>isolated version</em>"])
     Venv("Virtual Env<br/><strong>~/my-app/venv</strong><br/><em>project packages</em>")
 
     SysPy -->|"leave untouched"| SysTools("dnf, AWS CLI,<br/>OS internal tools")
