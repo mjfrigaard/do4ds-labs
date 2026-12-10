@@ -6,7 +6,7 @@
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
-<meta name="dcterms.date" content="2026-12-09">
+<meta name="dcterms.date" content="2026-12-10">
 <meta name="description" content="DevOps for Data Science: Lab Solutions">
 
 <title>Lab 8: The Command Line – DO4DS: Lab Solutions</title>
@@ -701,7 +701,7 @@ ul.task-list li input[type="checkbox"] {
     <div>
     <div class="quarto-title-meta-heading">Published</div>
     <div class="quarto-title-meta-contents">
-      <p class="date">2026-12-09</p>
+      <p class="date">2026-12-10</p>
     </div>
   </div>
   
@@ -713,31 +713,13 @@ ul.task-list li input[type="checkbox"] {
 </header>
 
 
-<div class="callout callout-style-default callout-warning no-icon callout-titled">
-<div class="callout-header d-flex align-content-center" data-bs-toggle="collapse" data-bs-target=".callout-1-contents" aria-controls="callout-1" aria-expanded="true" aria-label="Toggle callout">
-<div class="callout-icon-container">
-<i class="callout-icon no-icon"></i>
-</div>
-<div class="callout-title-container flex-fill">
-<span class="screen-reader-only">Warning</span><span style="font-weight: bold; font-size: 1.25em;">Caution</span>
-</div>
-<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
-</div>
-<div id="callout-1" class="callout-1-contents callout-collapse collapse show">
-<div class="callout-body-container callout-body">
-<div style="font-size: 1.00em; color: var(--callout-body-color, #282b2d);">
-<p>This chapter is under review. Thank you for your patience.</p>
-</div>
-</div>
-</div>
-</div>
 <p>This lab answers the comprehension questions from <a href="https://do4ds.com/chapters/sec2/2-2-cmd-line.html">Chapter 8</a> of DO4DS (The Command Line) and illustrates how SSH key authentication works. <a href="./lab07.html">Lab 7</a> launched an Amazon Linux 2 (AL2) instance on EC2. The DO4DS lab <a href="https://do4ds.com/chapters/sec2/2-2-cmd-line.html#lab-log-in-to-the-server">logs in to the server</a> with the <code>.pem</code> key, then creates our own SSH key. This book splits the lab into two chapters:</p>
 <ol type="1">
 <li><p><a href="./aws-ssh-ec2.html">AWS Server Login</a>: read the instance details, connect with the <code>aws-dev.pem</code> key, and fix a failed connection. Then add a regular SSH key for routine access.</p></li>
 <li><p><a href="./manage-ssh-keys.html">Managing SSH Key Pairs</a>: log in from a second machine with its own key, replace an AWS key pair, and set up an SSH config.</p></li>
 </ol>
 <div class="callout callout-style-default callout-important no-icon callout-titled">
-<div class="callout-header d-flex align-content-center" data-bs-toggle="collapse" data-bs-target=".callout-2-contents" aria-controls="callout-2" aria-expanded="true" aria-label="Toggle callout">
+<div class="callout-header d-flex align-content-center" data-bs-toggle="collapse" data-bs-target=".callout-1-contents" aria-controls="callout-1" aria-expanded="true" aria-label="Toggle callout">
 <div class="callout-icon-container">
 <i class="callout-icon no-icon"></i>
 </div>
@@ -746,7 +728,7 @@ ul.task-list li input[type="checkbox"] {
 </div>
 <div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
 </div>
-<div id="callout-2" class="callout-2-contents callout-collapse collapse show">
+<div id="callout-1" class="callout-1-contents callout-collapse collapse show">
 <div class="callout-body-container callout-body">
 <div style="font-size: 1.00em; color: var(--callout-body-color, #282b2d);">
 <p>Labs 7 through 9 run on Amazon Linux 2 (AL2), which reached end of life on 2026-06-30. It still works for the SSH, user, and shell commands in these labs. <a href="./aws-ec2.html#launch-ec2">Stand up an EC2 instance</a> explains why we use it, and <a href="./upgrade-al2023.html">Lab 10</a> moves the instance to Amazon Linux 2023.</p>
@@ -773,14 +755,13 @@ graph TD
     Laptop(["&lt;strong&gt;Laptop&lt;/strong&gt;&lt;br/&gt;&lt;em&gt;(Hardware)&lt;/em&gt;"])
     OS("&lt;strong&gt;Operating System&lt;/strong&gt;&lt;br/&gt;&lt;em&gt;(macOS, Linux,&lt;br&gt;Windows)&lt;/em&gt;")
     Shell("&lt;strong&gt;Shell&lt;/strong&gt;&lt;br/&gt;&lt;em&gt;(bash, zsh, fish)&lt;/em&gt;")
-    Terminal("&lt;strong&gt;Terminal&lt;/strong&gt;&lt;br/&gt;&lt;em&gt;(Application)&lt;/em&gt;")
-    Theme("&lt;strong&gt;Theme Manager&lt;/strong&gt;&lt;br/&gt;&lt;em&gt;(Appearance settings)&lt;/em&gt;")
+    Theme("&lt;strong&gt;Theme Manager&lt;/strong&gt;&lt;br/&gt;&lt;em&gt;(Prezto, Oh My Zsh)&lt;/em&gt;")
+    Terminal("&lt;strong&gt;Terminal&lt;/strong&gt;&lt;br/&gt;&lt;em&gt;(iTerm2, Terminal)&lt;/em&gt;")
 
     Laptop --&gt; OS
-    OS --&gt; Shell
-    OS --&gt; Theme
-    Shell --&gt; Terminal
-    Theme --&gt; Terminal
+    OS --&gt; Terminal
+    Terminal --&gt;|runs| Shell
+    Theme --&gt;|configures| Shell
 
     style Laptop fill:#5B8C5A,stroke:#000000,stroke-width:1px,color:#ffffff
     style OS fill:#1B2A41,stroke:#000000,stroke-width:1px,color:#ffffff
@@ -801,14 +782,14 @@ graph TD
 <p>“<em>Under what circumstances should you move or share your SSH private key? (Hint: this is a trick question.)</em>”</p>
 </blockquote>
 <p><strong>Never.</strong> A private key is like the password to our entire identity on remote systems. If someone gains access to it, they can impersonate us, access our servers, and compromise our systems.</p>
-<p>The only place a private key should exist is on machines we own and control. If we suspect a private key has been compromised, generate a new key pair immediately and update the corresponding public key on all remote systems.</p>
+<p>The only place a private key should exist is the machine where we created it. If we suspect a private key has been compromised, generate a new key pair immediately and replace the old public key in <code>authorized_keys</code> on every remote system.</p>
 </section>
 <section id="public-keys" class="level3">
 <h3 class="anchored" data-anchor-id="public-keys">Public keys</h3>
 <blockquote class="blockquote">
 <p>“<em>What is it about SSH public keys that makes them safe to share?</em>”</p>
 </blockquote>
-<p>SSH public keys are safe to share because the math behind each key pair (typically Ed25519 or RSA) only works in one direction: given a public key, it’s computationally infeasible to calculate the corresponding private key. A server uses our public key to verify signatures that only our private key can create, so we can distribute the public key anywhere (GitHub, servers, etc.) without exposing the private key.</p>
+<p>SSH public keys are safe to share because the math behind each key pair (typically Ed25519 or RSA) only works in one direction. Given a public key, it’s computationally infeasible to calculate the corresponding private key. A server uses our public key to verify signatures that only our private key can create. We can share the public key anywhere (GitHub, servers, etc.) without exposing the private key.</p>
 </section>
 </section>
 <section id="ssh-key-authentication-flow" class="level2">
@@ -854,7 +835,7 @@ sequenceDiagram
 <section id="recap" class="level2">
 <h2 class="anchored" data-anchor-id="recap">Recap</h2>
 <ol type="1">
-<li><p>A private key never moves and is never shared. It should only exist on machines we own and control. If we suspect it’s been compromised, we generate a new key pair and replace the old public key in <code>authorized_keys</code> on every remote system.</p></li>
+<li><p>A private key never moves and is never shared. It should only exist on the machine where we created it. If we suspect it’s been compromised, we generate a new key pair and replace the old public key in <code>authorized_keys</code> on every remote system.</p></li>
 <li><p>A public key is safe to share because the relationship only runs in one direction. It’s computationally infeasible to calculate the private key from the public key.</p></li>
 <li><p>The server never sees the private key during authentication. It checks a signature made with the private key against the public key in <code>authorized_keys</code>, which proves we own the private key without transmitting it.</p></li>
 </ol>
