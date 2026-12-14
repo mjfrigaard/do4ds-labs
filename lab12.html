@@ -6,7 +6,7 @@
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
-<meta name="dcterms.date" content="2026-12-10">
+<meta name="dcterms.date" content="2026-12-14">
 <meta name="description" content="DevOps for Data Science: Lab Solutions">
 
 <title>Lab 12: Computer Networks – DO4DS: Lab Solutions</title>
@@ -730,7 +730,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
     <div>
     <div class="quarto-title-meta-heading">Published</div>
     <div class="quarto-title-meta-contents">
-      <p class="date">2026-12-10</p>
+      <p class="date">2026-12-14</p>
     </div>
   </div>
   
@@ -742,60 +742,79 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </header>
 
 
-<div class="callout callout-style-default callout-warning no-icon callout-titled">
-<div class="callout-header d-flex align-content-center" data-bs-toggle="collapse" data-bs-target=".callout-1-contents" aria-controls="callout-1" aria-expanded="true" aria-label="Toggle callout">
+<p>This lab introduces computer networks and addresses the question: how does a request typed into a browser find the right program on a server?</p>
+<p>In <a href="./install-real-app.html">Installing a Real Application</a>, we set up the <code>baseball-trajectory</code> app as a service (with a <a href="./install-real-app.html#sec-unit-file">unit file</a> and <a href="./install-real-app.html#sec-service-account">service account</a>). Every service on our instance listens on its own port, and the security group only lets port 22 through.<a href="#fn1" class="footnote-ref" id="fnref1" role="doc-noteref"><sup>1</sup></a></p>
+<p>This lab answers the chapter’s questions about URLs, ports, and proxies. The hands on part, putting RStudio Server and JupyterHub behind one <code>nginx</code> proxy on port 80, is in <a href="./accessibility.html">Accessibility</a>.</p>
+<div class="callout callout-style-default callout-tip no-icon callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-1-contents" aria-controls="callout-1" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
 <i class="callout-icon no-icon"></i>
 </div>
 <div class="callout-title-container flex-fill">
-<span class="screen-reader-only">Warning</span><span style="font-weight: bold; font-size: 1.25em;">Caution</span>
+<span class="screen-reader-only">Tip</span><span style="font-weight: bold; font-size: 1.15em;">Networking terms to know</span>
 </div>
 <div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
 </div>
-<div id="callout-1" class="callout-1-contents callout-collapse collapse show">
+<div id="callout-1" class="callout-1-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
 <div style="font-size: 1.00em; color: var(--callout-body-color, #282b2d);">
-<p>This chapter is under review. Thank you for your patience.</p>
+<p>Some of these came up in earlier labs, but I’ve included a refresher here:</p>
+<p>A <strong>security group</strong> is just the firewall AWS keeps for the instance: a list of the ports that outside traffic is allowed to reach.</p>
+<p>A <strong>proxy</strong> is a program that sits in front of other services. It takes each request on one open port and passes it to the right service behind it.</p>
+<p>The <strong>protocol</strong> is the set of rules a browser and a server follow to exchange a request. <code>http://</code> sends it as plain text, and <code>https://</code> encrypts it.</p>
+<p>The <strong>domain</strong> is the name of a server, like <code>github.com</code>. Names are for people; computers find each other by IP address.</p>
+<p><strong>IP addresses</strong> are the numbers computers use to find each other on a network. <code>127.0.0.1</code> always means the machine you’re on. DNS turns a domain into its IP address (we’ll set it up in <a href="./lab13.html">Lab 13</a>).</p>
 </div>
 </div>
 </div>
 </div>
-<p>How does a request typed into a browser find the right program on a server? Every service on our instance listens on its own port, and the security group only lets port 22 through. This lab answers the chapter’s questions about URLs, ports, and proxies. The hands on part, putting RStudio Server and JupyterHub behind one <code>nginx</code> proxy on port 80, is in <a href="./accessibility.html">Accessibility</a>.</p>
 <section id="comprehension-questions" class="level2">
 <h2 class="anchored" data-anchor-id="comprehension-questions">Comprehension questions</h2>
 <blockquote class="blockquote">
-<p>“1. <em>What are the four parts of a URL, and what does each one do?</em>”</p>
+<p>“<em>1. What are the four parts of a URL, and what does each one do?</em>”</p>
 </blockquote>
-<p>A URL has a protocol, a domain, a port, and a path. The protocol says what kind of traffic it is, and the domain says which server. The port picks a service on that server, and the path picks the resource it returns:</p>
+<p>A URL has:</p>
+<ol type="1">
+<li>a protocol<br>
+</li>
+<li>a domain<br>
+</li>
+<li>a port, and<br>
+</li>
+<li>a path</li>
+</ol>
+<p>We’ll use the GitHub repo URL for this book as an example:</p>
+<p><span style="font-weight: bold; font-size: 1.55em"><code>https://github.com/mjfrigaard/do4ds-labs</code></span></p>
 <div class="cell" data-fig-width="7" data-layout-align="center">
 <div class="cell-output-display">
 <div>
 <p></p><figure class="figure"><p></p>
 <div>
 
-<pre class="mermaid mermaid-js">%%{init: {'theme': 'base', 'themeVariables': {'fontFamily': 'monospace', 'fontSize':'16px'}}}%%
+<pre class="mermaid mermaid-js">%%{init: {'theme': 'base', 'themeVariables': {'fontFamily': 'monospace', 'fontSize':'15px'}}}%%
 
 block-beta
     columns 4
-    P["https://"] D["example.com"] Po[":443"] Pa["/jupyter"]
-    Pl["protocol&lt;br/&gt;what kind of traffic"] Dl["domain&lt;br/&gt;which server"] Pol["port&lt;br/&gt;which service"] Pal["path&lt;br/&gt;which resource"]
+    P["https://"] D["github.com"] Po[":443"] Pa["/mjfrigaard/do4ds-labs"]
+    Pl["&lt;strong&gt;protocol&lt;/strong&gt;&lt;br/&gt;what kind of traffic"] Dl["&lt;strong&gt;domain&lt;/strong&gt;&lt;br/&gt;which server"] Pol["&lt;strong&gt;port&lt;/strong&gt;&lt;br/&gt;which service"] Pal["&lt;strong&gt;path&lt;/strong&gt;&lt;br/&gt;which resource"]
 
     style P fill:#2A6F77,stroke:#fff,color:#fff
     style D fill:#1B2A41,stroke:#fff,color:#fff
     style Po fill:#D2562B,stroke:#fff,color:#fff
     style Pa fill:#5B8C5A,stroke:#fff,color:#fff
+
 </pre>
 </div>
 <p></p><figcaption> The Four Parts of a URL</figcaption> </figure><p></p>
 </div>
 </div>
 </div>
-<p>The port is usually hidden. Browsers fill in <code>80</code> for <code>http://</code> and <code>443</code> for <code>https://</code>, so <code>https://example.com/jupyter</code> and <code>https://example.com:443/jupyter</code> are the same address. A port only shows up in the URL when the service listens somewhere else, like <code>http://127.0.0.1:8000</code> for <code>baseball-trajectory</code> in <a href="./install-real-app.html">Installing a Real Application</a>.</p>
-<p>The domain is a name for an IP address. DNS turns the name into the address, which is covered in <a href="./lab13.html">Lab 13</a>.</p>
+<p>The <strong>protocol</strong> says what kind of traffic it is (<code>http://</code> or <code>https://</code>), and the <strong>domain</strong> says which server (often the name of the company or organization). The domain is the name for an IP address, and DNS turns the name into the address, which is covered in <a href="./lab13.html">Lab 13</a>.</p>
+<p>The <strong>port</strong> picks a service on that server, but we don’t typically see the port. The protocol and port are connected via the browser, because it will automatically fill in <code>80</code> for <code>http://</code> and <code>443</code> for <code>https://</code>, so <code>https://github.com/mjfrigaard/do4ds-labs</code> and <code>https://github.com:443/mjfrigaard/do4ds-labs</code> are the same address. A port only shows up in the URL when the service listens somewhere else, like <code>http://127.0.0.1:8000</code> for <code>baseball-trajectory</code> in <a href="./install-real-app.html">Installing a Real Application</a>. Finally, the <strong>path</strong> picks the resource the server returns.</p>
 <blockquote class="blockquote">
-<p>“2. <em>When you configure a service on a server, how do you get it onto the right port?</em>”</p>
+<p>“<em>2. When you configure a service on a server, how do you get it onto the right port?</em>”</p>
 </blockquote>
-<p>The service picks its port, not the operating system. Each one reads the port from its own configuration, so the fix is always to change that setting and restart the service:</p>
+<p>Ports are picked by each service, not the operating system. The service reads the port from its own configuration, so the fix is always to change that setting and restart the service:</p>
 <table class="caption-top table">
 <colgroup>
 <col style="width: 33%">
@@ -839,9 +858,115 @@ block-beta
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode bash instance code-with-copy"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sudo</span> ss <span class="at">-tlnp</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
+<div style="font-style: italic;">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode default code-with-copy"><code class="sourceCode default"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>State    Recv-Q   Send-Q   Local Address:Port   Peer Address:Port   Process</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>LISTEN   0        128            0.0.0.0:22          0.0.0.0:*       users:(("sshd",pid=1941,fd=7))</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>LISTEN   0        2048         127.0.0.1:8000        0.0.0.0:*       users:(("shiny",pid=1791,fd=6))</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>LISTEN   0        128               [::]:22             [::]:*       users:(("sshd",pid=1941,fd=8))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The output above is from the Amazon Linux 2023 server. As we can see, <code>sshd</code> listens on <code>0.0.0.0:22</code> (and <code>[::]:22</code> for IPv6), so it accepts connections from outside. The app (<code>baseball-trajectory</code>) we set up in <a href="./install-real-app.html">Installing a Real Application</a> is listed under <code>shiny</code> and listens on <code>127.0.0.1:8000</code>, so only the instance itself can reach it.</p>
 <p>Getting a service onto the right port is only half the job. The security group still blocks every port except <code>22</code>, so traffic from outside never reaches it. The usual answer is to open one port (<code>80</code> or <code>443</code>) for a proxy and let the proxy forward each path to the right internal port.</p>
+<div class="callout callout-style-default callout-note no-icon callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-2-contents" aria-controls="callout-2" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon no-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span><span style="font-weight: bold; font-size: 1.15em;">Important Ports</span>
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-2" class="callout-2-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<div style="font-size: 1.00em; color: var(--callout-body-color, #282b2d);">
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Port</th>
+<th>Service</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>22</code></td>
+<td>SSH</td>
+</tr>
+<tr class="even">
+<td><code>53</code></td>
+<td>DNS</td>
+</tr>
+<tr class="odd">
+<td><code>80</code></td>
+<td>HTTP</td>
+</tr>
+<tr class="even">
+<td><code>443</code></td>
+<td>HTTPS</td>
+</tr>
+<tr class="odd">
+<td><code>3838</code></td>
+<td>Shiny Server</td>
+</tr>
+<tr class="even">
+<td><code>3939</code></td>
+<td>Posit Connect</td>
+</tr>
+<tr class="odd">
+<td><code>4242</code></td>
+<td>Posit Package Manager</td>
+</tr>
+<tr class="even">
+<td><code>8000</code></td>
+<td>JupyterHub and <code>shiny run</code> (Shiny for Python)</td>
+</tr>
+<tr class="odd">
+<td><code>8080</code></td>
+<td>The penguin model API in earlier labs</td>
+</tr>
+<tr class="even">
+<td><code>8787</code></td>
+<td>RStudio Server and Posit Workbench</td>
+</tr>
+<tr class="odd">
+<td><code>8888</code></td>
+<td>Jupyter Notebook and JupyterLab</td>
+</tr>
+<tr class="even">
+<td><code>5432</code></td>
+<td>PostgreSQL</td>
+</tr>
+<tr class="odd">
+<td><code>3306</code></td>
+<td>MySQL</td>
+</tr>
+</tbody>
+</table>
+<p>A few things to know about ports:</p>
+<ul>
+<li>Ports below <code>1024</code> are privileged on Linux, which means only <code>root</code> can bind them by default.
+<ul>
+<li>This is one reason apps run on a high port behind a proxy listening on <code>80</code> or <code>443</code>.</li>
+</ul></li>
+<li>A service bound to <code>127.0.0.1</code> only answers requests from the same machine.<br>
+</li>
+<li>Binding to <code>0.0.0.0</code> listens on every network interface.<br>
+</li>
+<li>The security group should open as few ports as possible:
+<ul>
+<li><code>22</code> for SSH<br>
+</li>
+<li><code>80</code> and <code>443</code> for the proxy</li>
+<li>Database ports like <code>5432</code> and <code>3306</code> should never be open to the internet<br>
+</li>
+</ul></li>
+<li><code>sudo ss -tlnp</code> shows which ports are in use and which process holds each one (see the output above).</li>
+</ul>
+</div>
+</div>
+</div>
+</div>
 <blockquote class="blockquote">
-<p>“3. <em>Draw a mind map of accessing a resource in a browser. Include URL, domain, IP address, port, path, 80, 443, 8000, proxy, server, HTTP, HTTPS, status code, and protocol.</em>”</p>
+<p>“<em>3. Draw a mind map of accessing a resource in a browser. Include URL, domain, IP address, port, path, 80, 443, 8000, proxy, server, HTTP, HTTPS, status code, and protocol.</em>”</p>
 </blockquote>
 <p>The mind map groups the terms under the part of the URL they belong to, plus the server side that answers the request:</p>
 <div class="cell" data-fig-width="8" data-layout-align="center">
@@ -880,7 +1005,7 @@ mindmap
 <blockquote class="blockquote">
 <p>“<em>a. A Shiny app at <code>http://my-shiny.com</code>, with Shiny Server on port 80.</em>”</p>
 </blockquote>
-<p>The URL has no port, so the browser uses <code>80</code> for <code>http://</code>. Shiny Server listens on <code>80</code> itself, so no proxy is needed. The path is <code>/</code>, and Shiny Server returns the app with a <code>200</code> status code:</p>
+<p>This example URL has no port, so the browser will use <code>80</code> for <code>http://</code>. Shiny Server listens on <code>80</code> itself (configured to; its default is <code>3838</code>), so no proxy is needed. The path is <code>/</code>, and Shiny Server returns the app with a <code>200</code> status code:</p>
 <div class="cell" data-fig-width="7" data-layout-align="center">
 <div class="cell-output-display">
 <div>
@@ -933,17 +1058,23 @@ sequenceDiagram
 </div>
 </div>
 </div>
-<p>Only <code>443</code> is open in the security group. Port <code>8000</code> stays closed, so JupyterHub is reachable only through the proxy. <a href="./accessibility.html">Accessibility</a> builds the port <code>80</code> version of this setup, and <a href="./configure-ssl.html">Configure SSL</a> adds <code>443</code>.</p>
+<p>Only <code>443</code> is open for web traffic in the security group. Port <code>8000</code> stays closed, so JupyterHub is reachable only through the proxy. <a href="./accessibility.html">Accessibility</a> builds the port <code>80</code> version of this setup, and <a href="./configure-ssl.html">Configure SSL</a> adds <code>443</code>.</p>
 </section>
 <section id="recap" class="level2">
 <h2 class="anchored" data-anchor-id="recap">Recap</h2>
 <ol type="1">
 <li><p>A URL names a protocol, a domain, a port, and a path. Browsers fill in <code>80</code> or <code>443</code> when the port is missing.</p></li>
-<li><p>Each service reads its port from its own configuration, and no two services can hold the same port. <code>sudo ss -tlnp</code> shows which service holds which port.</p></li>
+<li><p>Each service reads its port from its own configuration, and no two services can hold the same port on the same address. <code>sudo ss -tlnp</code> shows which service holds which port.</p></li>
 <li><p>The security group decides which ports outside traffic can reach. A proxy lets one open port serve several services, each on its own path.</p></li>
 </ol>
 
 
+</section>
+<section id="footnotes" class="footnotes footnotes-end-of-document" role="doc-endnotes">
+<hr>
+<ol>
+<li id="fn1"><p>We saw this in <span class="quarto-unresolved-ref">?sec-viewing-the-app</span>.<a href="#fnref1" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+</ol>
 </section>
 
 </main> <!-- /main -->
