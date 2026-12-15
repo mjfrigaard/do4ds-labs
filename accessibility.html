@@ -764,26 +764,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </header>
 
 
-<div class="callout callout-style-default callout-warning no-icon callout-titled">
-<div class="callout-header d-flex align-content-center" data-bs-toggle="collapse" data-bs-target=".callout-1-contents" aria-controls="callout-1" aria-expanded="true" aria-label="Toggle callout">
-<div class="callout-icon-container">
-<i class="callout-icon no-icon"></i>
-</div>
-<div class="callout-title-container flex-fill">
-<span class="screen-reader-only">Warning</span><span style="font-weight: bold; font-size: 1.25em;">Caution</span>
-</div>
-<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
-</div>
-<div id="callout-1" class="callout-1-contents callout-collapse collapse show">
-<div class="callout-body-container callout-body">
-<div style="font-size: 1.00em; color: var(--callout-body-color, #282b2d);">
-<p>This chapter is under review. Thank you for your patience.</p>
-</div>
-</div>
-</div>
-</div>
 <p>How do we reach RStudio Server, JupyterHub, and <code>baseball-trajectory</code> on the same instance without opening a port for each one? The answer is a proxy (which we covered <a href="./lab12.html">Lab 12</a>).</p>
-<p>In this chapter we install two new services (RStudio Server and JuptyerHub), keep every port but <code>80</code> closed to the outside, and put <code>nginx</code> in front. RStudio Server lives at <code>/rstudio</code>, JupyterHub at <code>/jupyter</code>, and the app from <a href="./install-real-app.html">Installing a Real Application</a> at <code>/trajectory</code>.</p>
+<p>In this chapter we install two new services (RStudio Server and JuptyerHub), keep every port but <code>80</code> closed to the outside, and put <code>nginx</code> (a web server we use as a <a href="./lab12.html#networking-terms">proxy</a>) in front. RStudio Server lives at <code>/rstudio</code>, JupyterHub at <code>/jupyter</code>, and the app from <a href="./install-real-app.html">Installing a Real Application</a> at <code>/trajectory</code>.</p>
 <section id="what-were-building" class="level2">
 <h2 class="anchored" data-anchor-id="what-were-building">What we’re building</h2>
 <p>Only port <code>80</code> opens in the security group. <code>nginx</code> listens there and reads the path of each request. It forwards <code>/rstudio/</code> to RStudio Server on <code>8787</code>, <code>/jupyter/</code> to JupyterHub on <code>8001</code>, and <code>/trajectory/</code> to the app on <code>8000</code>. Everything else gets the <code>nginx</code> welcome page:</p>
@@ -826,7 +808,7 @@ flowchart TD
 </div>
 </div>
 </div>
-<p><code>baseball-trajectory</code> already holds <code>8000</code>, and JupyterHub uses <code>8000</code> by default. JupyterHub moves to <code>8001</code> so both can run. In <a href="./install-real-app.html#viewing-the-app">Installing a Real Application</a> only we could see the app, through an SSH tunnel; here anyone the security group allows can reach it. <a href="./configure-ssl.html">Configure SSL</a> later moves it to <code>443</code>.</p>
+<p><code>baseball-trajectory</code> already holds <code>8000</code>, and JupyterHub uses <code>8000</code> by default. JupyterHub moves to <code>8001</code> so both can run. In <a href="./install-real-app.html#sec-viewing-the-app">Installing a Real Application</a> only we could see the app, through an SSH tunnel; here anyone the security group allows can reach it. <a href="./configure-ssl.html">Configure SSL</a> later moves it to <code>443</code>.</p>
 </section>
 <section id="logging-into-the-instance" class="level2">
 <h2 class="anchored" data-anchor-id="logging-into-the-instance">Logging into the instance</h2>
@@ -1097,16 +1079,18 @@ flowchart TD
 <div style="font-style: italic;">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb31"><pre class="sourceCode default code-with-copy"><code class="sourceCode default"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a>Writing default config to: jupyterhub_config.py</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>Open the file and add three settings:</p>
+<p>Open the file and add five settings:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb32"><pre class="sourceCode bash instance code-with-copy"><code class="sourceCode bash"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sudo</span> vim /etc/jupyterhub/jupyterhub_config.py</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>The generated file is long (the bottom line shows 3,205 lines), and every setting in it is commented out with <code>#</code>:</p>
 <p><a href="img/accessibility-vim-jupyterhub-config.png" class="lightbox" data-gallery="quarto-lightbox-gallery-2"><img src="img/accessibility-vim-jupyterhub-config.png" class="img-fluid" style="width:100.0%" alt="vim showing the top of the generated jupyterhub_config.py, with c = get_config() and commented out settings"></a></p>
-<p>Press <kbd>G</kbd> to jump to the end of the file, then <kbd>o</kbd> to open a new line in Insert mode, and add these three settings:</p>
+<p>Press <kbd>G</kbd> to jump to the end of the file, then <kbd>o</kbd> to open a new line in Insert mode, and add these five settings:</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="annotated-cell-22"><pre class="sourceCode default code-annotation-code code-with-copy code-annotated"><code class="sourceCode default"><button class="code-annotation-anchor" data-target-cell="annotated-cell-22" data-target-annotation="1">1</button><span id="annotated-cell-22-1" class="code-annotation-target"><a href="#annotated-cell-22-1" aria-hidden="true" tabindex="-1"></a>c.JupyterHub.bind_url = 'http://127.0.0.1:8001/jupyter'</span>
 <button class="code-annotation-anchor" data-target-cell="annotated-cell-22" data-target-annotation="2">2</button><span id="annotated-cell-22-2" class="code-annotation-target"><a href="#annotated-cell-22-2" aria-hidden="true" tabindex="-1"></a>c.Spawner.cmd = ['/opt/jupyterhub/.venv/bin/jupyterhub-singleuser']</span>
-<button class="code-annotation-anchor" data-target-cell="annotated-cell-22" data-target-annotation="3">3</button><span id="annotated-cell-22-3" class="code-annotation-target"><a href="#annotated-cell-22-3" aria-hidden="true" tabindex="-1"></a>c.Spawner.default_url = '/lab'</span><div class="code-annotation-gutter-bg"></div><div class="code-annotation-gutter"></div></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-22" data-target-annotation="3">3</button><span id="annotated-cell-22-3" class="code-annotation-target"><a href="#annotated-cell-22-3" aria-hidden="true" tabindex="-1"></a>c.Spawner.default_url = '/lab'</span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-22" data-target-annotation="4">4</button><span id="annotated-cell-22-4" class="code-annotation-target"><a href="#annotated-cell-22-4" aria-hidden="true" tabindex="-1"></a>c.ConfigurableHTTPProxy.api_url = 'http://127.0.0.1:8002'</span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-22" data-target-annotation="5">5</button><span id="annotated-cell-22-5" class="code-annotation-target"><a href="#annotated-cell-22-5" aria-hidden="true" tabindex="-1"></a>c.Authenticator.allowed_users = {'datasci'}</span><div class="code-annotation-gutter-bg"></div><div class="code-annotation-gutter"></div></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <dl class="code-annotation-container-hidden code-annotation-container-grid">
 <dt data-target-cell="annotated-cell-22" data-target-annotation="1">1</dt>
 <dd>
@@ -1120,14 +1104,22 @@ flowchart TD
 <dd>
 <span data-code-cell="annotated-cell-22" data-code-lines="3" data-code-annotation="3">Users land in JupyterLab instead of the classic notebook page.</span>
 </dd>
+<dt data-target-cell="annotated-cell-22" data-target-annotation="4">4</dt>
+<dd>
+<span data-code-cell="annotated-cell-22" data-code-lines="4" data-code-annotation="4">The port for the proxy’s API. It defaults to <code>8001</code>, the same port as <code>bind_url</code>, and the two would clash (see the troubleshooting callout below).</span>
+</dd>
+<dt data-target-cell="annotated-cell-22" data-target-annotation="5">5</dt>
+<dd>
+<span data-code-cell="annotated-cell-22" data-code-lines="5" data-code-annotation="5">The users allowed to log in. Without an allow list, JupyterHub warns <code>No allow config found</code> and nobody can log in, not even <code>datasci</code>.</span>
+</dd>
 </dl>
-<p>The three settings go below the last commented out line. Press <kbd>Esc</kbd>, then type <code>:wq</code> to save and quit:</p>
-<p><a href="img/accessibility-vim-jupyterhub-config-wq.png" class="lightbox" data-gallery="quarto-lightbox-gallery-3"><img src="img/accessibility-vim-jupyterhub-config-wq.png" class="img-fluid" style="width:100.0%" alt="the end of jupyterhub_config.py in vim with the three new settings and :wq on the bottom line"></a></p>
+<p>The five settings go below the last commented out line. Press <kbd>Esc</kbd>, then type <code>:wq</code> to save and quit:</p>
+<p><a href="img/accessibility-vim-jupyterhub-config-wq.png" class="lightbox" data-gallery="quarto-lightbox-gallery-3"><img src="img/accessibility-vim-jupyterhub-config-wq.png" class="img-fluid" style="width:100.0%" alt="the end of jupyterhub_config.py in vim with the five new settings and :wq on the bottom line"></a></p>
 <p>The path in <code>bind_url</code> is the setting the chapter warns about. JupyterHub writes its links relative to that path. Without <code>/jupyter</code>, the login page loads but every link on it points at <code>/</code> and gets the <code>nginx</code> welcome page instead.</p>
 </section>
 <section id="running-jupyterhub-as-a-service" class="level3">
 <h3 class="anchored" data-anchor-id="running-jupyterhub-as-a-service">Running JupyterHub as a service</h3>
-<p>JupyterHub doesn’t ship a unit file, so we write one, the same way we did for <code>baseball-trajectory</code> in <a href="./install-real-app.html#the-unit-file">Installing a Real Application</a>:</p>
+<p>JupyterHub doesn’t ship a unit file, so we write one, the same way we did for <code>baseball-trajectory</code> in <a href="./install-real-app.html#sec-unit-file">Installing a Real Application</a>:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb33"><pre class="sourceCode bash instance code-with-copy"><code class="sourceCode bash"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sudo</span> vim /etc/systemd/system/jupyterhub.service</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
@@ -1208,7 +1200,7 @@ flowchart TD
 </div>
 <p><code>enabled</code> and <code>active (running)</code> mean the hub is up. If the status opens in a pager (a <code>lines 1-11/11 (END)</code> prompt at the bottom), press <kbd>q</kbd> to get back to the shell, or add <code>--no-pager</code> to the command.</p>
 <div class="callout callout-style-default callout-warning no-icon callout-titled">
-<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-2-contents" aria-controls="callout-2" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-1-contents" aria-controls="callout-1" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
 <i class="callout-icon no-icon"></i>
 </div>
@@ -1217,7 +1209,7 @@ flowchart TD
 </div>
 <div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
 </div>
-<div id="callout-2" class="callout-2-contents callout-collapse collapse">
+<div id="callout-1" class="callout-1-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
 <div style="font-size: 1.05em; color: var(--callout-body-color, #282b2d);">
 <p><code>active (running)</code> only means the hub started. If it crashes a few seconds later, <code>systemd</code> restarts it (<code>Restart=on-failure</code>), so <code>status</code> can look healthy while <code>/jupyter/</code> returns <code>502 Bad Gateway</code> and <code>ss</code> shows nothing on <code>8001</code> or <code>8081</code>. The journal shows what happened:</p>
@@ -1247,34 +1239,30 @@ flowchart TD
 <span id="cb50-6"><a href="#cb50-6" aria-hidden="true" tabindex="-1"></a><span class="ex">...</span></span>
 <span id="cb50-7"><a href="#cb50-7" aria-hidden="true" tabindex="-1"></a><span class="ex">jupyterhub.service:</span> Scheduled restart job, restart counter is at 22.</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p><code>configurable-http-proxy</code> opens two ports: the public one that <code>nginx</code> forwards to, and an API port the hub uses to register its routes. The API defaults to <code>127.0.0.1:8001</code>, the same port we gave <code>bind_url</code>. The second listener fails with <code>EADDRINUSE</code>, the hub can’t register its routes, and it exits.</p>
-<p>The same journal has a warning we’ll hit later: <code>No allow config found, it's possible that nobody can login to your Hub!</code> Without an allow list, even <code>datasci</code> can’t log in. Add both settings to the end of the config file and restart:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb51"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb51-1"><a href="#cb51-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sudo</span> tee <span class="at">-a</span> /etc/jupyterhub/jupyterhub_config.py <span class="op">&lt;&lt;'EOF2'</span></span>
-<span id="cb51-2"><a href="#cb51-2" aria-hidden="true" tabindex="-1"></a><span class="st">c.ConfigurableHTTPProxy.api_url = 'http://127.0.0.1:8002'</span></span>
-<span id="cb51-3"><a href="#cb51-3" aria-hidden="true" tabindex="-1"></a><span class="st">c.Authenticator.allowed_users = {'datasci'}</span></span>
-<span id="cb51-4"><a href="#cb51-4" aria-hidden="true" tabindex="-1"></a><span class="op">EOF2</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb52"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb52-1"><a href="#cb52-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sudo</span> systemctl restart jupyterhub</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>This is why the config file moves the API to <code>8002</code> with <code>c.ConfigurableHTTPProxy.api_url</code>. If that line is missing, add it to the end of <code>jupyterhub_config.py</code> and restart:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb51"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb51-1"><a href="#cb51-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sudo</span> systemctl restart jupyterhub</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p><code>NRestarts</code> counts how many times <code>systemd</code> has restarted the service. After 15 seconds it should still be <code>0</code>:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb53"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb53-1"><a href="#cb53-1" aria-hidden="true" tabindex="-1"></a><span class="ex">systemctl</span> show jupyterhub <span class="at">-p</span> NRestarts</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb54"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb54-1"><a href="#cb54-1" aria-hidden="true" tabindex="-1"></a><span class="va">NRestarts</span><span class="op">=</span>0</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb52"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb52-1"><a href="#cb52-1" aria-hidden="true" tabindex="-1"></a><span class="ex">systemctl</span> show jupyterhub <span class="at">-p</span> NRestarts</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb53"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb53-1"><a href="#cb53-1" aria-hidden="true" tabindex="-1"></a><span class="va">NRestarts</span><span class="op">=</span>0</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p><code>ss</code> now shows the proxy on both ports and the hub on <code>8081</code>:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb55"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb55-1"><a href="#cb55-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sudo</span> ss <span class="at">-tlnp</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb56"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb56-1"><a href="#cb56-1" aria-hidden="true" tabindex="-1"></a><span class="ex">State</span>         Recv-Q        Send-Q               Local Address:Port               Peer Address:Port        Process</span>
-<span id="cb56-2"><a href="#cb56-2" aria-hidden="true" tabindex="-1"></a><span class="ex">LISTEN</span>        0             511                      127.0.0.1:8002                    0.0.0.0:<span class="pp">*</span>            users:<span class="er">(</span><span class="kw">(</span><span class="st">"node"</span><span class="ex">,pid=3691,fd=22</span><span class="kw">))</span></span>
-<span id="cb56-3"><a href="#cb56-3" aria-hidden="true" tabindex="-1"></a><span class="ex">...</span></span>
-<span id="cb56-4"><a href="#cb56-4" aria-hidden="true" tabindex="-1"></a><span class="ex">LISTEN</span>        0             511                      127.0.0.1:8001                    0.0.0.0:<span class="pp">*</span>            users:<span class="er">(</span><span class="kw">(</span><span class="st">"node"</span><span class="ex">,pid=3691,fd=21</span><span class="kw">))</span></span>
-<span id="cb56-5"><a href="#cb56-5" aria-hidden="true" tabindex="-1"></a><span class="ex">...</span></span>
-<span id="cb56-6"><a href="#cb56-6" aria-hidden="true" tabindex="-1"></a><span class="ex">LISTEN</span>        0             128                      127.0.0.1:8081                    0.0.0.0:<span class="pp">*</span>            users:<span class="er">(</span><span class="kw">(</span><span class="st">"jupyterhub"</span><span class="ex">,pid=3687,fd=14</span><span class="kw">))</span></span>
-<span id="cb56-7"><a href="#cb56-7" aria-hidden="true" tabindex="-1"></a><span class="ex">...</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb54"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb54-1"><a href="#cb54-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sudo</span> ss <span class="at">-tlnp</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb55"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb55-1"><a href="#cb55-1" aria-hidden="true" tabindex="-1"></a><span class="ex">State</span>         Recv-Q        Send-Q               Local Address:Port               Peer Address:Port        Process</span>
+<span id="cb55-2"><a href="#cb55-2" aria-hidden="true" tabindex="-1"></a><span class="ex">LISTEN</span>        0             511                      127.0.0.1:8002                    0.0.0.0:<span class="pp">*</span>            users:<span class="er">(</span><span class="kw">(</span><span class="st">"node"</span><span class="ex">,pid=3691,fd=22</span><span class="kw">))</span></span>
+<span id="cb55-3"><a href="#cb55-3" aria-hidden="true" tabindex="-1"></a><span class="ex">...</span></span>
+<span id="cb55-4"><a href="#cb55-4" aria-hidden="true" tabindex="-1"></a><span class="ex">LISTEN</span>        0             511                      127.0.0.1:8001                    0.0.0.0:<span class="pp">*</span>            users:<span class="er">(</span><span class="kw">(</span><span class="st">"node"</span><span class="ex">,pid=3691,fd=21</span><span class="kw">))</span></span>
+<span id="cb55-5"><a href="#cb55-5" aria-hidden="true" tabindex="-1"></a><span class="ex">...</span></span>
+<span id="cb55-6"><a href="#cb55-6" aria-hidden="true" tabindex="-1"></a><span class="ex">LISTEN</span>        0             128                      127.0.0.1:8081                    0.0.0.0:<span class="pp">*</span>            users:<span class="er">(</span><span class="kw">(</span><span class="st">"jupyterhub"</span><span class="ex">,pid=3687,fd=14</span><span class="kw">))</span></span>
+<span id="cb55-7"><a href="#cb55-7" aria-hidden="true" tabindex="-1"></a><span class="ex">...</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>Don’t let <code>curl -I</code> fool you here. It sends a <code>HEAD</code> request, which the hub doesn’t accept, so a working hub answers <code>405</code>:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb57"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb57-1"><a href="#cb57-1" aria-hidden="true" tabindex="-1"></a><span class="ex">curl</span> <span class="at">-I</span> http://localhost/jupyter/</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb58"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb58-1"><a href="#cb58-1" aria-hidden="true" tabindex="-1"></a><span class="ex">HTTP/1.1</span> 405 Method Not Allowed</span>
-<span id="cb58-2"><a href="#cb58-2" aria-hidden="true" tabindex="-1"></a><span class="ex">Server:</span> nginx/1.30.7</span>
-<span id="cb58-3"><a href="#cb58-3" aria-hidden="true" tabindex="-1"></a><span class="ex">Date:</span> Mon, 14 Dec 2026 20:38:59 GMT</span>
-<span id="cb58-4"><a href="#cb58-4" aria-hidden="true" tabindex="-1"></a><span class="ex">Content-Type:</span> text/html</span>
-<span id="cb58-5"><a href="#cb58-5" aria-hidden="true" tabindex="-1"></a><span class="ex">Content-Length:</span> 5998</span>
-<span id="cb58-6"><a href="#cb58-6" aria-hidden="true" tabindex="-1"></a><span class="ex">Connection:</span> keep-alive</span>
-<span id="cb58-7"><a href="#cb58-7" aria-hidden="true" tabindex="-1"></a><span class="ex">x-jupyterhub-version:</span> 6.2.0</span>
-<span id="cb58-8"><a href="#cb58-8" aria-hidden="true" tabindex="-1"></a><span class="ex">...</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb56"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb56-1"><a href="#cb56-1" aria-hidden="true" tabindex="-1"></a><span class="ex">curl</span> <span class="at">-I</span> http://localhost/jupyter/</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb57"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb57-1"><a href="#cb57-1" aria-hidden="true" tabindex="-1"></a><span class="ex">HTTP/1.1</span> 405 Method Not Allowed</span>
+<span id="cb57-2"><a href="#cb57-2" aria-hidden="true" tabindex="-1"></a><span class="ex">Server:</span> nginx/1.30.7</span>
+<span id="cb57-3"><a href="#cb57-3" aria-hidden="true" tabindex="-1"></a><span class="ex">Date:</span> Mon, 14 Dec 2026 20:38:59 GMT</span>
+<span id="cb57-4"><a href="#cb57-4" aria-hidden="true" tabindex="-1"></a><span class="ex">Content-Type:</span> text/html</span>
+<span id="cb57-5"><a href="#cb57-5" aria-hidden="true" tabindex="-1"></a><span class="ex">Content-Length:</span> 5998</span>
+<span id="cb57-6"><a href="#cb57-6" aria-hidden="true" tabindex="-1"></a><span class="ex">Connection:</span> keep-alive</span>
+<span id="cb57-7"><a href="#cb57-7" aria-hidden="true" tabindex="-1"></a><span class="ex">x-jupyterhub-version:</span> 6.2.0</span>
+<span id="cb57-8"><a href="#cb57-8" aria-hidden="true" tabindex="-1"></a><span class="ex">...</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>The <code>x-jupyterhub-version</code> header is the confirmation: <code>nginx</code> passed the request through and the hub answered. A <code>502</code> means the hub still isn’t listening.</p>
 </div>
 </div>
@@ -1286,53 +1274,53 @@ flowchart TD
 <h2 class="anchored" data-anchor-id="configuring-nginx">Configuring nginx</h2>
 <p>AL2023’s <code>nginx</code> package already has a <code>server</code> block for port <code>80</code> in <code>/etc/nginx/nginx.conf</code>. It serves the welcome page, and it reads any file in <code>/etc/nginx/default.d/</code>. That means we don’t have to replace <code>nginx.conf</code>, as the chapter does on Ubuntu. We add two small files instead. Install <code>nginx</code> first:</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb59"><pre class="sourceCode bash instance code-with-copy"><code class="sourceCode bash"><span id="cb59-1"><a href="#cb59-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sudo</span> dnf install <span class="at">-y</span> nginx</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb58"><pre class="sourceCode bash instance code-with-copy"><code class="sourceCode bash"><span id="cb58-1"><a href="#cb58-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sudo</span> dnf install <span class="at">-y</span> nginx</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div style="font-style: italic;">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb60"><pre class="sourceCode default code-with-copy"><code class="sourceCode default"><span id="cb60-1"><a href="#cb60-1" aria-hidden="true" tabindex="-1"></a>Dependencies resolved.</span>
-<span id="cb60-2"><a href="#cb60-2" aria-hidden="true" tabindex="-1"></a>=============================================================================================</span>
-<span id="cb60-3"><a href="#cb60-3" aria-hidden="true" tabindex="-1"></a> Package              Architecture  Version                      Repository       Size</span>
-<span id="cb60-4"><a href="#cb60-4" aria-hidden="true" tabindex="-1"></a>=============================================================================================</span>
-<span id="cb60-5"><a href="#cb60-5" aria-hidden="true" tabindex="-1"></a>Installing:</span>
-<span id="cb60-6"><a href="#cb60-6" aria-hidden="true" tabindex="-1"></a> nginx                x86_64        1:1.30.7-1.amzn2023.0.1      amazonlinux      34 k</span>
-<span id="cb60-7"><a href="#cb60-7" aria-hidden="true" tabindex="-1"></a>Installing dependencies:</span>
-<span id="cb60-8"><a href="#cb60-8" aria-hidden="true" tabindex="-1"></a> generic-logos-httpd  noarch        18.0.0-12.amzn2023.0.3       amazonlinux      19 k</span>
-<span id="cb60-9"><a href="#cb60-9" aria-hidden="true" tabindex="-1"></a> gperftools-libs      x86_64        2.9.1-1.amzn2023.0.3         amazonlinux     308 k</span>
-<span id="cb60-10"><a href="#cb60-10" aria-hidden="true" tabindex="-1"></a> libunwind            x86_64        1.4.0-5.amzn2023.0.3         amazonlinux      66 k</span>
-<span id="cb60-11"><a href="#cb60-11" aria-hidden="true" tabindex="-1"></a> nginx-core           x86_64        1:1.30.7-1.amzn2023.0.1      amazonlinux     713 k</span>
-<span id="cb60-12"><a href="#cb60-12" aria-hidden="true" tabindex="-1"></a> nginx-filesystem     noarch        1:1.30.7-1.amzn2023.0.1      amazonlinux      10 k</span>
-<span id="cb60-13"><a href="#cb60-13" aria-hidden="true" tabindex="-1"></a> nginx-mimetypes      noarch        2.1.49-3.amzn2023.0.3        amazonlinux      21 k</span>
-<span id="cb60-14"><a href="#cb60-14" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb60-15"><a href="#cb60-15" aria-hidden="true" tabindex="-1"></a>Transaction Summary</span>
-<span id="cb60-16"><a href="#cb60-16" aria-hidden="true" tabindex="-1"></a>=============================================================================================</span>
-<span id="cb60-17"><a href="#cb60-17" aria-hidden="true" tabindex="-1"></a>Install  7 Packages</span>
-<span id="cb60-18"><a href="#cb60-18" aria-hidden="true" tabindex="-1"></a>...</span>
-<span id="cb60-19"><a href="#cb60-19" aria-hidden="true" tabindex="-1"></a>Complete!</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb59"><pre class="sourceCode default code-with-copy"><code class="sourceCode default"><span id="cb59-1"><a href="#cb59-1" aria-hidden="true" tabindex="-1"></a>Dependencies resolved.</span>
+<span id="cb59-2"><a href="#cb59-2" aria-hidden="true" tabindex="-1"></a>=============================================================================================</span>
+<span id="cb59-3"><a href="#cb59-3" aria-hidden="true" tabindex="-1"></a> Package              Architecture  Version                      Repository       Size</span>
+<span id="cb59-4"><a href="#cb59-4" aria-hidden="true" tabindex="-1"></a>=============================================================================================</span>
+<span id="cb59-5"><a href="#cb59-5" aria-hidden="true" tabindex="-1"></a>Installing:</span>
+<span id="cb59-6"><a href="#cb59-6" aria-hidden="true" tabindex="-1"></a> nginx                x86_64        1:1.30.7-1.amzn2023.0.1      amazonlinux      34 k</span>
+<span id="cb59-7"><a href="#cb59-7" aria-hidden="true" tabindex="-1"></a>Installing dependencies:</span>
+<span id="cb59-8"><a href="#cb59-8" aria-hidden="true" tabindex="-1"></a> generic-logos-httpd  noarch        18.0.0-12.amzn2023.0.3       amazonlinux      19 k</span>
+<span id="cb59-9"><a href="#cb59-9" aria-hidden="true" tabindex="-1"></a> gperftools-libs      x86_64        2.9.1-1.amzn2023.0.3         amazonlinux     308 k</span>
+<span id="cb59-10"><a href="#cb59-10" aria-hidden="true" tabindex="-1"></a> libunwind            x86_64        1.4.0-5.amzn2023.0.3         amazonlinux      66 k</span>
+<span id="cb59-11"><a href="#cb59-11" aria-hidden="true" tabindex="-1"></a> nginx-core           x86_64        1:1.30.7-1.amzn2023.0.1      amazonlinux     713 k</span>
+<span id="cb59-12"><a href="#cb59-12" aria-hidden="true" tabindex="-1"></a> nginx-filesystem     noarch        1:1.30.7-1.amzn2023.0.1      amazonlinux      10 k</span>
+<span id="cb59-13"><a href="#cb59-13" aria-hidden="true" tabindex="-1"></a> nginx-mimetypes      noarch        2.1.49-3.amzn2023.0.3        amazonlinux      21 k</span>
+<span id="cb59-14"><a href="#cb59-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb59-15"><a href="#cb59-15" aria-hidden="true" tabindex="-1"></a>Transaction Summary</span>
+<span id="cb59-16"><a href="#cb59-16" aria-hidden="true" tabindex="-1"></a>=============================================================================================</span>
+<span id="cb59-17"><a href="#cb59-17" aria-hidden="true" tabindex="-1"></a>Install  7 Packages</span>
+<span id="cb59-18"><a href="#cb59-18" aria-hidden="true" tabindex="-1"></a>...</span>
+<span id="cb59-19"><a href="#cb59-19" aria-hidden="true" tabindex="-1"></a>Complete!</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p><code>nginx</code> itself is a small package; the server program is in <code>nginx-core</code>, and <code>nginx-filesystem</code> creates the <code>/etc/nginx</code> folders we edit below. Unlike RStudio Server, the <code>nginx</code> package doesn’t start or enable its service (we do that after the config is in place). <code>dnf</code> printed the same newer release warning as before (cut above).</p>
 <p>Confirm the default <code>server</code> block includes <code>default.d</code>:</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb61"><pre class="sourceCode bash instance code-with-copy"><code class="sourceCode bash"><span id="cb61-1"><a href="#cb61-1" aria-hidden="true" tabindex="-1"></a><span class="fu">grep</span> <span class="at">-n</span> <span class="st">'listen\|default.d'</span> /etc/nginx/nginx.conf</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb60"><pre class="sourceCode bash instance code-with-copy"><code class="sourceCode bash"><span id="cb60-1"><a href="#cb60-1" aria-hidden="true" tabindex="-1"></a><span class="fu">grep</span> <span class="at">-n</span> <span class="st">'listen\|default.d'</span> /etc/nginx/nginx.conf</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div style="font-style: italic;">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb62"><pre class="sourceCode default code-with-copy"><code class="sourceCode default"><span id="cb62-1"><a href="#cb62-1" aria-hidden="true" tabindex="-1"></a>38:        listen       80;</span>
-<span id="cb62-2"><a href="#cb62-2" aria-hidden="true" tabindex="-1"></a>39:        listen       [::]:80;</span>
-<span id="cb62-3"><a href="#cb62-3" aria-hidden="true" tabindex="-1"></a>44:        include /etc/nginx/default.d/*.conf;</span>
-<span id="cb62-4"><a href="#cb62-4" aria-hidden="true" tabindex="-1"></a>58:#        listen       443 ssl;</span>
-<span id="cb62-5"><a href="#cb62-5" aria-hidden="true" tabindex="-1"></a>59:#        listen       [::]:443 ssl;</span>
-<span id="cb62-6"><a href="#cb62-6" aria-hidden="true" tabindex="-1"></a>72:#        include /etc/nginx/default.d/*.conf;</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb61"><pre class="sourceCode default code-with-copy"><code class="sourceCode default"><span id="cb61-1"><a href="#cb61-1" aria-hidden="true" tabindex="-1"></a>38:        listen       80;</span>
+<span id="cb61-2"><a href="#cb61-2" aria-hidden="true" tabindex="-1"></a>39:        listen       [::]:80;</span>
+<span id="cb61-3"><a href="#cb61-3" aria-hidden="true" tabindex="-1"></a>44:        include /etc/nginx/default.d/*.conf;</span>
+<span id="cb61-4"><a href="#cb61-4" aria-hidden="true" tabindex="-1"></a>58:#        listen       443 ssl;</span>
+<span id="cb61-5"><a href="#cb61-5" aria-hidden="true" tabindex="-1"></a>59:#        listen       [::]:443 ssl;</span>
+<span id="cb61-6"><a href="#cb61-6" aria-hidden="true" tabindex="-1"></a>72:#        include /etc/nginx/default.d/*.conf;</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>Lines 38 to 44 are the live <code>server</code> block: it listens on <code>80</code> (IPv4 and IPv6) and includes every <code>.conf</code> file in <code>default.d</code>. Lines 58 to 72 start with <code>#</code>, so they’re a commented out <code>443</code> block we don’t use here (<a href="./configure-ssl.html">Configure SSL</a> turns on HTTPS).</p>
 <section id="the-websocket-map" class="level3">
 <h3 class="anchored" data-anchor-id="the-websocket-map">The WebSocket map</h3>
 <p>RStudio and JupyterLab both keep a WebSocket open to the browser (see <a href="./configure-ssl.html">Configure SSL</a>). <code>nginx</code> only passes it through when the request asks for an upgrade. A <code>map</code> sets that header for us, and it has to live in the <code>http</code> block, which reads every file in <code>conf.d/</code>:</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb63"><pre class="sourceCode bash instance code-with-copy"><code class="sourceCode bash"><span id="cb63-1"><a href="#cb63-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sudo</span> vim /etc/nginx/conf.d/websocket.conf</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb62"><pre class="sourceCode bash instance code-with-copy"><code class="sourceCode bash"><span id="cb62-1"><a href="#cb62-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sudo</span> vim /etc/nginx/conf.d/websocket.conf</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb64"><pre class="sourceCode default code-with-copy"><code class="sourceCode default"><span id="cb64-1"><a href="#cb64-1" aria-hidden="true" tabindex="-1"></a>map $http_upgrade $connection_upgrade {</span>
-<span id="cb64-2"><a href="#cb64-2" aria-hidden="true" tabindex="-1"></a>    default upgrade;</span>
-<span id="cb64-3"><a href="#cb64-3" aria-hidden="true" tabindex="-1"></a>    ''      close;</span>
-<span id="cb64-4"><a href="#cb64-4" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb63"><pre class="sourceCode default code-with-copy"><code class="sourceCode default"><span id="cb63-1"><a href="#cb63-1" aria-hidden="true" tabindex="-1"></a>map $http_upgrade $connection_upgrade {</span>
+<span id="cb63-2"><a href="#cb63-2" aria-hidden="true" tabindex="-1"></a>    default upgrade;</span>
+<span id="cb63-3"><a href="#cb63-3" aria-hidden="true" tabindex="-1"></a>    ''      close;</span>
+<span id="cb63-4"><a href="#cb63-4" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p><code>$http_upgrade</code> holds the browser’s <code>Upgrade</code> header. When it asks for a WebSocket, <code>$connection_upgrade</code> becomes <code>upgrade</code>; when the header is empty (<code>''</code>), it becomes <code>close</code>, and the request is handled as plain HTTP. Save and quit with <code>:wq</code>:</p>
 <p><a href="img/accessibility-vim-websocket-conf.png" class="lightbox" data-gallery="quarto-lightbox-gallery-5"><img src="img/accessibility-vim-websocket-conf.png" class="img-fluid" style="width:100.0%" alt="vim showing the WebSocket map in websocket.conf with :wq on the bottom line"></a></p>
 </section>
@@ -1340,7 +1328,7 @@ flowchart TD
 <h3 class="anchored" data-anchor-id="the-three-locations">The three locations</h3>
 <p>The <code>location</code> blocks go in <code>default.d/</code>, so they join the existing port <code>80</code> server:</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb65"><pre class="sourceCode bash instance code-with-copy"><code class="sourceCode bash"><span id="cb65-1"><a href="#cb65-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sudo</span> vim /etc/nginx/default.d/lab12.conf</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb64"><pre class="sourceCode bash instance code-with-copy"><code class="sourceCode bash"><span id="cb64-1"><a href="#cb64-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sudo</span> vim /etc/nginx/default.d/lab12.conf</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="annotated-cell-34"><pre class="sourceCode default code-annotation-code code-with-copy code-annotated"><code class="sourceCode default"><span id="annotated-cell-34-1"><a href="#annotated-cell-34-1" aria-hidden="true" tabindex="-1"></a>location /rstudio/ {</span>
 <button class="code-annotation-anchor" data-target-cell="annotated-cell-34" data-target-annotation="1">1</button><span id="annotated-cell-34-2" class="code-annotation-target"><a href="#annotated-cell-34-2" aria-hidden="true" tabindex="-1"></a>    rewrite ^/rstudio/(.*)$ /$1 break;</span>
@@ -1401,74 +1389,74 @@ flowchart TD
 <h3 class="anchored" data-anchor-id="testing-and-starting-nginx">Testing and starting nginx</h3>
 <p><code>nginx -t</code> checks every file for errors before we start the server:</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb66"><pre class="sourceCode bash instance code-with-copy"><code class="sourceCode bash"><span id="cb66-1"><a href="#cb66-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sudo</span> nginx <span class="at">-t</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb65"><pre class="sourceCode bash instance code-with-copy"><code class="sourceCode bash"><span id="cb65-1"><a href="#cb65-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sudo</span> nginx <span class="at">-t</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div style="font-style: italic;">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb67"><pre class="sourceCode default code-with-copy"><code class="sourceCode default"><span id="cb67-1"><a href="#cb67-1" aria-hidden="true" tabindex="-1"></a>nginx: the configuration file /etc/nginx/nginx.conf syntax is ok</span>
-<span id="cb67-2"><a href="#cb67-2" aria-hidden="true" tabindex="-1"></a>nginx: configuration file /etc/nginx/nginx.conf test is successful</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb66"><pre class="sourceCode default code-with-copy"><code class="sourceCode default"><span id="cb66-1"><a href="#cb66-1" aria-hidden="true" tabindex="-1"></a>nginx: the configuration file /etc/nginx/nginx.conf syntax is ok</span>
+<span id="cb66-2"><a href="#cb66-2" aria-hidden="true" tabindex="-1"></a>nginx: configuration file /etc/nginx/nginx.conf test is successful</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>The test names only <code>nginx.conf</code>, but it also checked <code>websocket.conf</code> and <code>lab12.conf</code>, because <code>nginx.conf</code> includes both.</p>
 <p>Enable and start <code>nginx</code>:</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb68"><pre class="sourceCode bash instance code-with-copy"><code class="sourceCode bash"><span id="cb68-1"><a href="#cb68-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sudo</span> systemctl enable <span class="at">--now</span> nginx</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb67"><pre class="sourceCode bash instance code-with-copy"><code class="sourceCode bash"><span id="cb67-1"><a href="#cb67-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sudo</span> systemctl enable <span class="at">--now</span> nginx</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div style="font-style: italic;">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb69"><pre class="sourceCode default code-with-copy"><code class="sourceCode default"><span id="cb69-1"><a href="#cb69-1" aria-hidden="true" tabindex="-1"></a>Created symlink /etc/systemd/system/multi-user.target.wants/nginx.service → /usr/lib/systemd/system/nginx.service.</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb68"><pre class="sourceCode default code-with-copy"><code class="sourceCode default"><span id="cb68-1"><a href="#cb68-1" aria-hidden="true" tabindex="-1"></a>Created symlink /etc/systemd/system/multi-user.target.wants/nginx.service → /usr/lib/systemd/system/nginx.service.</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p><code>ss</code> shows every service and the address it listens on. Only <code>nginx</code> should listen on all addresses (<code>0.0.0.0:80</code>); the rest stay on <code>127.0.0.1</code>:</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb70"><pre class="sourceCode bash instance code-with-copy"><code class="sourceCode bash"><span id="cb70-1"><a href="#cb70-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sudo</span> ss <span class="at">-tlnp</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb69"><pre class="sourceCode bash instance code-with-copy"><code class="sourceCode bash"><span id="cb69-1"><a href="#cb69-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sudo</span> ss <span class="at">-tlnp</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div style="font-style: italic;">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb71"><pre class="sourceCode default code-with-copy"><code class="sourceCode default"><span id="cb71-1"><a href="#cb71-1" aria-hidden="true" tabindex="-1"></a>State         Recv-Q        Send-Q               Local Address:Port               Peer Address:Port        Process</span>
-<span id="cb71-2"><a href="#cb71-2" aria-hidden="true" tabindex="-1"></a>LISTEN        0             128                        0.0.0.0:22                      0.0.0.0:*            users:(("sshd",pid=1930,fd=7))</span>
-<span id="cb71-3"><a href="#cb71-3" aria-hidden="true" tabindex="-1"></a>LISTEN        0             511                      127.0.0.1:8002                    0.0.0.0:*            users:(("node",pid=3691,fd=22))</span>
-<span id="cb71-4"><a href="#cb71-4" aria-hidden="true" tabindex="-1"></a>LISTEN        0             2048                     127.0.0.1:8000                    0.0.0.0:*            users:(("shiny",pid=1789,fd=6))</span>
-<span id="cb71-5"><a href="#cb71-5" aria-hidden="true" tabindex="-1"></a>LISTEN        0             511                      127.0.0.1:8001                    0.0.0.0:*            users:(("node",pid=3691,fd=21))</span>
-<span id="cb71-6"><a href="#cb71-6" aria-hidden="true" tabindex="-1"></a>LISTEN        0             511                        0.0.0.0:80                      0.0.0.0:*            users:(("nginx",pid=1977,fd=8),("nginx",pid=1976,fd=8),("nginx",pid=1975,fd=8))</span>
-<span id="cb71-7"><a href="#cb71-7" aria-hidden="true" tabindex="-1"></a>LISTEN        0             128                      127.0.0.1:8081                    0.0.0.0:*            users:(("jupyterhub",pid=3687,fd=14))</span>
-<span id="cb71-8"><a href="#cb71-8" aria-hidden="true" tabindex="-1"></a>LISTEN        0             4096                     127.0.0.1:8787                    0.0.0.0:*            users:(("rserver",pid=1948,fd=11))</span>
-<span id="cb71-9"><a href="#cb71-9" aria-hidden="true" tabindex="-1"></a>LISTEN        0             128                           [::]:22                         [::]:*            users:(("sshd",pid=1930,fd=8))</span>
-<span id="cb71-10"><a href="#cb71-10" aria-hidden="true" tabindex="-1"></a>LISTEN        0             511                           [::]:80                         [::]:*            users:(("nginx",pid=1977,fd=9),("nginx",pid=1976,fd=9),("nginx",pid=1975,fd=9))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb70"><pre class="sourceCode default code-with-copy"><code class="sourceCode default"><span id="cb70-1"><a href="#cb70-1" aria-hidden="true" tabindex="-1"></a>State         Recv-Q        Send-Q               Local Address:Port               Peer Address:Port        Process</span>
+<span id="cb70-2"><a href="#cb70-2" aria-hidden="true" tabindex="-1"></a>LISTEN        0             128                        0.0.0.0:22                      0.0.0.0:*            users:(("sshd",pid=1930,fd=7))</span>
+<span id="cb70-3"><a href="#cb70-3" aria-hidden="true" tabindex="-1"></a>LISTEN        0             511                      127.0.0.1:8002                    0.0.0.0:*            users:(("node",pid=3691,fd=22))</span>
+<span id="cb70-4"><a href="#cb70-4" aria-hidden="true" tabindex="-1"></a>LISTEN        0             2048                     127.0.0.1:8000                    0.0.0.0:*            users:(("shiny",pid=1789,fd=6))</span>
+<span id="cb70-5"><a href="#cb70-5" aria-hidden="true" tabindex="-1"></a>LISTEN        0             511                      127.0.0.1:8001                    0.0.0.0:*            users:(("node",pid=3691,fd=21))</span>
+<span id="cb70-6"><a href="#cb70-6" aria-hidden="true" tabindex="-1"></a>LISTEN        0             511                        0.0.0.0:80                      0.0.0.0:*            users:(("nginx",pid=1977,fd=8),("nginx",pid=1976,fd=8),("nginx",pid=1975,fd=8))</span>
+<span id="cb70-7"><a href="#cb70-7" aria-hidden="true" tabindex="-1"></a>LISTEN        0             128                      127.0.0.1:8081                    0.0.0.0:*            users:(("jupyterhub",pid=3687,fd=14))</span>
+<span id="cb70-8"><a href="#cb70-8" aria-hidden="true" tabindex="-1"></a>LISTEN        0             4096                     127.0.0.1:8787                    0.0.0.0:*            users:(("rserver",pid=1948,fd=11))</span>
+<span id="cb70-9"><a href="#cb70-9" aria-hidden="true" tabindex="-1"></a>LISTEN        0             128                           [::]:22                         [::]:*            users:(("sshd",pid=1930,fd=8))</span>
+<span id="cb70-10"><a href="#cb70-10" aria-hidden="true" tabindex="-1"></a>LISTEN        0             511                           [::]:80                         [::]:*            users:(("nginx",pid=1977,fd=9),("nginx",pid=1976,fd=9),("nginx",pid=1975,fd=9))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p><code>nginx</code> (<code>80</code>) and <code>sshd</code> (<code>22</code>) are the only services on <code>0.0.0.0</code> and <code>[::]</code>. Everything else is on <code>127.0.0.1</code>: <code>shiny</code> on <code>8000</code>, RStudio Server (<code>rserver</code>) on <code>8787</code>, the JupyterHub proxy (<code>node</code>) on <code>8001</code> with its API on <code>8002</code>, and the hub itself on <code>8081</code>.</p>
 <p>Before touching the security group, test all three paths from the instance itself. <code>curl -I</code> asks for the headers only:</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb72"><pre class="sourceCode bash instance code-with-copy"><code class="sourceCode bash"><span id="cb72-1"><a href="#cb72-1" aria-hidden="true" tabindex="-1"></a><span class="ex">curl</span> <span class="at">-I</span> http://127.0.0.1/rstudio/</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb71"><pre class="sourceCode bash instance code-with-copy"><code class="sourceCode bash"><span id="cb71-1"><a href="#cb71-1" aria-hidden="true" tabindex="-1"></a><span class="ex">curl</span> <span class="at">-I</span> http://127.0.0.1/rstudio/</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb73"><pre class="sourceCode bash instance code-with-copy"><code class="sourceCode bash"><span id="cb73-1"><a href="#cb73-1" aria-hidden="true" tabindex="-1"></a><span class="ex">curl</span> <span class="at">-I</span> http://127.0.0.1/jupyter/</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb72"><pre class="sourceCode bash instance code-with-copy"><code class="sourceCode bash"><span id="cb72-1"><a href="#cb72-1" aria-hidden="true" tabindex="-1"></a><span class="ex">curl</span> <span class="at">-I</span> http://127.0.0.1/jupyter/</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb74"><pre class="sourceCode bash instance code-with-copy"><code class="sourceCode bash"><span id="cb74-1"><a href="#cb74-1" aria-hidden="true" tabindex="-1"></a><span class="ex">curl</span> <span class="at">-I</span> http://127.0.0.1/trajectory/</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb73"><pre class="sourceCode bash instance code-with-copy"><code class="sourceCode bash"><span id="cb73-1"><a href="#cb73-1" aria-hidden="true" tabindex="-1"></a><span class="ex">curl</span> <span class="at">-I</span> http://127.0.0.1/trajectory/</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div style="font-style: italic;">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb75"><pre class="sourceCode default code-with-copy"><code class="sourceCode default"><span id="cb75-1"><a href="#cb75-1" aria-hidden="true" tabindex="-1"></a>HTTP/1.1 302 Moved Temporarily</span>
-<span id="cb75-2"><a href="#cb75-2" aria-hidden="true" tabindex="-1"></a>Server: nginx/1.30.7</span>
-<span id="cb75-3"><a href="#cb75-3" aria-hidden="true" tabindex="-1"></a>Date: Mon, 14 Dec 2026 20:42:18 GMT</span>
-<span id="cb75-4"><a href="#cb75-4" aria-hidden="true" tabindex="-1"></a>Content-Type: text/html</span>
-<span id="cb75-5"><a href="#cb75-5" aria-hidden="true" tabindex="-1"></a>Content-Length: 71</span>
-<span id="cb75-6"><a href="#cb75-6" aria-hidden="true" tabindex="-1"></a>Connection: keep-alive</span>
-<span id="cb75-7"><a href="#cb75-7" aria-hidden="true" tabindex="-1"></a>Location: http://127.0.0.1:80/rstudio/unsupported_browser.htm</span>
-<span id="cb75-8"><a href="#cb75-8" aria-hidden="true" tabindex="-1"></a>X-Content-Type-Options: nosniff</span>
-<span id="cb75-9"><a href="#cb75-9" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb75-10"><a href="#cb75-10" aria-hidden="true" tabindex="-1"></a>HTTP/1.1 405 Method Not Allowed</span>
-<span id="cb75-11"><a href="#cb75-11" aria-hidden="true" tabindex="-1"></a>Server: nginx/1.30.7</span>
-<span id="cb75-12"><a href="#cb75-12" aria-hidden="true" tabindex="-1"></a>Date: Mon, 14 Dec 2026 20:42:23 GMT</span>
-<span id="cb75-13"><a href="#cb75-13" aria-hidden="true" tabindex="-1"></a>Content-Type: text/html</span>
-<span id="cb75-14"><a href="#cb75-14" aria-hidden="true" tabindex="-1"></a>Content-Length: 5998</span>
-<span id="cb75-15"><a href="#cb75-15" aria-hidden="true" tabindex="-1"></a>Connection: keep-alive</span>
-<span id="cb75-16"><a href="#cb75-16" aria-hidden="true" tabindex="-1"></a>x-jupyterhub-version: 6.2.0</span>
-<span id="cb75-17"><a href="#cb75-17" aria-hidden="true" tabindex="-1"></a>access-control-allow-headers: accept, content-type, authorization</span>
-<span id="cb75-18"><a href="#cb75-18" aria-hidden="true" tabindex="-1"></a>content-security-policy: frame-ancestors 'none'; report-uri /jupyter/hub/security/csp-report</span>
-<span id="cb75-19"><a href="#cb75-19" aria-hidden="true" tabindex="-1"></a>set-cookie: _xsrf=...; Max-Age=3600; Path=/jupyter/hub/</span>
-<span id="cb75-20"><a href="#cb75-20" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb75-21"><a href="#cb75-21" aria-hidden="true" tabindex="-1"></a>HTTP/1.1 200 OK</span>
-<span id="cb75-22"><a href="#cb75-22" aria-hidden="true" tabindex="-1"></a>Server: nginx/1.30.7</span>
-<span id="cb75-23"><a href="#cb75-23" aria-hidden="true" tabindex="-1"></a>Date: Mon, 14 Dec 2026 20:42:29 GMT</span>
-<span id="cb75-24"><a href="#cb75-24" aria-hidden="true" tabindex="-1"></a>Content-Type: text/html; charset=utf-8</span>
-<span id="cb75-25"><a href="#cb75-25" aria-hidden="true" tabindex="-1"></a>Content-Length: 9819</span>
-<span id="cb75-26"><a href="#cb75-26" aria-hidden="true" tabindex="-1"></a>Connection: keep-alive</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb74"><pre class="sourceCode default code-with-copy"><code class="sourceCode default"><span id="cb74-1"><a href="#cb74-1" aria-hidden="true" tabindex="-1"></a>HTTP/1.1 302 Moved Temporarily</span>
+<span id="cb74-2"><a href="#cb74-2" aria-hidden="true" tabindex="-1"></a>Server: nginx/1.30.7</span>
+<span id="cb74-3"><a href="#cb74-3" aria-hidden="true" tabindex="-1"></a>Date: Mon, 14 Dec 2026 20:42:18 GMT</span>
+<span id="cb74-4"><a href="#cb74-4" aria-hidden="true" tabindex="-1"></a>Content-Type: text/html</span>
+<span id="cb74-5"><a href="#cb74-5" aria-hidden="true" tabindex="-1"></a>Content-Length: 71</span>
+<span id="cb74-6"><a href="#cb74-6" aria-hidden="true" tabindex="-1"></a>Connection: keep-alive</span>
+<span id="cb74-7"><a href="#cb74-7" aria-hidden="true" tabindex="-1"></a>Location: http://127.0.0.1:80/rstudio/unsupported_browser.htm</span>
+<span id="cb74-8"><a href="#cb74-8" aria-hidden="true" tabindex="-1"></a>X-Content-Type-Options: nosniff</span>
+<span id="cb74-9"><a href="#cb74-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb74-10"><a href="#cb74-10" aria-hidden="true" tabindex="-1"></a>HTTP/1.1 405 Method Not Allowed</span>
+<span id="cb74-11"><a href="#cb74-11" aria-hidden="true" tabindex="-1"></a>Server: nginx/1.30.7</span>
+<span id="cb74-12"><a href="#cb74-12" aria-hidden="true" tabindex="-1"></a>Date: Mon, 14 Dec 2026 20:42:23 GMT</span>
+<span id="cb74-13"><a href="#cb74-13" aria-hidden="true" tabindex="-1"></a>Content-Type: text/html</span>
+<span id="cb74-14"><a href="#cb74-14" aria-hidden="true" tabindex="-1"></a>Content-Length: 5998</span>
+<span id="cb74-15"><a href="#cb74-15" aria-hidden="true" tabindex="-1"></a>Connection: keep-alive</span>
+<span id="cb74-16"><a href="#cb74-16" aria-hidden="true" tabindex="-1"></a>x-jupyterhub-version: 6.2.0</span>
+<span id="cb74-17"><a href="#cb74-17" aria-hidden="true" tabindex="-1"></a>access-control-allow-headers: accept, content-type, authorization</span>
+<span id="cb74-18"><a href="#cb74-18" aria-hidden="true" tabindex="-1"></a>content-security-policy: frame-ancestors 'none'; report-uri /jupyter/hub/security/csp-report</span>
+<span id="cb74-19"><a href="#cb74-19" aria-hidden="true" tabindex="-1"></a>set-cookie: _xsrf=...; Max-Age=3600; Path=/jupyter/hub/</span>
+<span id="cb74-20"><a href="#cb74-20" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb74-21"><a href="#cb74-21" aria-hidden="true" tabindex="-1"></a>HTTP/1.1 200 OK</span>
+<span id="cb74-22"><a href="#cb74-22" aria-hidden="true" tabindex="-1"></a>Server: nginx/1.30.7</span>
+<span id="cb74-23"><a href="#cb74-23" aria-hidden="true" tabindex="-1"></a>Date: Mon, 14 Dec 2026 20:42:29 GMT</span>
+<span id="cb74-24"><a href="#cb74-24" aria-hidden="true" tabindex="-1"></a>Content-Type: text/html; charset=utf-8</span>
+<span id="cb74-25"><a href="#cb74-25" aria-hidden="true" tabindex="-1"></a>Content-Length: 9819</span>
+<span id="cb74-26"><a href="#cb74-26" aria-hidden="true" tabindex="-1"></a>Connection: keep-alive</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>Every response has <code>Server: nginx/1.30.7</code>, so each request went through the proxy. RStudio Server answers <code>302</code> and redirects to <code>unsupported_browser.htm</code>, because <code>curl</code> isn’t a browser it recognizes. JupyterHub answers <code>405 Method Not Allowed</code>: <code>curl -I</code> sends a <code>HEAD</code> request, which the hub doesn’t accept, and the <code>x-jupyterhub-version</code> header shows the hub is the one that answered. The app has no login, so it answers <code>200 OK</code>, the same as the <code>curl -I</code> in <a href="./install-real-app.html">Installing a Real Application</a>. A <code>502 Bad Gateway</code> on any path means <code>nginx</code> is up but the service behind it isn’t listening.</p>
 </section>
@@ -1477,29 +1465,29 @@ flowchart TD
 <h2 class="anchored" data-anchor-id="opening-port-80">Opening port 80</h2>
 <p>From outside, the request still hangs. The security group only allows port <code>22</code>. Add a rule for port <code>80</code> from our local machine:</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb76"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb76-1"><a href="#cb76-1" aria-hidden="true" tabindex="-1"></a><span class="ex">aws</span> ec2 authorize-security-group-ingress <span class="dt">\</span></span>
-<span id="cb76-2"><a href="#cb76-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--group-name</span> dev-sg <span class="dt">\</span></span>
-<span id="cb76-3"><a href="#cb76-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--protocol</span> tcp <span class="at">--port</span> 80 <span class="dt">\</span></span>
-<span id="cb76-4"><a href="#cb76-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">--cidr</span> YOUR_IP/32 <span class="dt">\</span></span>
-<span id="cb76-5"><a href="#cb76-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">--profile</span> dev-deploy</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb75"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb75-1"><a href="#cb75-1" aria-hidden="true" tabindex="-1"></a><span class="ex">aws</span> ec2 authorize-security-group-ingress <span class="dt">\</span></span>
+<span id="cb75-2"><a href="#cb75-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--group-name</span> dev-sg <span class="dt">\</span></span>
+<span id="cb75-3"><a href="#cb75-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--protocol</span> tcp <span class="at">--port</span> 80 <span class="dt">\</span></span>
+<span id="cb75-4"><a href="#cb75-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">--cidr</span> YOUR_IP/32 <span class="dt">\</span></span>
+<span id="cb75-5"><a href="#cb75-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">--profile</span> dev-deploy</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div style="font-style: italic;">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb77"><pre class="sourceCode default code-with-copy"><code class="sourceCode default"><span id="cb77-1"><a href="#cb77-1" aria-hidden="true" tabindex="-1"></a>{</span>
-<span id="cb77-2"><a href="#cb77-2" aria-hidden="true" tabindex="-1"></a>    "Return": true,</span>
-<span id="cb77-3"><a href="#cb77-3" aria-hidden="true" tabindex="-1"></a>    "SecurityGroupRules": [</span>
-<span id="cb77-4"><a href="#cb77-4" aria-hidden="true" tabindex="-1"></a>        {</span>
-<span id="cb77-5"><a href="#cb77-5" aria-hidden="true" tabindex="-1"></a>            "SecurityGroupRuleId": "sgr-008534f574a7142b3",</span>
-<span id="cb77-6"><a href="#cb77-6" aria-hidden="true" tabindex="-1"></a>            "GroupId": "sg-0e9755972fca797a2",</span>
-<span id="cb77-7"><a href="#cb77-7" aria-hidden="true" tabindex="-1"></a>            "GroupOwnerId": "ACCOUNT_ID",</span>
-<span id="cb77-8"><a href="#cb77-8" aria-hidden="true" tabindex="-1"></a>            "IsEgress": false,</span>
-<span id="cb77-9"><a href="#cb77-9" aria-hidden="true" tabindex="-1"></a>            "IpProtocol": "tcp",</span>
-<span id="cb77-10"><a href="#cb77-10" aria-hidden="true" tabindex="-1"></a>            "FromPort": 80,</span>
-<span id="cb77-11"><a href="#cb77-11" aria-hidden="true" tabindex="-1"></a>            "ToPort": 80,</span>
-<span id="cb77-12"><a href="#cb77-12" aria-hidden="true" tabindex="-1"></a>            "CidrIpv4": "203.0.113.42/32",</span>
-<span id="cb77-13"><a href="#cb77-13" aria-hidden="true" tabindex="-1"></a>            "SecurityGroupRuleArn": "arn:aws:ec2:us-east-1:ACCOUNT_ID:security-group-rule/sgr-008534f574a7142b3"</span>
-<span id="cb77-14"><a href="#cb77-14" aria-hidden="true" tabindex="-1"></a>        }</span>
-<span id="cb77-15"><a href="#cb77-15" aria-hidden="true" tabindex="-1"></a>    ]</span>
-<span id="cb77-16"><a href="#cb77-16" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb76"><pre class="sourceCode default code-with-copy"><code class="sourceCode default"><span id="cb76-1"><a href="#cb76-1" aria-hidden="true" tabindex="-1"></a>{</span>
+<span id="cb76-2"><a href="#cb76-2" aria-hidden="true" tabindex="-1"></a>    "Return": true,</span>
+<span id="cb76-3"><a href="#cb76-3" aria-hidden="true" tabindex="-1"></a>    "SecurityGroupRules": [</span>
+<span id="cb76-4"><a href="#cb76-4" aria-hidden="true" tabindex="-1"></a>        {</span>
+<span id="cb76-5"><a href="#cb76-5" aria-hidden="true" tabindex="-1"></a>            "SecurityGroupRuleId": "sgr-008534f574a7142b3",</span>
+<span id="cb76-6"><a href="#cb76-6" aria-hidden="true" tabindex="-1"></a>            "GroupId": "sg-0e9755972fca797a2",</span>
+<span id="cb76-7"><a href="#cb76-7" aria-hidden="true" tabindex="-1"></a>            "GroupOwnerId": "ACCOUNT_ID",</span>
+<span id="cb76-8"><a href="#cb76-8" aria-hidden="true" tabindex="-1"></a>            "IsEgress": false,</span>
+<span id="cb76-9"><a href="#cb76-9" aria-hidden="true" tabindex="-1"></a>            "IpProtocol": "tcp",</span>
+<span id="cb76-10"><a href="#cb76-10" aria-hidden="true" tabindex="-1"></a>            "FromPort": 80,</span>
+<span id="cb76-11"><a href="#cb76-11" aria-hidden="true" tabindex="-1"></a>            "ToPort": 80,</span>
+<span id="cb76-12"><a href="#cb76-12" aria-hidden="true" tabindex="-1"></a>            "CidrIpv4": "203.0.113.42/32",</span>
+<span id="cb76-13"><a href="#cb76-13" aria-hidden="true" tabindex="-1"></a>            "SecurityGroupRuleArn": "arn:aws:ec2:us-east-1:ACCOUNT_ID:security-group-rule/sgr-008534f574a7142b3"</span>
+<span id="cb76-14"><a href="#cb76-14" aria-hidden="true" tabindex="-1"></a>        }</span>
+<span id="cb76-15"><a href="#cb76-15" aria-hidden="true" tabindex="-1"></a>    ]</span>
+<span id="cb76-16"><a href="#cb76-16" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p><code>"Return": true</code> means the rule was added. <code>"FromPort": 80</code> and <code>"ToPort": 80</code> open only port <code>80</code>, and the <code>/32</code> on <code>CidrIpv4</code> limits it to our one IP address (see <a href="./aws-ec2.html">Stand up an EC2 instance</a> for the full field list).</p>
 <p>The chapter opens port <code>80</code> to everyone (<code>0.0.0.0/0</code>). We limit it to our own IP, the same as the SSH rule. This site is plain HTTP, so the <code>datasci</code> password crosses the internet unencrypted until <a href="./configure-ssl.html">Configure SSL</a> adds HTTPS.</p>
@@ -1529,22 +1517,22 @@ flowchart TD
 <p>Type <code>http://</code> in full. Some browsers try <code>https://</code> first, and nothing listens on <code>443</code> yet. Keep the trailing <code>/</code> too, since each <code>location</code> block matches a path that ends in <code>/</code>.</p>
 <p>With every service running, check memory again:</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb78"><pre class="sourceCode bash instance code-with-copy"><code class="sourceCode bash"><span id="cb78-1"><a href="#cb78-1" aria-hidden="true" tabindex="-1"></a><span class="fu">free</span> <span class="at">-h</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb77"><pre class="sourceCode bash instance code-with-copy"><code class="sourceCode bash"><span id="cb77-1"><a href="#cb77-1" aria-hidden="true" tabindex="-1"></a><span class="fu">free</span> <span class="at">-h</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div style="font-style: italic;">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb79"><pre class="sourceCode default code-with-copy"><code class="sourceCode default"><span id="cb79-1"><a href="#cb79-1" aria-hidden="true" tabindex="-1"></a>               total        used        free      shared  buff/cache   available</span>
-<span id="cb79-2"><a href="#cb79-2" aria-hidden="true" tabindex="-1"></a>Mem:           911Mi       470Mi        79Mi       0.0Ki       362Mi       300Mi</span>
-<span id="cb79-3"><a href="#cb79-3" aria-hidden="true" tabindex="-1"></a>Swap:             0B          0B          0B</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb78"><pre class="sourceCode default code-with-copy"><code class="sourceCode default"><span id="cb78-1"><a href="#cb78-1" aria-hidden="true" tabindex="-1"></a>               total        used        free      shared  buff/cache   available</span>
+<span id="cb78-2"><a href="#cb78-2" aria-hidden="true" tabindex="-1"></a>Mem:           911Mi       470Mi        79Mi       0.0Ki       362Mi       300Mi</span>
+<span id="cb78-3"><a href="#cb78-3" aria-hidden="true" tabindex="-1"></a>Swap:             0B          0B          0B</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p><code>used</code> went from <code>317Mi</code> before the install to <code>470Mi</code>, and <code>available</code> dropped from <code>457Mi</code> to <code>300Mi</code>. That’s before anyone signs in. Each RStudio or JupyterLab session starts its own R or Python process, and with no swap they all share that <code>300Mi</code>.</p>
 <p>Sign in to both, then run <code>free -h</code> again:</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb80"><pre class="sourceCode bash instance code-with-copy"><code class="sourceCode bash"><span id="cb80-1"><a href="#cb80-1" aria-hidden="true" tabindex="-1"></a><span class="fu">free</span> <span class="at">-h</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb79"><pre class="sourceCode bash instance code-with-copy"><code class="sourceCode bash"><span id="cb79-1"><a href="#cb79-1" aria-hidden="true" tabindex="-1"></a><span class="fu">free</span> <span class="at">-h</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div style="font-style: italic;">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb81"><pre class="sourceCode default code-with-copy"><code class="sourceCode default"><span id="cb81-1"><a href="#cb81-1" aria-hidden="true" tabindex="-1"></a>               total        used        free      shared  buff/cache   available</span>
-<span id="cb81-2"><a href="#cb81-2" aria-hidden="true" tabindex="-1"></a>Mem:           911Mi       658Mi        64Mi       0.0Ki       188Mi       112Mi</span>
-<span id="cb81-3"><a href="#cb81-3" aria-hidden="true" tabindex="-1"></a>Swap:             0B          0B          0B</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb80"><pre class="sourceCode default code-with-copy"><code class="sourceCode default"><span id="cb80-1"><a href="#cb80-1" aria-hidden="true" tabindex="-1"></a>               total        used        free      shared  buff/cache   available</span>
+<span id="cb80-2"><a href="#cb80-2" aria-hidden="true" tabindex="-1"></a>Mem:           911Mi       658Mi        64Mi       0.0Ki       188Mi       112Mi</span>
+<span id="cb80-3"><a href="#cb80-3" aria-hidden="true" tabindex="-1"></a>Swap:             0B          0B          0B</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>Two idle sessions took <code>188Mi</code> (<code>used</code> went from <code>470Mi</code> to <code>658Mi</code>), and <code>available</code> is down to <code>112Mi</code>. That’s enough to look around, but loading a large data set or installing packages that compile from source could run out of memory. If that happens, <a href="./instance-size.html">Instance Size</a> covers adding a swap file or moving up to a <code>t3.small</code>.</p>
 </section>
