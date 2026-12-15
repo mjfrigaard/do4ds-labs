@@ -22,11 +22,147 @@ co_box(
 )
 ```
 
+This lab answers the comprehension questions from [Chapter 13](https://do4ds.com/chapters/sec2/2-7-dns.html) of DO4DS (Domains and DNS). In [Lab 12](lab12.qmd), we put our services behind one `nginx` proxy, but we still reach the instance by its IP (Internet Protocol) address. A domain gives the server a name people can remember, and DNS (the Domain Name System) turns that name back into the IP address.
+
+The DO4DS lab is [Configuring DNS for your server](https://do4ds.com/chapters/sec2/2-7-dns.html#lab-configuring-dns-for-your-server). It gives the instance a stable IP address, buys a domain, and points the domain at the server. We do that hands on part in [Configure DNS](configure-dns.qmd).
 
 ## Comprehension questions
 
+### Parts of a FQDN
+
 > "*1. What are the parts of a FQDN? How does each of them get created?*"
 
-> "*2. How does your computer find the IP Address for a domain?* *Why could it sometimes be wrong*"
+[`jupyter.ds.example.com.`]{style="font-weight: bold; font-size: 1.55em"}
+
+A fully qualified domain name (FQDN), like the one above, is read right to left, from most general to most specific. The table below takes it apart.
+
+| Part | Example | Who creates it and how |
+|---|---|---|
+| Root | the trailing `.` (usually hidden) | IANA (the Internet Assigned Numbers Authority) manages the root zone. You never create it. |
+| Top level domain (TLD) | `com` | ICANN (the Internet Corporation for Assigned Names and Numbers) approves TLDs and delegates each to a registry operator (Verisign runs `.com`; countries run codes like `.uk`). |
+| Root domain (second level domain) | `example` | You lease it from a registrar, usually yearly. The registrar records it with the TLD registry and points it at your nameservers. |
+| Subdomain | `ds` | You create it yourself, for free, by adding records to your DNS zone. You can also delegate it to another team with NS records. |
+| Hostname | `jupyter` | The leftmost label, created the same way: an A, AAAA, or CNAME record in your zone pointing at the server or load balancer. |
+
+```{mermaid}
+%%| fig-cap: 'FQDN (fully qualified domain name)'
+%%| fig-width: 7.0
+%%| fig-align: 'center'
+%%{init: {'theme': 'base', 'themeVariables': {'fontFamily': 'monospace', 'fontSize':'15px'}, 'flowchart': {'wrappingWidth': 320}}}%%
+graph TD
+    R("Root zone '.'<br/>managed by IANA and ICANN") --> T("TLD: com<br/>run by a registry operator")
+    T --> D("Root domain: example<br/>leased through a registrar")
+    D --> S("Subdomain: ds<br/>record in your DNS zone")
+    S --> H("Hostname: jupyter<br/>A or CNAME record in your zone")
+```
+
+In practice, the only part that costs money or involves an outside party is the root domain. Everything to the left of it is ours to configure, so `rstudio.ds.example.com`, `mlflow.ds.example.com`, and `jupyter.ds.example.com` are just records we add. The protocol (`https://`), port (`:8787`), and path (`/lab`) are parts of a URL (a web address), not of the FQDN.
+
+### Finding the IP address
+
+> "*2. How does your computer find the IP Address for a domain? Why could it sometimes be wrong?*"
+
+The computer checks its local sources first, then asks a recursive resolver, which walks the hierarchy from question 1:
+
+1. **Local checks:** the browser cache, the operating system (OS) cache, and the `/etc/hosts` file.
+2. **Recursive resolver:** if nothing is found locally, the OS asks the resolver it was configured with. That setting comes from the network's DHCP (Dynamic Host Configuration Protocol) server, from `/etc/resolv.conf`, or from a VPN (virtual private network). The resolver typically belongs to the company, the ISP (internet service provider), or a public service (such as Google's `8.8.8.8`).
+3. **Root nameserver:** the resolver asks who handles `.com` and gets a referral.
+4. **TLD nameserver:** the resolver asks who handles `example.com` and gets the domain's authoritative nameservers.
+5. **Authoritative nameserver:** this returns the actual record, for example an A (address) record with the IP address.
+6. **Caching:** the resolver and your machine each keep the answer for the record's time to live (TTL).
+
+```{mermaid}
+%%| fig-cap: 'Resolving a domain to an IP address'
+%%| fig-width: 7.0
+%%| fig-align: 'center'
+%%{init: {'theme': 'base', 'themeVariables': {'fontFamily': 'monospace', 'fontSize':'15px'}}}%%
+
+sequenceDiagram
+    participant C as Client
+    participant R as Recursive<br>resolver
+    participant Root as Root<br>nameserver
+    participant TLD as TLD nameserver<br>for com
+    participant Auth as Authoritative<br>nameserver
+    Note over C: Check browser cache,<br/>OS cache, hosts file
+    C->>R: IP for jupyter.ds.example.com?
+    R->>Root: Who handles com?
+    Root-->>R: Referral to the com nameservers
+    R->>TLD: Who handles example.com?
+    TLD-->>R: Referral to the example.com nameservers
+    R->>Auth: A record for jupyter.ds.example.com?
+    Auth-->>R: 203.0.113.10 with TTL 300
+    R-->>C: 203.0.113.10
+    Note over C: Cache until TTL expires
+```
+
+#### Why could it sometimes be wrong?
+
+* **Stale caches:** this is the most common cause. After we change a record, every cache keeps the old answer until its TTL expires. Some users reach the new server; others reach the old one.
+* **Negative caching:** if someone looks up a name before we create the record, the "does not exist" answer is cached too.
+* **Local overrides:** a forgotten `/etc/hosts` entry silently beats DNS.
+* **Split horizon DNS:** internal and external resolvers deliberately give different answers. A data scientist off the VPN may get a public IP, or nothing, for an internal only name.
+* **Changed cloud IPs:** a restarted instance without a static IP gets a new address, and the A record still points at the old one.
+* **Misconfigured records:** typos, a record in the wrong zone, or registrar nameservers that don't match where we actually edit records.
+* **Resolver quirks:** search domains and container DNS settings (Docker, Kubernetes) can expand a short name into something unintended.
+* **Tampering:** cache poisoning, or a captive portal or ISP rewriting responses. This is rare.
+
+To debug, we query the authoritative server directly and compare it with what the client sees (`dig jupyter.ds.example.com @<nameserver>`, or `nslookup`). Before a planned migration, we lower the TTL in advance.
+
+
+### DNS records
 
 > "*3. What are the different kinds of DNS records you’re likely to use?*"
+
+
+**The records we use most:**
+
+| Record | What it does | Typical use |
+|---|---|---|
+| **A** (address) | Maps a name to an IPv4 address (four numbers, like `203.0.113.10`) | `jupyter.ds.example.com` to the server's static IP |
+| **AAAA** (quad A) | Maps a name to an IPv6 address (the newer, longer format) | Same, for IPv6 |
+| **CNAME** (canonical name) | Makes one name an alias of another name | `rstudio.ds.example.com` to a cloud load balancer's DNS name; `www` to the root domain |
+| **NS** (name server) | Says which nameservers are authoritative for a zone | Pointing the domain at our DNS provider, or delegating `ds.example.com` to our team |
+| **TXT** (text) | Holds arbitrary text | Proving domain ownership for TLS (Transport Layer Security) certificates and SaaS (software as a service) tools; email sender policies[^email-policies] |
+
+**The records we meet occasionally:**
+
+| Record | What it does | Typical use |
+|---|---|---|
+| **ALIAS / ANAME** (alias name) | Provider specific record that works like a CNAME | Pointing the bare domain at a load balancer, since a CNAME isn't allowed there |
+| **MX** (mail exchange) | Names the mail servers for a domain | Only if the domain receives email |
+| **CAA** (certification authority authorization) | Lists which certificate authorities may issue certificates for the domain | Tightening TLS security |
+| **SRV** (service) | Gives the host and port for a service | Finding the LDAP (Lightweight Directory Access Protocol), Active Directory, and Kerberos servers that handle logins |
+| **PTR** (pointer) | Maps an IP back to a name (reverse lookup) | Kerberos, some databases, mail servers |
+| **SOA** (start of authority) | Holds zone metadata, including the negative cache time | Created automatically; rarely edited |
+
+[^email-policies]: SPF (Sender Policy Framework) lists the servers allowed to send mail for the domain. DKIM (DomainKeys Identified Mail) publishes the key that signs each message. DMARC (Domain-based Message Authentication, Reporting, and Conformance) tells receiving servers what to do when those checks fail.
+
+```{mermaid}
+%%| fig-cap: 'Common DNS records'
+%%| fig-width: 7.0
+%%| fig-align: 'center'
+%%{init: {'theme': 'base', 'themeVariables': {'fontFamily': 'monospace', 'fontSize':'15px'}}}%%
+graph LR
+    U(["User requests<br/>rstudio.ds.example.com"]) --> CN("CNAME record<br/>alias to a load balancer name")
+    CN --> A("A record<br/>load balancer name to IPv4 address")
+    A --> S("Server or load balancer")
+    W("Wildcard A record<br/>any name under ds.example.com") --> S
+    NS("NS records<br/>which nameservers hold the zone") -.-> CN
+    TXT("TXT record<br/>proves domain ownership") -.-> CERT("TLS certificate issued")
+    CERT -.-> S
+```
+
+Two practical notes:
+
+* **Wildcards:** a record for `*.ds.example.com` sends every subdomain without its own record to one proxy or ingress. This helps platforms that create a hostname per user or per app.
+* **CNAME limits:** a CNAME can't coexist with other records at the same name. The bare domain always holds the zone's SOA and NS records, so it needs an A or ALIAS record instead.
+
+## Recap
+
+1. A FQDN is read right to left: the root, the TLD, the root domain, any subdomains, and the hostname. Only the root domain costs money, and we lease it from a registrar. Everything to its left is a record we add to our own zone.
+
+2. Our computer checks its caches and `/etc/hosts` first, then asks a recursive resolver. The resolver follows referrals from the root to the TLD to the authoritative nameserver. Every answer stays cached for its TTL, so a stale cache is the most common reason a lookup returns the wrong address.
+
+3. A records point names at IPv4 addresses, CNAME records make aliases, NS records say who holds the zone, and TXT records prove ownership. A wildcard record sends every subdomain without its own record to one proxy.
+
+[Configure DNS](configure-dns.qmd) puts these records to work: an Elastic IP for the instance, a domain, and the records that point the domain at the server.
