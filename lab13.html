@@ -80,6 +80,10 @@ ul.task-list li input[type="checkbox"] {
     "search-label": "Search"
   }
 }</script>
+<meta name="mermaid-theme" content="default">
+<script src="site_libs/quarto-diagram/mermaid.min.js"></script>
+<script src="site_libs/quarto-diagram/mermaid-init.js"></script>
+<link href="site_libs/quarto-diagram/mermaid.css" rel="stylesheet">
 
 
 </head>
@@ -669,7 +673,16 @@ ul.task-list li input[type="checkbox"] {
     <h2 id="toc-title">Contents</h2>
    
   <ul>
-  <li><a href="#comprehension-questions" id="toc-comprehension-questions" class="nav-link active" data-scroll-target="#comprehension-questions">Comprehension questions</a></li>
+  <li><a href="#comprehension-questions" id="toc-comprehension-questions" class="nav-link active" data-scroll-target="#comprehension-questions">Comprehension questions</a>
+  <ul>
+  <li><a href="#parts-of-a-fqdn" id="toc-parts-of-a-fqdn" class="nav-link" data-scroll-target="#parts-of-a-fqdn">Parts of a FQDN</a></li>
+  <li><a href="#finding-the-ip-address" id="toc-finding-the-ip-address" class="nav-link" data-scroll-target="#finding-the-ip-address">Finding the IP address</a>
+  <ul class="collapse">
+  <li><a href="#why-could-it-sometimes-be-wrong" id="toc-why-could-it-sometimes-be-wrong" class="nav-link" data-scroll-target="#why-could-it-sometimes-be-wrong">Why could it sometimes be wrong?</a></li>
+  </ul></li>
+  <li><a href="#dns-records" id="toc-dns-records" class="nav-link" data-scroll-target="#dns-records">DNS records</a></li>
+  </ul></li>
+  <li><a href="#recap" id="toc-recap" class="nav-link" data-scroll-target="#recap">Recap</a></li>
   </ul>
 </nav>
     </div>
@@ -720,19 +733,275 @@ ul.task-list li input[type="checkbox"] {
 </div>
 </div>
 </div>
+<p>This lab answers the comprehension questions from <a href="https://do4ds.com/chapters/sec2/2-7-dns.html">Chapter 13</a> of DO4DS (Domains and DNS). In <a href="./lab12.html">Lab 12</a>, we put our services behind one <code>nginx</code> proxy, but we still reach the instance by its IP (Internet Protocol) address. A domain gives the server a name people can remember, and DNS (the Domain Name System) turns that name back into the IP address.</p>
+<p>The DO4DS lab is <a href="https://do4ds.com/chapters/sec2/2-7-dns.html#lab-configuring-dns-for-your-server">Configuring DNS for your server</a>. It gives the instance a stable IP address, buys a domain, and points the domain at the server. We do that hands on part in <a href="./configure-dns.html">Configure DNS</a>.</p>
 <section id="comprehension-questions" class="level2">
 <h2 class="anchored" data-anchor-id="comprehension-questions">Comprehension questions</h2>
+<section id="parts-of-a-fqdn" class="level3">
+<h3 class="anchored" data-anchor-id="parts-of-a-fqdn">Parts of a FQDN</h3>
 <blockquote class="blockquote">
 <p>“<em>1. What are the parts of a FQDN? How does each of them get created?</em>”</p>
 </blockquote>
+<p><span style="font-weight: bold; font-size: 1.55em"><code>jupyter.ds.example.com.</code></span></p>
+<p>A fully qualified domain name (FQDN), like the one above, is read right to left, from most general to most specific. The table below takes it apart.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Part</th>
+<th>Example</th>
+<th>Who creates it and how</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Root</td>
+<td>the trailing <code>.</code> (usually hidden)</td>
+<td>IANA (the Internet Assigned Numbers Authority) manages the root zone. You never create it.</td>
+</tr>
+<tr class="even">
+<td>Top level domain (TLD)</td>
+<td><code>com</code></td>
+<td>ICANN (the Internet Corporation for Assigned Names and Numbers) approves TLDs and delegates each to a registry operator (Verisign runs <code>.com</code>; countries run codes like <code>.uk</code>).</td>
+</tr>
+<tr class="odd">
+<td>Root domain (second level domain)</td>
+<td><code>example</code></td>
+<td>You lease it from a registrar, usually yearly. The registrar records it with the TLD registry and points it at your nameservers.</td>
+</tr>
+<tr class="even">
+<td>Subdomain</td>
+<td><code>ds</code></td>
+<td>You create it yourself, for free, by adding records to your DNS zone. You can also delegate it to another team with NS records.</td>
+</tr>
+<tr class="odd">
+<td>Hostname</td>
+<td><code>jupyter</code></td>
+<td>The leftmost label, created the same way: an A, AAAA, or CNAME record in your zone pointing at the server or load balancer.</td>
+</tr>
+</tbody>
+</table>
+<div class="cell" data-fig-width="7" data-layout-align="center">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">%%{init: {'theme': 'base', 'themeVariables': {'fontFamily': 'monospace', 'fontSize':'15px'}, 'flowchart': {'wrappingWidth': 320}}}%%
+graph TD
+    R("Root zone '.'&lt;br/&gt;managed by IANA and ICANN") --&gt; T("TLD: com&lt;br/&gt;run by a registry operator")
+    T --&gt; D("Root domain: example&lt;br/&gt;leased through a registrar")
+    D --&gt; S("Subdomain: ds&lt;br/&gt;record in your DNS zone")
+    S --&gt; H("Hostname: jupyter&lt;br/&gt;A or CNAME record in your zone")
+</pre>
+</div>
+<p></p><figcaption> FQDN (fully qualified domain name)</figcaption> </figure><p></p>
+</div>
+</div>
+</div>
+<p>In practice, the only part that costs money or involves an outside party is the root domain. Everything to the left of it is ours to configure, so <code>rstudio.ds.example.com</code>, <code>mlflow.ds.example.com</code>, and <code>jupyter.ds.example.com</code> are just records we add. The protocol (<code>https://</code>), port (<code>:8787</code>), and path (<code>/lab</code>) are parts of a URL (a web address), not of the FQDN.</p>
+</section>
+<section id="finding-the-ip-address" class="level3">
+<h3 class="anchored" data-anchor-id="finding-the-ip-address">Finding the IP address</h3>
 <blockquote class="blockquote">
-<p>“<em>2. How does your computer find the IP Address for a domain?</em> <em>Why could it sometimes be wrong</em>”</p>
+<p>“<em>2. How does your computer find the IP Address for a domain? Why could it sometimes be wrong?</em>”</p>
 </blockquote>
+<p>The computer checks its local sources first, then asks a recursive resolver, which walks the hierarchy from question 1:</p>
+<ol type="1">
+<li><strong>Local checks:</strong> the browser cache, the operating system (OS) cache, and the <code>/etc/hosts</code> file.</li>
+<li><strong>Recursive resolver:</strong> if nothing is found locally, the OS asks the resolver it was configured with. That setting comes from the network’s DHCP (Dynamic Host Configuration Protocol) server, from <code>/etc/resolv.conf</code>, or from a VPN (virtual private network). The resolver typically belongs to the company, the ISP (internet service provider), or a public service (such as Google’s <code>8.8.8.8</code>).</li>
+<li><strong>Root nameserver:</strong> the resolver asks who handles <code>.com</code> and gets a referral.</li>
+<li><strong>TLD nameserver:</strong> the resolver asks who handles <code>example.com</code> and gets the domain’s authoritative nameservers.</li>
+<li><strong>Authoritative nameserver:</strong> this returns the actual record, for example an A (address) record with the IP address.</li>
+<li><strong>Caching:</strong> the resolver and your machine each keep the answer for the record’s time to live (TTL).</li>
+</ol>
+<div class="cell" data-fig-width="7" data-layout-align="center">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">%%{init: {'theme': 'base', 'themeVariables': {'fontFamily': 'monospace', 'fontSize':'15px'}}}%%
+
+sequenceDiagram
+    participant C as Client
+    participant R as Recursive&lt;br&gt;resolver
+    participant Root as Root&lt;br&gt;nameserver
+    participant TLD as TLD nameserver&lt;br&gt;for com
+    participant Auth as Authoritative&lt;br&gt;nameserver
+    Note over C: Check browser cache,&lt;br/&gt;OS cache, hosts file
+    C-&gt;&gt;R: IP for jupyter.ds.example.com?
+    R-&gt;&gt;Root: Who handles com?
+    Root--&gt;&gt;R: Referral to the com nameservers
+    R-&gt;&gt;TLD: Who handles example.com?
+    TLD--&gt;&gt;R: Referral to the example.com nameservers
+    R-&gt;&gt;Auth: A record for jupyter.ds.example.com?
+    Auth--&gt;&gt;R: 203.0.113.10 with TTL 300
+    R--&gt;&gt;C: 203.0.113.10
+    Note over C: Cache until TTL expires
+</pre>
+</div>
+<p></p><figcaption> Resolving a domain to an IP address</figcaption> </figure><p></p>
+</div>
+</div>
+</div>
+<section id="why-could-it-sometimes-be-wrong" class="level4">
+<h4 class="anchored" data-anchor-id="why-could-it-sometimes-be-wrong">Why could it sometimes be wrong?</h4>
+<ul>
+<li><strong>Stale caches:</strong> this is the most common cause. After we change a record, every cache keeps the old answer until its TTL expires. Some users reach the new server; others reach the old one.</li>
+<li><strong>Negative caching:</strong> if someone looks up a name before we create the record, the “does not exist” answer is cached too.</li>
+<li><strong>Local overrides:</strong> a forgotten <code>/etc/hosts</code> entry silently beats DNS.</li>
+<li><strong>Split horizon DNS:</strong> internal and external resolvers deliberately give different answers. A data scientist off the VPN may get a public IP, or nothing, for an internal only name.</li>
+<li><strong>Changed cloud IPs:</strong> a restarted instance without a static IP gets a new address, and the A record still points at the old one.</li>
+<li><strong>Misconfigured records:</strong> typos, a record in the wrong zone, or registrar nameservers that don’t match where we actually edit records.</li>
+<li><strong>Resolver quirks:</strong> search domains and container DNS settings (Docker, Kubernetes) can expand a short name into something unintended.</li>
+<li><strong>Tampering:</strong> cache poisoning, or a captive portal or ISP rewriting responses. This is rare.</li>
+</ul>
+<p>To debug, we query the authoritative server directly and compare it with what the client sees (<code>dig jupyter.ds.example.com @&lt;nameserver&gt;</code>, or <code>nslookup</code>). Before a planned migration, we lower the TTL in advance.</p>
+</section>
+</section>
+<section id="dns-records" class="level3">
+<h3 class="anchored" data-anchor-id="dns-records">DNS records</h3>
 <blockquote class="blockquote">
 <p>“<em>3. What are the different kinds of DNS records you’re likely to use?</em>”</p>
 </blockquote>
+<p><strong>The records we use most:</strong></p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Record</th>
+<th>What it does</th>
+<th>Typical use</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>A</strong> (address)</td>
+<td>Maps a name to an IPv4 address (four numbers, like <code>203.0.113.10</code>)</td>
+<td><code>jupyter.ds.example.com</code> to the server’s static IP</td>
+</tr>
+<tr class="even">
+<td><strong>AAAA</strong> (quad A)</td>
+<td>Maps a name to an IPv6 address (the newer, longer format)</td>
+<td>Same, for IPv6</td>
+</tr>
+<tr class="odd">
+<td><strong>CNAME</strong> (canonical name)</td>
+<td>Makes one name an alias of another name</td>
+<td><code>rstudio.ds.example.com</code> to a cloud load balancer’s DNS name; <code>www</code> to the root domain</td>
+</tr>
+<tr class="even">
+<td><strong>NS</strong> (name server)</td>
+<td>Says which nameservers are authoritative for a zone</td>
+<td>Pointing the domain at our DNS provider, or delegating <code>ds.example.com</code> to our team</td>
+</tr>
+<tr class="odd">
+<td><strong>TXT</strong> (text)</td>
+<td>Holds arbitrary text</td>
+<td>Proving domain ownership for TLS (Transport Layer Security) certificates and SaaS (software as a service) tools; email sender policies<a href="#fn1" class="footnote-ref" id="fnref1" role="doc-noteref"><sup>1</sup></a></td>
+</tr>
+</tbody>
+</table>
+<p><strong>The records we meet occasionally:</strong></p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Record</th>
+<th>What it does</th>
+<th>Typical use</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>ALIAS / ANAME</strong> (alias name)</td>
+<td>Provider specific record that works like a CNAME</td>
+<td>Pointing the bare domain at a load balancer, since a CNAME isn’t allowed there</td>
+</tr>
+<tr class="even">
+<td><strong>MX</strong> (mail exchange)</td>
+<td>Names the mail servers for a domain</td>
+<td>Only if the domain receives email</td>
+</tr>
+<tr class="odd">
+<td><strong>CAA</strong> (certification authority authorization)</td>
+<td>Lists which certificate authorities may issue certificates for the domain</td>
+<td>Tightening TLS security</td>
+</tr>
+<tr class="even">
+<td><strong>SRV</strong> (service)</td>
+<td>Gives the host and port for a service</td>
+<td>Finding the LDAP (Lightweight Directory Access Protocol), Active Directory, and Kerberos servers that handle logins</td>
+</tr>
+<tr class="odd">
+<td><strong>PTR</strong> (pointer)</td>
+<td>Maps an IP back to a name (reverse lookup)</td>
+<td>Kerberos, some databases, mail servers</td>
+</tr>
+<tr class="even">
+<td><strong>SOA</strong> (start of authority)</td>
+<td>Holds zone metadata, including the negative cache time</td>
+<td>Created automatically; rarely edited</td>
+</tr>
+</tbody>
+</table>
+<div class="cell" data-fig-width="7" data-layout-align="center">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">%%{init: {'theme': 'base', 'themeVariables': {'fontFamily': 'monospace', 'fontSize':'15px'}}}%%
+graph LR
+    U(["User requests&lt;br/&gt;rstudio.ds.example.com"]) --&gt; CN("CNAME record&lt;br/&gt;alias to a load balancer name")
+    CN --&gt; A("A record&lt;br/&gt;load balancer name to IPv4 address")
+    A --&gt; S("Server or load balancer")
+    W("Wildcard A record&lt;br/&gt;any name under ds.example.com") --&gt; S
+    NS("NS records&lt;br/&gt;which nameservers hold the zone") -.-&gt; CN
+    TXT("TXT record&lt;br/&gt;proves domain ownership") -.-&gt; CERT("TLS certificate issued")
+    CERT -.-&gt; S
+</pre>
+</div>
+<p></p><figcaption> Common DNS records</figcaption> </figure><p></p>
+</div>
+</div>
+</div>
+<p>Two practical notes:</p>
+<ul>
+<li><strong>Wildcards:</strong> a record for <code>*.ds.example.com</code> sends every subdomain without its own record to one proxy or ingress. This helps platforms that create a hostname per user or per app.</li>
+<li><strong>CNAME limits:</strong> a CNAME can’t coexist with other records at the same name. The bare domain always holds the zone’s SOA and NS records, so it needs an A or ALIAS record instead.</li>
+</ul>
+</section>
+</section>
+<section id="recap" class="level2">
+<h2 class="anchored" data-anchor-id="recap">Recap</h2>
+<ol type="1">
+<li><p>A FQDN is read right to left: the root, the TLD, the root domain, any subdomains, and the hostname. Only the root domain costs money, and we lease it from a registrar. Everything to its left is a record we add to our own zone.</p></li>
+<li><p>Our computer checks its caches and <code>/etc/hosts</code> first, then asks a recursive resolver. The resolver follows referrals from the root to the TLD to the authoritative nameserver. Every answer stays cached for its TTL, so a stale cache is the most common reason a lookup returns the wrong address.</p></li>
+<li><p>A records point names at IPv4 addresses, CNAME records make aliases, NS records say who holds the zone, and TXT records prove ownership. A wildcard record sends every subdomain without its own record to one proxy.</p></li>
+</ol>
+<p><a href="./configure-dns.html">Configure DNS</a> puts these records to work: an Elastic IP for the instance, a domain, and the records that point the domain at the server.</p>
 
 
+</section>
+<section id="footnotes" class="footnotes footnotes-end-of-document" role="doc-endnotes">
+<hr>
+<ol>
+<li id="fn1"><p>SPF (Sender Policy Framework) lists the servers allowed to send mail for the domain. DKIM (DomainKeys Identified Mail) publishes the key that signs each message. DMARC (Domain-based Message Authentication, Reporting, and Conformance) tells receiving servers what to do when those checks fail.<a href="#fnref1" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+</ol>
 </section>
 
 </main> <!-- /main -->
