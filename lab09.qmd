@@ -10,7 +10,7 @@ source("_common.R")
 #| label: co_box_rev
 #| echo: false
 #| results: asis
-#| eval: true
+#| eval: false
 co_box(
   color = "o",
   look = "default", 
@@ -22,13 +22,19 @@ co_box(
 )
 ```
 
-Lab 8 set up the terminal and SSH access to our EC2 instance. This lab covers the Linux administration we need once we're logged in: `bash` command structure, filesystem paths, moving files to and from a server, and permissions.
+This lab answers the comprehension questions from [Chapter 9](https://do4ds.com/chapters/sec2/2-3-linux.html) of DO4DS (Linux Administration). [Lab 8](lab08.qmd) set up the terminal and SSH access to our EC2 instance. This lab covers the Linux administration we need once we're logged in: `bash` command structure, filesystem paths, moving files to and from a server, and permissions. The DO4DS lab, [Set up a user](https://do4ds.com/chapters/sec2/2-3-linux.html#lab-set-up-a-user), creates a regular user and adds an SSH key for it. This book splits the lab into two chapters:
+
+1. [Linux Commands](linux-commands.qmd): log in, install updates with `yum update`, and get our bearings with `whoami`, `pwd`, `ls`, `id`, and `df`.
+
+2. [Linux Users](linux-users.qmd): create a non-root user with `sudo` through the `wheel` group, add an SSH key for it, and set up a service account. DO4DS uses Ubuntu's `adduser` and `sudo` group; on AL2 we use `useradd` and `wheel`.
 
 {{< include _al2-note.qmd >}}
 
 ## Comprehension questions
 
-> *What are the parts of a bash command?*
+### Parts of a command
+
+> "*What are the parts of a bash command?*"
 
 A bash command has several key parts:
 
@@ -36,12 +42,12 @@ A bash command has several key parts:
 %%| fig-cap: 'Bash Command Structure'
 %%| fig-width: 8.0
 %%| fig-align: 'center'
-%%{init: {'theme': 'base', 'look': 'classic', 'themeVariables': {'fontFamily': 'monospace'}}}%%
+%%{init: {'theme': 'base', 'look': 'classic', 'themeVariables': {'fontFamily': 'monospace', 'fontSize': '16px'}}}%%
 
 graph TD
     A("command<br/><code>ls</code>, <code>cd</code>, <code>echo</code>") --> B("options/flags<br/><code>-l</code>, <code>-a</code>, <code>-r</code>")
     B --> C("arguments<br/><code>filenames</code>, <code>paths</code>")
-    C --> D("redirects<br/><code>&gt;</code>, <code>&lt;</code>, <code>|</code>")
+    C --> D("pipes and redirects<br/>connect commands<br/><code>&gt;</code>, <code>&lt;</code>, <code>|</code>")
 
     style A fill:#d2562b,stroke:#fff,stroke-width:2px,color:#fff
     style B fill:#2a6f77,stroke:#fff,stroke-width:2px,color:#fff
@@ -49,19 +55,20 @@ graph TD
     style D fill:#e8a33d,stroke:#000,stroke-width:2px,color:#000
 ```
 
-|  |  |  |
-|------------------------|------------------------|------------------------|
 | Part | Description | Example |
+|------------------------|------------------------|------------------------|
 | Command | The program to run | `ls`, `cd`, `echo`, `grep` |
-| Options/Flags | Modify behavior, prefixed with (single) or (double) | `-` or `--` |
+| Options/Flags | Modify behavior, prefixed with a single or double dash | `-` or `--` |
 | Arguments | What the command operates on | files, paths, text |
-| Redirects | Send output elsewhere | `>` file, `<` input, `|` pipe |
+| Redirects and pipes | Connect a command to a file or another command (not part of one command) | `>` file, `<` input, `\|` pipe |
 
-**Example:** `ls -la /home | grep .txt`
+**Example:** `ls -la /home | grep '\.txt'`
 
-Command: `ls` \| Flags: `-la` \| Argument: `/home` \| Pipe: `|` \| Chain: `grep .txt`
+Command: `ls` \| Flags: `-la` \| Argument: `/home` \| Pipe: `|` \| Chain: `grep '\.txt'`
 
-> *What is the difference between a relative and an absolute path?*
+### Absolute and relative paths
+
+> "*What is the difference between a relative and an absolute path?*"
 
 An absolute path always starts with `/` and works from anywhere. A relative path does not start with `/` and is interpreted from the current working directory. In a relative path, `..` goes up one level and `.` refers to the current directory.
 
@@ -69,7 +76,7 @@ An absolute path always starts with `/` and works from anywhere. A relative path
 %%| fig-cap: 'Absolute vs Relative Paths'
 %%| fig-width: 8.0
 %%| fig-align: 'center'
-%%{init: {'theme': 'base', 'look': 'classic', 'themeVariables': {'fontFamily': 'monospace'}}}%%
+%%{init: {'theme': 'base', 'look': 'classic', 'themeVariables': {'fontFamily': 'monospace', 'fontSize': '16px'}}}%%
 
 graph LR
     Path(["Filesystem<br>Paths"])
@@ -100,58 +107,60 @@ graph LR
     
 ```
 
-> *What are some ways to direct them to run in a particular place on the filesystem?*
+### Running in a place
 
-Four ways to control where a command runs are listed below.
+> "*What are some ways to direct them to run in a particular place on the filesystem?*"
+
+Three ways to control where a command runs are listed below.
 
 1.  Change to a directory, then run the commands: `cd /path/to/directory`
 2.  Run the script with the absolute path directly: `/absolute/path/to/file.sh`
-3.  Run the script relative to current location: `relative/path/file.sh`
-4.  Run the script in the current directory (explicit): `./file.sh`
+3.  Run the script with a relative path: `relative/path/file.sh` or `./file.sh` (the script needs the execute bit; `chmod +x file.sh`)
+
+Only `cd` changes the working directory; the other two run the script from where we are.
 
 ```{mermaid}
 %%| fig-cap: 'Ways to Control Execution Location'
 %%| fig-width: 8.0
 %%| fig-align: 'center'
-%%{init: {'theme': 'base', 'look': 'classic', 'themeVariables': {'fontFamily': 'monospace'}}}%%
+%%{init: {'theme': 'base', 'look': 'classic', 'themeVariables': {'fontFamily': 'monospace', 'fontSize': '16px'}, 'flowchart': {'wrappingWidth': 320}}}%%
 
 graph LR
     Control(["Ways to Control<br>Execution Location"])
 
-    CD("Use <code>cd</code>to change<br>directory first")
+    CD("Use <code>cd</code> to change<br>directory first")
     ABS("Use the absolute path<br/>(specify full path)")
-    REL("Use the relative path<br/>(but specify from<br>current location)")
-    Dot("Run from current directory with <code>./file.sh</code>")
+    REL("Use the relative path<br/><code>relative/path/file.sh</code> or <code>./file.sh</code>")
 
     Control --> CD
     Control --> ABS
     Control --> REL
-    Control --> Dot
 
     style Control fill:#d2562b,stroke:#fff,stroke-width:2px,color:#fff
     style CD fill:#2a6f77,stroke:#fff,stroke-width:1px,color:#fff
     style ABS fill:#2a6f77,stroke:#fff,stroke-width:1px,color:#fff
     style REL fill:#2a6f77,stroke:#fff,stroke-width:1px,color:#fff
-    style Dot fill:#5b8c5a,stroke:#fff,stroke-width:1px,color:#fff
 ```
 
-> *How can you copy, move, or delete a file? What about to or from a server?*
+### Copying, moving, and deleting files
+
+> "*How can you copy, move, or delete a file? What about to or from a server?*"
 
 **Local operations include `cp`, `mv` and `rm`:**
 
 | Command                            | Description                            |
 |----------------------------------|--------------------------------------|
-| `cp /source/destination`           | copy a file                            |
+| `cp source destination`            | copy a file                            |
 | `cp -r source_dir destination_dir` | copy a directory recursively           |
 | `mv source destination`            | move or rename a file                  |
 | `rm filename`                      | delete a file (permanent, no recovery) |
-| `rm -r directory`                  | delete a directory and it's contents   |
+| `rm -r directory`                  | delete a directory and its contents    |
 
 **Server operations (via SSH) include `scp`, `rsync`, and `sftp`**
 
 | Command | Description |
 |------------------------------------|------------------------------------|
-| `scp local_file user@server:/remote/path` | copy to server |
+| `scp -i ~/.ssh/your-key.pem local_file ec2-user@<ec2-public-ip>:/remote/path` | copy to server |
 | `scp user@server:/remote/file local_path` | copy from server |
 | `scp -r local_dir user@server:/remote/path` | copy directory to server |
 | `rsync -av local_dir user@server:/remote/path` | sync files (better for large operations) |
@@ -159,13 +168,15 @@ graph LR
 
 **Key note:** `rm` is permanent! There is no trash can in Linux. Use the `-i` flag to prompt before deletion: `rm -i filename`
 
-> *Mind map of: operating system, Windows, MacOS, Unix, Linux, Distro, Ubuntu*
+### Operating systems
+
+> "*Create a mind map of the following terms: operating system, Windows, MacOS, Unix, Linux, Distro, Ubuntu.*"
 
 ```{mermaid}
 %%| fig-cap: 'Operating System Family Tree'
 %%| fig-width: 8.0
 %%| fig-align: 'center'
-%%{init: {'theme': 'base', 'look': 'classic', 'themeVariables': {'fontFamily': 'monospace'}}}%%
+%%{init: {'theme': 'base', 'look': 'classic', 'themeVariables': {'fontFamily': 'monospace', 'fontSize': '16px'}}}%%
 
 mindmap
   root((Operating System))
@@ -175,7 +186,7 @@ mindmap
         Proprietary<br>kernel
       MacOS
         Unix-based
-        Proprietary<br>kernel
+        Darwin core
         Desktop &<br>laptop
     Unix family
       Unix
@@ -194,9 +205,12 @@ mindmap
           CentOS
             RedHat-based
             Enterprise
+          Amazon Linux
+            RedHat-based
+            yum and wheel
           Fedora
             Cutting<br>edge
-            RedHat-based
+            Red Hat<br>sponsored
         Distro
           Linux kernel +<br>tools
           Different package<br>managers
@@ -206,11 +220,13 @@ mindmap
 
 **Key relationships between operating systems:**
 
-The **Operating System** is the software that manages hardware and runs programs. **Windows and MacOS** are commercial proprietary operating systems. Unix is the original multiuser system, developed at AT&T Bell Labs in the 1970s; it began as proprietary software, and its design was later standardized as POSIX.
+The **Operating System** is the software that manages hardware and runs programs. **Windows and MacOS** are commercial proprietary operating systems. Unix is the original multiuser system, developed at AT&T Bell Labs in the 1970s. It began as proprietary software, and its design was later standardized as POSIX.
 
-**Linux** is a free, open-source Unix-like kernel created by Linus Torvalds, and the **distro (Distribution)** is the Linux kernel packaged with utilities, package manager, defaults. **Ubuntu** is a popular Linux distro based on Debian.
+**Linux** is a free, open-source Unix-like kernel created by Linus Torvalds. A **distro (Distribution)** is the Linux kernel packaged with utilities, a package manager, and defaults. **Ubuntu** is a popular Linux distro based on Debian.
 
-> *What are the 3x3 options for Linux file permissions? How are they indicated in ls -l?*
+### File permissions
+
+> "*What are the 3×3 options for Linux file permissions? How are they indicated in an `ls -l` command?*"
 
 The 3×3 permission matrix:
 
@@ -224,20 +240,19 @@ The 3×3 permission matrix:
 
 ```         
 -rw-r--r-- 1 user group 1234 Jan 15 10:30 file.txt
-^         ^^^^^^ ^^^^^^ ^^^^^^
-|         |      |      |
-|         |      |      +-- Other: read only
-|         |      +--------- Group: read only
-|         +-------------- User: read & write
-+----------------------- File type (- = regular file, d = directory)
+│└┬┘└┬┘└┬┘
+│ │  │  └── Other: read only
+│ │  └───── Group: read only
+│ └──────── Owner: read and write
+└────────── File type (- = regular file, d = directory)
 ```
 
 **Breaking down permissions:**
 
 * **Position 1:** File type (`-` file, `d` directory, `l` link)
-* **Positions 2-4:** Owner permissions (rwx)
-* **Positions 5-7:** Group permissions (rwx)
-* **Positions 8-10:** Other permissions (rwx)
+* **Positions 2 to 4:** Owner permissions (rwx)
+* **Positions 5 to 7:** Group permissions (rwx)
+* **Positions 8 to 10:** Other permissions (rwx)
 
 **Octal notation (chmod):**
 
@@ -245,13 +260,18 @@ The 3×3 permission matrix:
 * `chmod 644 file`: Owner: rw (6), Group: r (4), Other: r (4)
 * `chmod 700 file`: Owner: rwx (7), Group: (0), Other: (0)
 * `chmod 600 file`: Owner: rw (6), Group: (0), Other: (0): typical for SSH keys
+* `chmod 700 ~/.ssh`: the usual mode for the `.ssh` folder
 
 ## Recap
 
-1. A bash command is a command, its options or flags, its arguments, and any redirects. Absolute paths start with `/` and work from anywhere, while relative paths are interpreted from the current working directory.
+1. A bash command is a command, its options or flags, and its arguments. Pipes and redirects connect commands. Absolute paths start with `/` and work from anywhere, while relative paths are interpreted from the current working directory.
 
-2. `cp`, `mv`, and `rm` handle files locally, and `scp`, `rsync`, and `sftp` move files to and from a server over SSH. `rm` is permanent, so `rm -i` is worth the extra prompt.
+2. To run a command in a particular place, we can `cd` there first or give the command an absolute or relative path.
 
-3. Linux permissions are read, write, and execute for the owner, the group, and everyone else, shown in positions 2 through 10 of `ls -l`. `chmod` sets them in octal notation, and `600` (read and write for the owner only) is the typical setting for SSH keys.
+3. `cp`, `mv`, and `rm` handle files locally, and `scp`, `rsync`, and `sftp` move files to and from a server over SSH. `rm` is permanent, so `rm -i` is worth the extra prompt.
 
-[Linux Commands](linux-commands.qmd) puts these commands to work on the EC2 instance, and [Linux Users](linux-users.qmd) follows with a non-root user and a dedicated service account.
+4. A distro is the Linux kernel packaged with utilities, a package manager, and defaults. That is why Amazon Linux 2 uses `yum` and `wheel` where Ubuntu uses `apt` and `sudo`.
+
+5. Linux permissions are read, write, and execute for the owner, the group, and everyone else. They appear in positions 2 through 10 of `ls -l`. `chmod` sets them in octal notation. The typical setting for SSH keys is `600` (read and write for the owner only).
+
+[Linux Commands](linux-commands.qmd) puts these commands to work on the EC2 instance. [Linux Users](linux-users.qmd) follows with a non-root user, `chown` and `chmod` on its `.ssh` folder, and a dedicated service account.
