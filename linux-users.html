@@ -6,7 +6,7 @@
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
-<meta name="dcterms.date" content="2026-12-14">
+<meta name="dcterms.date" content="2026-12-15">
 <meta name="description" content="DevOps for Data Science: Lab Solutions">
 
 <title>Linux Users – DO4DS: Lab Solutions</title>
@@ -709,9 +709,19 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
    
   <ul>
   <li><a href="#log-in" id="toc-log-in" class="nav-link active" data-scroll-target="#log-in">Log in</a></li>
-  <li><a href="#create-a-non-root-user" id="toc-create-a-non-root-user" class="nav-link" data-scroll-target="#create-a-non-root-user">Create a non-root user</a></li>
-  <li><a href="#add-an-ssh-key-for-your-new-user" id="toc-add-an-ssh-key-for-your-new-user" class="nav-link" data-scroll-target="#add-an-ssh-key-for-your-new-user">Add an SSH key for your new user</a></li>
-  <li><a href="#creating-a-dedicated-service-account" id="toc-creating-a-dedicated-service-account" class="nav-link" data-scroll-target="#creating-a-dedicated-service-account">Creating a dedicated service account</a></li>
+  <li><a href="#create-a-non-root-user" id="toc-create-a-non-root-user" class="nav-link" data-scroll-target="#create-a-non-root-user">Create a non-root user</a>
+  <ul>
+  <li><a href="#granting-sudo" id="toc-granting-sudo" class="nav-link" data-scroll-target="#granting-sudo">Granting <code>sudo</code></a></li>
+  </ul></li>
+  <li><a href="#add-an-ssh-key-for-your-new-user" id="toc-add-an-ssh-key-for-your-new-user" class="nav-link" data-scroll-target="#add-an-ssh-key-for-your-new-user">Add an SSH key for your new user</a>
+  <ul>
+  <li><a href="#reusing-the-trusted-key" id="toc-reusing-the-trusted-key" class="nav-link" data-scroll-target="#reusing-the-trusted-key">Reusing the trusted key</a></li>
+  <li><a href="#testing-the-new-account" id="toc-testing-the-new-account" class="nav-link" data-scroll-target="#testing-the-new-account">Testing the new account</a></li>
+  </ul></li>
+  <li><a href="#creating-a-dedicated-service-account" id="toc-creating-a-dedicated-service-account" class="nav-link" data-scroll-target="#creating-a-dedicated-service-account">Creating a dedicated service account</a>
+  <ul>
+  <li><a href="#ownership-and-privilege" id="toc-ownership-and-privilege" class="nav-link" data-scroll-target="#ownership-and-privilege">Ownership and privilege</a></li>
+  </ul></li>
   <li><a href="#recap" id="toc-recap" class="nav-link" data-scroll-target="#recap">Recap</a></li>
   </ul>
 </nav>
@@ -733,7 +743,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
     <div>
     <div class="quarto-title-meta-heading">Published</div>
     <div class="quarto-title-meta-contents">
-      <p class="date">2026-12-14</p>
+      <p class="date">2026-12-15</p>
     </div>
   </div>
   
@@ -745,27 +755,9 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </header>
 
 
-<div class="callout callout-style-default callout-warning no-icon callout-titled">
-<div class="callout-header d-flex align-content-center" data-bs-toggle="collapse" data-bs-target=".callout-1-contents" aria-controls="callout-1" aria-expanded="true" aria-label="Toggle callout">
-<div class="callout-icon-container">
-<i class="callout-icon no-icon"></i>
-</div>
-<div class="callout-title-container flex-fill">
-<span class="screen-reader-only">Warning</span><span style="font-weight: bold; font-size: 1.25em;">Caution</span>
-</div>
-<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
-</div>
-<div id="callout-1" class="callout-1-contents callout-collapse collapse show">
-<div class="callout-body-container callout-body">
-<div style="font-size: 1.00em; color: var(--callout-body-color, #282b2d);">
-<p>This chapter is under review. Thank you for your patience.</p>
-</div>
-</div>
-</div>
-</div>
-<p>This chapter sets up two accounts on the EC2 instance: a <code>sudo</code> enabled personal account for daily work, and a locked down service account that will run the <code>baseball-trajectory</code> app.</p>
+<p>This chapter sets up two accounts on the EC2 instance. One is a <code>sudo</code> enabled personal account for daily work; the other is a locked down service account that will run the <code>baseball-trajectory</code> app.</p>
 <div class="callout callout-style-default callout-important no-icon callout-titled">
-<div class="callout-header d-flex align-content-center" data-bs-toggle="collapse" data-bs-target=".callout-2-contents" aria-controls="callout-2" aria-expanded="true" aria-label="Toggle callout">
+<div class="callout-header d-flex align-content-center" data-bs-toggle="collapse" data-bs-target=".callout-1-contents" aria-controls="callout-1" aria-expanded="true" aria-label="Toggle callout">
 <div class="callout-icon-container">
 <i class="callout-icon no-icon"></i>
 </div>
@@ -774,7 +766,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
 </div>
-<div id="callout-2" class="callout-2-contents callout-collapse collapse show">
+<div id="callout-1" class="callout-1-contents callout-collapse collapse show">
 <div class="callout-body-container callout-body">
 <div style="font-size: 1.00em; color: var(--callout-body-color, #282b2d);">
 <p>Labs 7 through 9 run on Amazon Linux 2 (AL2), which reached end of life on 2026-06-30. It still works for the SSH, user, and shell commands in these labs. <a href="./aws-ec2.html#launch-ec2">Stand up an EC2 instance</a> explains why we use it, and <a href="./upgrade-al2023.html">Lab 10</a> moves the instance to Amazon Linux 2023.</p>
@@ -788,11 +780,11 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">ssh</span> <span class="at">-i</span> ~/.ssh/your-key.pem ec2-user@<span class="op">&lt;</span>ec2-public-ip<span class="op">&gt;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>In the last chapter we got our bearings, confirmed <code>ec2-user</code> belongs to <code>wheel</code>, and read the <code>man</code> page for <code>useradd</code>, so now we can put that to work and create a new user.</p>
+<p>In the last chapter we got our bearings, confirmed <code>ec2-user</code> belongs to <code>wheel</code>, and read the <code>man</code> page for <code>useradd</code>. Now we can put that to work and create a new user.</p>
 </section>
 <section id="create-a-non-root-user" class="level2">
 <h2 class="anchored" data-anchor-id="create-a-non-root-user">Create a non-root user</h2>
-<p>Everything so far has run as <code>ec2-user</code>, which already has <code>sudo</code>. That’s fine for completing the labs in DO4DS, but on a real life shared server we’d want a personal account for daily work, with <code>sudo</code> granted on purpose (instead of handed out by default).</p>
+<p>Everything so far has run as <code>ec2-user</code>, which already has <code>sudo</code>. That’s fine for completing the labs in DO4DS. On a real life shared server, though, we’d want a personal account for daily work, with <code>sudo</code> granted on purpose (instead of handed out by default).</p>
 <p>Create the account:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode bash instance code-with-copy"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sudo</span> useradd test-user</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
@@ -808,6 +800,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>Retype new password:</span>
 <span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>passwd: all authentication tokens updated successfully.</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
+<section id="granting-sudo" class="level3">
+<h3 class="anchored" data-anchor-id="granting-sudo">Granting <code>sudo</code></h3>
 <p>Add <code>test-user</code> to <code>wheel</code> so it has <code>sudo</code>:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode bash instance code-with-copy"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sudo</span> usermod <span class="at">-aG</span> wheel test-user</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
@@ -821,16 +815,19 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode default code-with-copy"><code class="sourceCode default"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>uid=1001(test-user) gid=1001(test-user) groups=1001(test-user),10(wheel)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 </section>
+</section>
 <section id="add-an-ssh-key-for-your-new-user" class="level2">
 <h2 class="anchored" data-anchor-id="add-an-ssh-key-for-your-new-user">Add an SSH key for your new user</h2>
-<p><code>test-user</code> has a password now, but password authentication over SSH is disabled on this instance, same as it is for <code>ec2-user</code>. The account needs its own <code>.ssh</code> directory and an <code>authorized_keys</code> file before it can log in at all.</p>
-<p>I already have a public key trusted for <code>ec2-user</code> (from <a href="./manage-ssh-keys.html">Managing SSH key pairs</a>), so the fastest path is reusing it rather than generating a new pair just for this exercise.</p>
+<p><code>test-user</code> has a password now, but password authentication over SSH is disabled on this instance, same as it is for <code>ec2-user</code>. The account needs its own <code>.ssh</code> directory and an <code>authorized_keys</code> file (the list of public keys allowed to log in) before it can log in at all.</p>
+<p>I already have a public key trusted for <code>ec2-user</code> (from <a href="./manage-ssh-keys.html">Managing SSH key pairs</a>). The fastest path is to reuse it rather than generate a new pair just for this exercise.</p>
+<section id="reusing-the-trusted-key" class="level3">
+<h3 class="anchored" data-anchor-id="reusing-the-trusted-key">Reusing the trusted key</h3>
 <p>First I create a <code>.ssh/</code> folder in <code>test-user</code>’s home directory and copy over <code>ec2-user</code>’s <code>authorized_keys</code>:</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode bash instance code-with-copy"><code class="sourceCode bash"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sudo</span> mkdir <span class="at">-p</span> /home/test-user/.ssh</span>
 <span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="fu">sudo</span> cp ~/.ssh/authorized_keys /home/test-user/.ssh/authorized_keys</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>Both commands ran via <code>sudo</code>, so the new files belong to <code>root</code>, not <code>test-user</code>. Hand them over and lock them down (SSH silently ignores a <code>.ssh</code> directory or key file that’s group or world readable):</p>
+<p>Both commands ran via <code>sudo</code>, so the new files belong to <code>root</code>, not <code>test-user</code>. Hand them over and lock them down (SSH ignores a <code>.ssh</code> directory or key file that group or others can write to):</p>
 <div class="cell">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode bash instance code-with-copy"><code class="sourceCode bash"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="co"># change ownership</span></span>
 <span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="fu">sudo</span> chown <span class="at">-R</span> test-user:test-user /home/test-user/.ssh</span>
@@ -838,8 +835,16 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a><span class="fu">sudo</span> chmod 700 /home/test-user/.ssh</span>
 <span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a><span class="fu">sudo</span> chmod 600 /home/test-user/.ssh/authorized_keys</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
+<p>We can confirm the owner and permissions with <code>ls -ld</code>:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode bash instance code-with-copy"><code class="sourceCode bash"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sudo</span> ls <span class="at">-ld</span> /home/test-user/.ssh /home/test-user/.ssh/authorized_keys</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div style="font-style: italic;">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11"><pre class="sourceCode default code-with-copy"><code class="sourceCode default"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>drwx------ 2 test-user test-user  29 Dec 15 13:22 /home/test-user/.ssh</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>-rw------- 1 test-user test-user 389 Dec 15 13:22 /home/test-user/.ssh/authorized_keys</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
 <div class="callout callout-style-default callout-important no-icon callout-titled">
-<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-3-contents" aria-controls="callout-3" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-2-contents" aria-controls="callout-2" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
 <i class="callout-icon no-icon"></i>
 </div>
@@ -848,13 +853,13 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
 </div>
-<div id="callout-3" class="callout-3-contents callout-collapse collapse">
+<div id="callout-2" class="callout-2-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
 <div style="font-size: 1.00em; color: var(--callout-body-color, #282b2d);">
 <p><code>chown</code> and <code>chmod</code> solve two different problems, and both showed up in the commands above.</p>
 <ul>
-<li><p><strong><code>chown user:group file</code></strong> changes <em>who owns</em> a file or directory - the user and the group. <code>sudo chown -R test-user:test-user /home/test-user/.ssh</code> handed the <code>.ssh</code> folder from <code>root</code> (who created it via <code>sudo</code>) to <code>test-user</code>, recursively (<code>-R</code>) so the <code>authorized_keys</code> file inside came along with it.</p></li>
-<li><p><strong><code>chmod mode file</code></strong> changes <em>what the owner, group, and everyone else are allowed to do</em> with a file - read, write, execute. <code>chmod 700</code> restricts a directory to the owner only (read/write/execute); <code>chmod 600</code> restricts a file to owner read/write, no execute. SSH enforces these exact permissions on <code>.ssh</code> and <code>authorized_keys</code> and silently refuses to use anything looser.</p></li>
+<li><p><strong><code>chown user:group file</code></strong> changes <em>who owns</em> a file or directory (the user and the group). <code>sudo chown -R test-user:test-user /home/test-user/.ssh</code> handed the <code>.ssh</code> folder from <code>root</code> (who created it via <code>sudo</code>) to <code>test-user</code>, recursively (<code>-R</code>) so the <code>authorized_keys</code> file inside came along with it.</p></li>
+<li><p><strong><code>chmod mode file</code></strong> changes <em>what the owner, group, and everyone else are allowed to do</em> with a file (read, write, execute). <code>chmod 700</code> restricts a directory to the owner only (read/write/execute); <code>chmod 600</code> restricts a file to owner read/write, no execute. SSH refuses to use a <code>.ssh</code> folder or <code>authorized_keys</code> file that group or others can write to, and <code>700</code> and <code>600</code> are the standard safe modes.</p></li>
 </ul>
 <p>In short: <code>chown</code> decides who the file belongs to, <code>chmod</code> decides what they (and everyone else) can do with it.</p>
 </div>
@@ -872,7 +877,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 graph LR
     subgraph Laptop["Your Computer"]
       subgraph priv["Private Key"]
-        pkey["&lt;strong&gt;~/.ssh/your-key-name&lt;/strong&gt;"]
+        pkey["&lt;strong&gt;~/.ssh/your-key.pem&lt;/strong&gt;"]
       end
     end
     subgraph EC2["EC2 Instance"]
@@ -894,67 +899,80 @@ graph LR
 </div>
 </div>
 </div>
-<p>The same private key on my computer now opens two separate accounts, because SSH only checks whether the key I present matches a line in the <code>authorized_keys</code> of the account I’m connecting to.</p>
+<p>The same private key on my computer now opens two separate accounts. SSH only checks whether the key I present matches a line in the <code>authorized_keys</code> of the account I’m connecting to.</p>
+</section>
+<section id="testing-the-new-account" class="level3">
+<h3 class="anchored" data-anchor-id="testing-the-new-account">Testing the new account</h3>
 <p>From a new terminal (leave the <code>ec2-user</code> session open in case something’s wrong), test the new account:</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="fu">ssh</span> <span class="at">-i</span> ~/.ssh/your-key-name test-user@<span class="op">&lt;</span>ec2-public-ip<span class="op">&gt;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="fu">ssh</span> <span class="at">-i</span> ~/.ssh/your-key.pem test-user@<span class="op">&lt;</span>ec2-public-ip<span class="op">&gt;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>If successful, you’ll see the following:</p>
 <div style="font-style: italic;">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11"><pre class="sourceCode default code-with-copy"><code class="sourceCode default"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>   ,     #_</span>
-<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>   ~\_  ####_        Amazon Linux 2</span>
-<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>  ~~  \_#####\</span>
-<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>  ~~     \###|       AL2 End of Life is 2026-06-30.</span>
-<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>  ~~       \#/ ___</span>
-<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a>   ~~       V~' '-&gt;</span>
-<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a>    ~~~         /    A newer version of Amazon Linux is available!</span>
-<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a>      ~~._.   _/</span>
-<span id="cb11-9"><a href="#cb11-9" aria-hidden="true" tabindex="-1"></a>         _/ _/       Amazon Linux 2023, GA and supported until 2029-06-30.</span>
-<span id="cb11-10"><a href="#cb11-10" aria-hidden="true" tabindex="-1"></a>       _/m/'           https://aws.amazon.com/linux/amazon-linux-2023/</span>
-<span id="cb11-11"><a href="#cb11-11" aria-hidden="true" tabindex="-1"></a>       </span>
-<span id="cb11-12"><a href="#cb11-12" aria-hidden="true" tabindex="-1"></a>[test-user@ip-your-ip-address ~]$</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb13"><pre class="sourceCode default code-with-copy"><code class="sourceCode default"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>   ,     #_</span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>   ~\_  ####_        Amazon Linux 2</span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>  ~~  \_#####\</span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>  ~~     \###|       AL2 End of Life is 2026-06-30.</span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>  ~~       \#/ ___</span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>   ~~       V~' '-&gt;</span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a>    ~~~         /    A newer version of Amazon Linux is available!</span>
+<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a>      ~~._.   _/</span>
+<span id="cb13-9"><a href="#cb13-9" aria-hidden="true" tabindex="-1"></a>         _/ _/       Amazon Linux 2023, GA and supported until 2029-06-30.</span>
+<span id="cb13-10"><a href="#cb13-10" aria-hidden="true" tabindex="-1"></a>       _/m/'           https://aws.amazon.com/linux/amazon-linux-2023/</span>
+<span id="cb13-11"><a href="#cb13-11" aria-hidden="true" tabindex="-1"></a>       </span>
+<span id="cb13-12"><a href="#cb13-12" aria-hidden="true" tabindex="-1"></a>[test-user@ip-your-ip-address ~]$</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>Confirm the account’s identity with <code>whoami</code>:</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode bash instance code-with-copy"><code class="sourceCode bash"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="fu">whoami</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode bash instance code-with-copy"><code class="sourceCode bash"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="fu">whoami</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div style="font-style: italic;">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb13"><pre class="sourceCode default code-with-copy"><code class="sourceCode default"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>test-user</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb15"><pre class="sourceCode default code-with-copy"><code class="sourceCode default"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>test-user</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>Then confirm <code>sudo</code> escalates to root:</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode bash instance code-with-copy"><code class="sourceCode bash"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sudo</span> whoami</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode bash instance code-with-copy"><code class="sourceCode bash"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sudo</span> whoami</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div style="font-style: italic;">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb15"><pre class="sourceCode default code-with-copy"><code class="sourceCode default"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>We trust you have received the usual lecture from the local System</span>
-<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>Administrator. It usually boils down to these three things:</span>
-<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>    #1) Respect the privacy of others.</span>
-<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a>    #2) Think before you type.</span>
-<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a>    #3) With great power comes great responsibility.</span>
-<span id="cb15-7"><a href="#cb15-7" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb15-8"><a href="#cb15-8" aria-hidden="true" tabindex="-1"></a>[sudo] password for test-user:</span>
-<span id="cb15-9"><a href="#cb15-9" aria-hidden="true" tabindex="-1"></a>root</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb17"><pre class="sourceCode default code-with-copy"><code class="sourceCode default"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>We trust you have received the usual lecture from the local System</span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a>Administrator. It usually boils down to these three things:</span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a>    #1) Respect the privacy of others.</span>
+<span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a>    #2) Think before you type.</span>
+<span id="cb17-6"><a href="#cb17-6" aria-hidden="true" tabindex="-1"></a>    #3) With great power comes great responsibility.</span>
+<span id="cb17-7"><a href="#cb17-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-8"><a href="#cb17-8" aria-hidden="true" tabindex="-1"></a>[sudo] password for test-user:</span>
+<span id="cb17-9"><a href="#cb17-9" aria-hidden="true" tabindex="-1"></a>root</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
+</section>
 </section>
 <section id="creating-a-dedicated-service-account" class="level2">
 <h2 class="anchored" data-anchor-id="creating-a-dedicated-service-account">Creating a dedicated service account</h2>
-<p><code>test-user</code> above is a human account: it has a password, a home directory, and (once granted) the same <code>sudo</code> rights I use interactively. A service account exists to run one thing and nothing else, so it gets a narrower shape: no login shell, no password, no reason for anyone to ever land a session on it.</p>
+<p><code>test-user</code> above is a human account: it has a password, a home directory, and (once granted) the same <code>sudo</code> rights I use interactively. A service account exists to run one thing and nothing else. It gets a narrower shape: no login shell, no password, and no way for anyone to land a session on it.</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode bash instance code-with-copy"><code class="sourceCode bash"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sudo</span> useradd <span class="at">-r</span> <span class="at">-s</span> /sbin/nologin baseball-trajectory</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode bash instance code-with-copy"><code class="sourceCode bash"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sudo</span> useradd <span class="at">-r</span> <span class="at">-s</span> /sbin/nologin baseball-trajectory</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p><code>-r</code> puts it in the system UID range rather than the normal human range, so it never collides with, or gets mistaken for, somebody’s actual login. <code>-s /sbin/nologin</code> means any attempt to log in as <code>baseball-trajectory</code>, over SSH or locally, is rejected outright:</p>
+<p><code>-r</code> puts it in the system UID range (user IDs below 1000) rather than the normal human range, so it never collides with somebody’s actual login. <code>-s /sbin/nologin</code> means any attempt to log in as <code>baseball-trajectory</code>, over SSH or locally, is rejected outright:</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode bash instance code-with-copy"><code class="sourceCode bash"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sudo</span> su <span class="at">-</span> baseball-trajectory</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode bash instance code-with-copy"><code class="sourceCode bash"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sudo</span> su <span class="at">-</span> baseball-trajectory</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div style="font-style: italic;">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb18"><pre class="sourceCode default code-with-copy"><code class="sourceCode default"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>This account is currently not available.</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb20"><pre class="sourceCode default code-with-copy"><code class="sourceCode default"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a>This account is currently not available.</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>That’s the message you want to see. If <code>su -</code> into it ever succeeds, the account is doing more than its job requires.</p>
-<p>Give it ownership of the state it writes to, but not the code it runs. <code>baseball-trajectory</code> makes that easy: it keeps nothing on disk, so the account owns nothing at all. <code>/opt/baseball-trajectory</code> stays owned by <code>root</code> and readable by everyone, which means a compromised process can’t rewrite its own source.</p>
+<p>We can also confirm the account sits in the system UID range:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb21"><pre class="sourceCode bash instance code-with-copy"><code class="sourceCode bash"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="fu">id</span> baseball-trajectory</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div style="font-style: italic;">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb22"><pre class="sourceCode default code-with-copy"><code class="sourceCode default"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a>uid=995(baseball-trajectory) gid=993(baseball-trajectory) groups=993(baseball-trajectory)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<section id="ownership-and-privilege" class="level3">
+<h3 class="anchored" data-anchor-id="ownership-and-privilege">Ownership and privilege</h3>
+<p>Give it ownership of the state it writes to, but not the code it runs. <code>baseball-trajectory</code> makes that easy: it keeps nothing on disk yet, so the account owns nothing for now. <a href="./install-real-app.html">Installing a Real Application</a> adds a cache folder it can write to. <code>/opt/baseball-trajectory</code> stays owned by <code>root</code>, so a compromised process can’t rewrite its own source.</p>
 <p>It also needs no <code>sudo</code> rights. The app serves requests and calls an external API, and nothing else, so there’s nothing to grant.</p>
 <div class="callout callout-style-default callout-important no-icon callout-titled">
-<div class="callout-header d-flex align-content-center" data-bs-toggle="collapse" data-bs-target=".callout-4-contents" aria-controls="callout-4" aria-expanded="true" aria-label="Toggle callout">
+<div class="callout-header d-flex align-content-center" data-bs-toggle="collapse" data-bs-target=".callout-3-contents" aria-controls="callout-3" aria-expanded="true" aria-label="Toggle callout">
 <div class="callout-icon-container">
 <i class="callout-icon no-icon"></i>
 </div>
@@ -963,7 +981,7 @@ graph LR
 </div>
 <div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
 </div>
-<div id="callout-4" class="callout-4-contents callout-collapse collapse show">
+<div id="callout-3" class="callout-3-contents callout-collapse collapse show">
 <div class="callout-body-container callout-body">
 <div style="font-size: 1.00em; color: var(--callout-body-color, #282b2d);">
 <p>Running a service as <code>root</code> is the fastest way to a working deployment, and it’s a reasonable way to confirm the plumbing works end to end. It is not what I’d leave in place.</p>
@@ -973,7 +991,7 @@ graph LR
 </div>
 </div>
 <div class="callout callout-style-default callout-note no-icon callout-titled">
-<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-5-contents" aria-controls="callout-5" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-4-contents" aria-controls="callout-4" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
 <i class="callout-icon no-icon"></i>
 </div>
@@ -982,7 +1000,7 @@ graph LR
 </div>
 <div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
 </div>
-<div id="callout-5" class="callout-5-contents callout-collapse collapse">
+<div id="callout-4" class="callout-4-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
 <div style="font-size: 1.00em; color: var(--callout-body-color, #282b2d);">
 <p>A few things worth holding to for any service account, not just this one:</p>
@@ -998,12 +1016,13 @@ graph LR
 </div>
 </div>
 </section>
+</section>
 <section id="recap" class="level2">
 <h2 class="anchored" data-anchor-id="recap">Recap</h2>
 <ol type="1">
 <li><p><code>wheel</code> (not <code>sudo</code>) is the group that grants admin rights on Amazon Linux 2 (check with <code>id</code> if you’re unsure which convention an AMI uses).</p></li>
 <li><p>SSH doesn’t care which account is logging in, only whether the presented private key matches a line in that account’s <code>authorized_keys</code>. Copying a trusted key to a new account is enough; a new key pair isn’t required.</p></li>
-<li><p>A service account is the opposite of a human one: <code>-r -s /sbin/nologin</code>, ownership of its own state (if any) but never its code, and no <code>sudo</code> rights unless the app genuinely needs them.</p></li>
+<li><p>A service account is the opposite of a human one. It takes <code>-r -s /sbin/nologin</code>, owns its own state (if any) but never its code, and has no <code>sudo</code> rights unless the app genuinely needs them.</p></li>
 </ol>
 
 
