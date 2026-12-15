@@ -10,7 +10,7 @@ source("_common.R")
 #| label: co_box_rev
 #| echo: false
 #| results: asis
-#| eval: true
+#| eval: false
 co_box(
   color = "o",
   look = "default",
@@ -811,13 +811,35 @@ ssh -N -L 8000:127.0.0.1:8000 \
 
 `-L 8000:127.0.0.1:8000` reads as local port `8000`, sent to `127.0.0.1:8000` as seen from the instance. `-N` tells SSH not to open a shell, so the terminal sits quietly while the tunnel is open. With the `aws-dev` entry from [SSH config](ssh-config.qmd), the same command is `ssh -N -L 8000:127.0.0.1:8000 aws-dev`. If something on our local machine already uses `8000`, pick another local port (`-L 8001:127.0.0.1:8000`) and use it in the browser.
 
-<!-- OUTPUT: none expected; note any prompt or error -->
+The command prints nothing and doesn't return to the prompt. That means the tunnel is open, so leave this terminal running.
 
 Now open `http://localhost:8000` in a browser:
 
-<!-- SCREENSHOT: baseball-trajectory in the browser through the tunnel -->
+![](img/install-real-app-tunnel.png){width='100%' fig-alt='the Baseball Trajectory app at localhost:8000, with player search inputs in the sidebar and an empty Career Trajectory card'}
 
-<!-- OUTPUT: the journal line for the request, if shown -->
+On the instance, the journal shows the browser's requests arriving through the tunnel:
+
+```{bash}
+#| class-source: instance
+#| eval: false
+#| code-fold: false
+#| echo: true
+sudo journalctl -u baseball-trajectory -n 5 --no-pager
+```
+
+::: {style="font-style: italic;"}
+
+```{verbatim}
+Dec 15 14:17:09 ip-xxx-xx-xx-xx.ec2.internal shiny[1796]: INFO:     127.0.0.1:33370 - "GET /lib/bootstrap-5.3.8/fonts/memvYaGs126MiZpBA-UvWbX2vVnXBbObj2OVTS-muw.woff2 HTTP/1.1" 200 OK
+Dec 15 14:17:09 ip-xxx-xx-xx-xx.ec2.internal shiny[1796]: INFO:     127.0.0.1:33340 - "GET /lib/shiny-busy-indicators-1.9.0/spinners/ring.svg HTTP/1.1" 200 OK
+Dec 15 14:17:10 ip-xxx-xx-xx-xx.ec2.internal shiny[1796]: INFO:     127.0.0.1:33394 - "WebSocket /websocket/" [accepted]
+Dec 15 14:17:10 ip-xxx-xx-xx-xx.ec2.internal shiny[1796]: INFO:     connection open
+Dec 15 14:17:10 ip-xxx-xx-xx-xx.ec2.internal shiny[1796]: INFO:     127.0.0.1:33340 - "GET /favicon.ico HTTP/1.1" 404 Not Found
+```
+
+:::
+
+Every request comes from `127.0.0.1`, because SSH delivers them on the instance itself. The `WebSocket` line is the live connection Shiny uses for inputs and outputs, and the `404` for `favicon.ico` is harmless (the app has no tab icon).
 
 The tunnel only works for whoever holds the SSH key, and it closes with <kbd>Ctrl</kbd>+<kbd>C</kbd>. That's fine for checking our own work. Giving other people access takes a proxy, which [Accessibility](accessibility.qmd) sets up with `nginx`.
 
