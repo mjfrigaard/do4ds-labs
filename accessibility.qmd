@@ -10,7 +10,7 @@ source("_common.R")
 #| label: co_box_rev
 #| echo: false
 #| results: asis
-#| eval: true
+#| eval: false
 co_box(
   color = "o",
   look = "default",
@@ -24,7 +24,7 @@ co_box(
 
 How do we reach RStudio Server, JupyterHub, and `baseball-trajectory` on the same instance without opening a port for each one? The answer is a proxy (which we covered [Lab 12](lab12.qmd)). 
 
-In this chapter we install two new services (RStudio Server and JuptyerHub), keep every port but `80` closed to the outside, and put `nginx` in front. RStudio Server lives at `/rstudio`, JupyterHub at `/jupyter`, and the app from [Installing a Real Application](install-real-app.qmd) at `/trajectory`.
+In this chapter we install two new services (RStudio Server and JuptyerHub), keep every port but `80` closed to the outside, and put `nginx` (a web server we use as a [proxy](lab12.qmd#networking-terms)) in front. RStudio Server lives at `/rstudio`, JupyterHub at `/jupyter`, and the app from [Installing a Real Application](install-real-app.qmd) at `/trajectory`.
 
 ## What we're building
 
@@ -63,7 +63,7 @@ flowchart TD
     style App fill:#5B8C5A,stroke:#fff,stroke-width:1px,color:#fff,font-size:14px
 ```
 
-`baseball-trajectory` already holds `8000`, and JupyterHub uses `8000` by default. JupyterHub moves to `8001` so both can run. In [Installing a Real Application](install-real-app.qmd#viewing-the-app) only we could see the app, through an SSH tunnel; here anyone the security group allows can reach it. [Configure SSL](configure-ssl.qmd) later moves it to `443`.
+`baseball-trajectory` already holds `8000`, and JupyterHub uses `8000` by default. JupyterHub moves to `8001` so both can run. In [Installing a Real Application](install-real-app.qmd#sec-viewing-the-app) only we could see the app, through an SSH tunnel; here anyone the security group allows can reach it. [Configure SSL](configure-ssl.qmd) later moves it to `443`.
 
 ## Logging into the instance
 
@@ -488,7 +488,7 @@ Writing default config to: jupyterhub_config.py
 
 :::
 
-Open the file and add three settings:
+Open the file and add five settings:
 
 ```{bash}
 #| class-source: instance
@@ -502,27 +502,31 @@ The generated file is long (the bottom line shows 3,205 lines), and every settin
 
 ![](img/accessibility-vim-jupyterhub-config.png){width='100%' fig-alt='vim showing the top of the generated jupyterhub_config.py, with c = get_config() and commented out settings'}
 
-Press <kbd>G</kbd> to jump to the end of the file, then <kbd>o</kbd> to open a new line in Insert mode, and add these three settings:
+Press <kbd>G</kbd> to jump to the end of the file, then <kbd>o</kbd> to open a new line in Insert mode, and add these five settings:
 
 ```{verbatim}
 c.JupyterHub.bind_url = 'http://127.0.0.1:8001/jupyter' #<1>
 c.Spawner.cmd = ['/opt/jupyterhub/.venv/bin/jupyterhub-singleuser'] #<2>
 c.Spawner.default_url = '/lab' #<3>
+c.ConfigurableHTTPProxy.api_url = 'http://127.0.0.1:8002' #<4>
+c.Authenticator.allowed_users = {'datasci'} #<5>
 ```
 
 1. The address, port, and path JupyterHub serves from. `127.0.0.1` keeps it private, `8001` avoids `baseball-trajectory`, and `/jupyter` matches the path in `nginx`.
 2. The program that starts each user's notebook server, with its full path into the venv.
 3. Users land in JupyterLab instead of the classic notebook page.
+4. The port for the proxy's API. It defaults to `8001`, the same port as `bind_url`, and the two would clash (see the troubleshooting callout below).
+5. The users allowed to log in. Without an allow list, JupyterHub warns `No allow config found` and nobody can log in, not even `datasci`.
 
-The three settings go below the last commented out line. Press <kbd>Esc</kbd>, then type `:wq` to save and quit:
+The five settings go below the last commented out line. Press <kbd>Esc</kbd>, then type `:wq` to save and quit:
 
-![](img/accessibility-vim-jupyterhub-config-wq.png){width='100%' fig-alt='the end of jupyterhub_config.py in vim with the three new settings and :wq on the bottom line'}
+![](img/accessibility-vim-jupyterhub-config-wq.png){width='100%' fig-alt='the end of jupyterhub_config.py in vim with the five new settings and :wq on the bottom line'}
 
 The path in `bind_url` is the setting the chapter warns about. JupyterHub writes its links relative to that path. Without `/jupyter`, the login page loads but every link on it points at `/` and gets the `nginx` welcome page instead.
 
 ### Running JupyterHub as a service
 
-JupyterHub doesn't ship a unit file, so we write one, the same way we did for `baseball-trajectory` in [Installing a Real Application](install-real-app.qmd#the-unit-file):
+JupyterHub doesn't ship a unit file, so we write one, the same way we did for `baseball-trajectory` in [Installing a Real Application](install-real-app.qmd#sec-unit-file):
 
 ```{bash}
 #| class-source: instance
@@ -720,14 +724,7 @@ jupyterhub.service: Scheduled restart job, restart counter is at 22.
 
 `configurable-http-proxy` opens two ports: the public one that `nginx` forwards to, and an API port the hub uses to register its routes. The API defaults to `127.0.0.1:8001`, the same port we gave `bind_url`. The second listener fails with `EADDRINUSE`, the hub can't register its routes, and it exits.
 
-The same journal has a warning we'll hit later: `No allow config found, it's possible that nobody can login to your Hub!` Without an allow list, even `datasci` can't log in. Add both settings to the end of the config file and restart:
-
-~~~bash
-sudo tee -a /etc/jupyterhub/jupyterhub_config.py <<'EOF2'
-c.ConfigurableHTTPProxy.api_url = 'http://127.0.0.1:8002'
-c.Authenticator.allowed_users = {'datasci'}
-EOF2
-~~~
+This is why the config file moves the API to `8002` with `c.ConfigurableHTTPProxy.api_url`. If that line is missing, add it to the end of `jupyterhub_config.py` and restart:
 
 ~~~bash
 sudo systemctl restart jupyterhub
