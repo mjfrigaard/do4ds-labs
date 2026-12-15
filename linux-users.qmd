@@ -10,7 +10,7 @@ source("_common.R")
 #| label: co_box_rev
 #| echo: false
 #| results: asis
-#| eval: true
+#| eval: false
 co_box(
   color = "o",
   look = "default",
@@ -22,7 +22,7 @@ co_box(
 )
 ```
 
-This chapter sets up two accounts on the EC2 instance: a `sudo` enabled personal account for daily work, and a locked down service account that will run the `baseball-trajectory` app.
+This chapter sets up two accounts on the EC2 instance. One is a `sudo` enabled personal account for daily work; the other is a locked down service account that will run the `baseball-trajectory` app.
 
 {{< include _al2-note.qmd >}}
 
@@ -36,11 +36,11 @@ Log back into the EC2 instance as `ec2-user` (the [Linux Commands](linux-command
 ssh -i ~/.ssh/your-key.pem ec2-user@<ec2-public-ip>
 ```
 
-In the last chapter we got our bearings, confirmed `ec2-user` belongs to `wheel`, and read the `man` page for `useradd`, so now we can put that to work and create a new user.
+In the last chapter we got our bearings, confirmed `ec2-user` belongs to `wheel`, and read the `man` page for `useradd`. Now we can put that to work and create a new user.
 
 ## Create a non-root user
 
-Everything so far has run as `ec2-user`, which already has `sudo`. That's fine for completing the labs in DO4DS, but on a real life shared server we'd want a personal account for daily work, with `sudo` granted on purpose (instead of handed out by default).
+Everything so far has run as `ec2-user`, which already has `sudo`. That's fine for completing the labs in DO4DS. On a real life shared server, though, we'd want a personal account for daily work, with `sudo` granted on purpose (instead of handed out by default).
 
 Create the account:
 
@@ -73,6 +73,8 @@ passwd: all authentication tokens updated successfully.
 
 :::
 
+### Granting `sudo`
+
 Add `test-user` to `wheel` so it has `sudo`:
 
 ```{bash}
@@ -103,9 +105,11 @@ uid=1001(test-user) gid=1001(test-user) groups=1001(test-user),10(wheel)
 
 ## Add an SSH key for your new user
 
-`test-user` has a password now, but password authentication over SSH is disabled on this instance, same as it is for `ec2-user`. The account needs its own `.ssh` directory and an `authorized_keys` file before it can log in at all.
+`test-user` has a password now, but password authentication over SSH is disabled on this instance, same as it is for `ec2-user`. The account needs its own `.ssh` directory and an `authorized_keys` file (the list of public keys allowed to log in) before it can log in at all.
 
-I already have a public key trusted for `ec2-user` (from [Managing SSH key pairs](manage-ssh-keys.qmd)), so the fastest path is reusing it rather than generating a new pair just for this exercise.
+I already have a public key trusted for `ec2-user` (from [Managing SSH key pairs](manage-ssh-keys.qmd)). The fastest path is to reuse it rather than generate a new pair just for this exercise.
+
+### Reusing the trusted key
 
 First I create a `.ssh/` folder in `test-user`'s home directory and copy over `ec2-user`'s `authorized_keys`:
 
@@ -117,7 +121,7 @@ sudo mkdir -p /home/test-user/.ssh
 sudo cp ~/.ssh/authorized_keys /home/test-user/.ssh/authorized_keys
 ```
 
-Both commands ran via `sudo`, so the new files belong to `root`, not `test-user`. Hand them over and lock them down (SSH silently ignores a `.ssh` directory or key file that's group or world readable):
+Both commands ran via `sudo`, so the new files belong to `root`, not `test-user`. Hand them over and lock them down (SSH ignores a `.ssh` directory or key file that group or others can write to):
 
 ```{bash}
 #| class-source: instance
@@ -129,6 +133,24 @@ sudo chown -R test-user:test-user /home/test-user/.ssh
 sudo chmod 700 /home/test-user/.ssh
 sudo chmod 600 /home/test-user/.ssh/authorized_keys
 ```
+
+We can confirm the owner and permissions with `ls -ld`:
+
+```{bash}
+#| class-source: instance
+#| eval: false
+#| code-fold: false
+sudo ls -ld /home/test-user/.ssh /home/test-user/.ssh/authorized_keys
+```
+
+::: {style="font-style: italic;"}
+
+```{verbatim}
+drwx------ 2 test-user test-user  29 Dec 15 13:22 /home/test-user/.ssh
+-rw------- 1 test-user test-user 389 Dec 15 13:22 /home/test-user/.ssh/authorized_keys
+```
+
+:::
 
 ```{r}
 #| label: co_box_chown_chmod
@@ -145,9 +167,9 @@ co_box(
   contents = "
 `chown` and `chmod` solve two different problems, and both showed up in the commands above.
 
-- **`chown user:group file`** changes *who owns* a file or directory - the user and the group. `sudo chown -R test-user:test-user /home/test-user/.ssh` handed the `.ssh` folder from `root` (who created it via `sudo`) to `test-user`, recursively (`-R`) so the `authorized_keys` file inside came along with it.
+* **`chown user:group file`** changes *who owns* a file or directory (the user and the group). `sudo chown -R test-user:test-user /home/test-user/.ssh` handed the `.ssh` folder from `root` (who created it via `sudo`) to `test-user`, recursively (`-R`) so the `authorized_keys` file inside came along with it.
 
-- **`chmod mode file`** changes *what the owner, group, and everyone else are allowed to do* with a file - read, write, execute. `chmod 700` restricts a directory to the owner only (read/write/execute); `chmod 600` restricts a file to owner read/write, no execute. SSH enforces these exact permissions on `.ssh` and `authorized_keys` and silently refuses to use anything looser.
+* **`chmod mode file`** changes *what the owner, group, and everyone else are allowed to do* with a file (read, write, execute). `chmod 700` restricts a directory to the owner only (read/write/execute); `chmod 600` restricts a file to owner read/write, no execute. SSH refuses to use a `.ssh` folder or `authorized_keys` file that group or others can write to, and `700` and `600` are the standard safe modes.
 
 In short: `chown` decides who the file belongs to, `chmod` decides what they (and everyone else) can do with it.
   "
@@ -163,7 +185,7 @@ In short: `chown` decides who the file belongs to, `chmod` decides what they (an
 graph LR
     subgraph Laptop["Your Computer"]
       subgraph priv["Private Key"]
-        pkey["<strong>~/.ssh/your-key-name</strong>"]
+        pkey["<strong>~/.ssh/your-key.pem</strong>"]
       end
     end
     subgraph EC2["EC2 Instance"]
@@ -181,14 +203,16 @@ graph LR
     style testuser fill:#2A6F77,stroke:#fff,stroke-width:1px,color:#fff,font-family:monospace
 ```
 
-The same private key on my computer now opens two separate accounts, because SSH only checks whether the key I present matches a line in the `authorized_keys` of the account I'm connecting to.
+The same private key on my computer now opens two separate accounts. SSH only checks whether the key I present matches a line in the `authorized_keys` of the account I'm connecting to.
+
+### Testing the new account
 
 From a new terminal (leave the `ec2-user` session open in case something's wrong), test the new account:
 
 ```{bash}
 #| eval: false
 #| code-fold: false
-ssh -i ~/.ssh/your-key-name test-user@<ec2-public-ip>
+ssh -i ~/.ssh/your-key.pem test-user@<ec2-public-ip>
 ```
 
 If successful, you'll see the following:
@@ -256,7 +280,7 @@ root
 
 ## Creating a dedicated service account
 
-`test-user` above is a human account: it has a password, a home directory, and (once granted) the same `sudo` rights I use interactively. A service account exists to run one thing and nothing else, so it gets a narrower shape: no login shell, no password, no reason for anyone to ever land a session on it.
+`test-user` above is a human account: it has a password, a home directory, and (once granted) the same `sudo` rights I use interactively. A service account exists to run one thing and nothing else. It gets a narrower shape: no login shell, no password, and no way for anyone to land a session on it.
 
 ```{bash}
 #| class-source: instance
@@ -265,7 +289,7 @@ root
 sudo useradd -r -s /sbin/nologin baseball-trajectory
 ```
 
-`-r` puts it in the system UID range rather than the normal human range, so it never collides with, or gets mistaken for, somebody's actual login. `-s /sbin/nologin` means any attempt to log in as `baseball-trajectory`, over SSH or locally, is rejected outright:
+`-r` puts it in the system UID range (user IDs below 1000) rather than the normal human range, so it never collides with somebody's actual login. `-s /sbin/nologin` means any attempt to log in as `baseball-trajectory`, over SSH or locally, is rejected outright:
 
 ```{bash}
 #| class-source: instance
@@ -284,7 +308,26 @@ This account is currently not available.
 
 That's the message you want to see. If `su -` into it ever succeeds, the account is doing more than its job requires.
 
-Give it ownership of the state it writes to, but not the code it runs. `baseball-trajectory` makes that easy: it keeps nothing on disk, so the account owns nothing at all. `/opt/baseball-trajectory` stays owned by `root` and readable by everyone, which means a compromised process can't rewrite its own source.
+We can also confirm the account sits in the system UID range:
+
+```{bash}
+#| class-source: instance
+#| eval: false
+#| code-fold: false
+id baseball-trajectory
+```
+
+::: {style="font-style: italic;"}
+
+```{verbatim}
+uid=995(baseball-trajectory) gid=993(baseball-trajectory) groups=993(baseball-trajectory)
+```
+
+:::
+
+### Ownership and privilege
+
+Give it ownership of the state it writes to, but not the code it runs. `baseball-trajectory` makes that easy: it keeps nothing on disk yet, so the account owns nothing for now. [Installing a Real Application](install-real-app.qmd) adds a cache folder it can write to. `/opt/baseball-trajectory` stays owned by `root`, so a compromised process can't rewrite its own source.
 
 It also needs no `sudo` rights. The app serves requests and calls an external API, and nothing else, so there's nothing to grant.
 
@@ -323,10 +366,10 @@ co_box(
   contents = "
 A few things worth holding to for any service account, not just this one:
 
-- No login shell and no password. The account exists to run a process, not to be logged into, so `/sbin/nologin` and a locked password are the default, not an exception you add later.
-- System UID range (`-r`). Keeps it out of the human login range and out of any audit that lists who can access the box.
-- Own the state, not the code. The account should be able to write to its own data directory and have no write access to the application files it's running.
-- No `sudo` unless the app truly needs it. If it does, grant it by allowlist in `/etc/sudoers.d/`, one line per verb and unit, never a bare `ALL` grant.
+* No login shell and no password. The account exists to run a process, not to be logged into, so `/sbin/nologin` and a locked password are the default, not an exception you add later.
+* System UID range (`-r`). Keeps it out of the human login range and out of any audit that lists who can access the box.
+* Own the state, not the code. The account should be able to write to its own data directory and have no write access to the application files it's running.
+* No `sudo` unless the app truly needs it. If it does, grant it by allowlist in `/etc/sudoers.d/`, one line per verb and unit, never a bare `ALL` grant.
 
 Decide which side of it you want to live on before you hand out logins, not after. Retrofitting a scoped account onto a team that's already used to `root` access is a far harder conversation than starting there.
   "
@@ -339,4 +382,4 @@ Decide which side of it you want to live on before you hand out logins, not afte
 
 2. SSH doesn't care which account is logging in, only whether the presented private key matches a line in that account's `authorized_keys`. Copying a trusted key to a new account is enough; a new key pair isn't required.
 
-3. A service account is the opposite of a human one: `-r -s /sbin/nologin`, ownership of its own state (if any) but never its code, and no `sudo` rights unless the app genuinely needs them.
+3. A service account is the opposite of a human one. It takes `-r -s /sbin/nologin`, owns its own state (if any) but never its code, and has no `sudo` rights unless the app genuinely needs them.

@@ -10,7 +10,7 @@ source("_common.R")
 #| label: co_box_rev
 #| echo: false
 #| results: asis
-#| eval: true
+#| eval: false
 co_box(
   color = "o",
   look = "default",
@@ -30,7 +30,7 @@ Start by logging into the AWS EC2 instance. You can refer back to the [AWS Serve
 
 ### SSH commands
 
-The commands below connect to the EC2 instance as `ec2-user` with verbose output:
+The command below connects to the EC2 instance as `ec2-user` with verbose output (`-v`):
 
 ```{bash}
 #| eval: false
@@ -78,7 +78,27 @@ Run "sudo yum update" to apply all updates.
 
 :::
 
-Be sure to run `sudo yum update` to keep all the packages updated.
+### Updating packages
+
+The banner says how many updates are waiting. Run `yum update` (`yum` is the package manager on Amazon Linux 2) to install them:
+
+```{bash}
+#| class-source: instance
+#| eval: false
+#| code-fold: false
+sudo yum update
+```
+
+If updates are waiting, `yum` lists them and asks `Is this ok [y/d/N]:`. Answer `y`. It ends with `Complete!` (or `No packages marked for update` if the system is already current).
+
+::: {style="font-style: italic;"}
+
+```{verbatim}
+Loaded plugins: extras_suggestions, langpacks, priorities, update-motd
+No packages marked for update
+```
+
+:::
 
 ## Getting your bearings on a new instance
 
@@ -164,7 +184,7 @@ uid=1000(ec2-user) gid=1000(ec2-user) groups=1000(ec2-user),4(adm),10(wheel),190
 
 :::
 
-`wheel` is the group that grants `sudo` on Amazon Linux 2. Ubuntu calls the equivalent group `sudo` (same idea, different name). If you're ever unsure which convention an AMI uses, `id` will tell you. I'll use `wheel` again in the next chapter when I create a second user.
+`wheel` is the group that grants `sudo` on Amazon Linux 2. Ubuntu calls the equivalent group `sudo` (same idea, different name). If you're ever unsure which convention an AMI uses, `id` will tell you. An AMI (Amazon Machine Image) is the disk image the instance boots from. I'll use `wheel` again in the next chapter when I create a second user.
 
 ### Checking disk space
 
@@ -191,11 +211,11 @@ tmpfs            95M     0   95M   0% /run/user/1000
 
 :::
 
-The default EC2 root volume is small. Installing R packages or pulling a Docker image is usually what finally runs it out.
+The default EC2 root volume (the disk the system boots from) is small. Installing R packages or pulling a Docker image is usually what finally runs it out.
 
 ### Piping output
 
-A pipe (`|`) feeds the output of one command into the next. Counting files in `/etc` without opening it:
+A pipe (`|`) feeds the output of one command into the next. Counting files in `/etc` without opening it (`wc -l` counts lines, and `ls` prints one name per line when piped):
 
 ```{bash}
 #| class-source: instance
@@ -214,7 +234,7 @@ ls /etc | wc -l
 
 ### Reading the manual
 
-Every command's flags are documented with `man`. Before creating a user in the next chapter, it's worth checking what `useradd` does on this particular AMI, since its defaults aren't the same on every distro:
+Every command's flags are documented with `man`. We create a user in the next chapter. Before that, it's worth checking what `useradd` does on this AMI, since its defaults aren't the same on every distro:
 
 ```{bash}
 #| class-source: instance
@@ -227,13 +247,19 @@ Arrow keys scroll, `q` quits back to the shell.
 
 ## Recap
 
-1. `whoami`, `pwd`, and `ls -la` are worth running right after logging in: they confirm which account the shell is running as, where it starts, and what's in the home directory (including hidden files and their permissions).
+1. `ssh -i` connects with a key file, but an `ssh-agent` key can win. Adding `-o IdentitiesOnly=yes -o IdentityAgent=none` forces the `pem` file.
 
-2. `id` lists the groups behind an account's privileges. On Amazon Linux 2, `wheel` is the group that grants `sudo`; Ubuntu calls the equivalent group `sudo`.
+2. `sudo yum update` installs the updates the login banner mentions.
 
-3. `df -h` reports disk usage. The default EC2 root volume is small, so check it on any new instance before installing R packages or pulling Docker images.
+3. `whoami`, `pwd`, and `ls -la` are worth running right after logging in. They confirm which account the shell is running as, where it starts, and what's in the home directory (including hidden files and their permissions).
 
-4. A pipe (`|`) feeds one command's output into the next, and `man` documents every command's flags (worth reading on each AMI, since defaults like `useradd`'s vary by distro).
+4. `id` lists the groups behind an account's privileges. On Amazon Linux 2, `wheel` is the group that grants `sudo`; Ubuntu calls the equivalent group `sudo`.
 
-In [Linux Users](linux-users.qmd), we'll put `useradd` and the `wheel` group to work by creating a non-root user, giving it an SSH key, and setting up a service account.
+5. `df -h` reports disk usage. The default EC2 root volume is small, so check it on any new instance before installing R packages or pulling Docker images.
+
+6. A pipe (`|`) feeds one command's output into the next.
+
+7. `man` documents every command's flags. It's worth reading on each AMI, since defaults like `useradd`'s vary by distro.
+
+In [Linux Users](linux-users.qmd), we'll put `useradd` and the `wheel` group to work. We'll create a non-root user, give it an SSH key, and set up a service account.
 
