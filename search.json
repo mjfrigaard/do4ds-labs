@@ -2432,8 +2432,8 @@
     ]
   },
   {
-    "objectID": "install-real-app.html#viewing-the-app",
-    "href": "install-real-app.html#viewing-the-app",
+    "objectID": "install-real-app.html#sec-viewing-the-app",
+    "href": "install-real-app.html#sec-viewing-the-app",
     "title": "Installing a Real Application",
     "section": "Viewing the app",
     "text": "Viewing the app\ncurl -I proves the app answers, but we still haven’t seen it. The app listens on 127.0.0.1, and the security group only opens port 22, so a browser on our local machine can’t reach it directly. An SSH tunnel gets around both without opening a port. SSH forwards a port on our local machine through the connection we already use, to a port on the instance:\n\n\n\n\n\n\n%%{init: {'theme': 'base', 'themeVariables': {'fontFamily': 'monospace', 'fontSize':'13px'}}}%%\n\nsequenceDiagram\n    participant B as Browser\n    participant L as ssh&lt;br/&gt;local :8000\n    participant S as sshd&lt;br/&gt;instance :22\n    participant A as app&lt;br/&gt;127.0.0.1:8000\n    B-&gt;&gt;L: GET localhost:8000\n    L-&gt;&gt;S: SSH tunnel\n    S-&gt;&gt;A: GET /\n    A--&gt;&gt;S: 200 OK\n    S--&gt;&gt;L: SSH tunnel\n    L--&gt;&gt;B: the app\n\n\n An SSH Tunnel to the App \n\n\n\nRun this from our local machine, not the instance:\n\nssh -N -L 8000:127.0.0.1:8000 \\\n  -i ~/.ssh/aws-dev.pem -o IdentitiesOnly=yes -o IdentityAgent=none \\\n  ec2-user@YOUR_PUBLIC_IP_ADDRESS\n\n-L 8000:127.0.0.1:8000 reads as local port 8000, sent to 127.0.0.1:8000 as seen from the instance. -N tells SSH not to open a shell, so the terminal sits quietly while the tunnel is open. With the aws-dev entry from SSH config, the same command is ssh -N -L 8000:127.0.0.1:8000 aws-dev. If something on our local machine already uses 8000, pick another local port (-L 8001:127.0.0.1:8000) and use it in the browser.\n\nNow open http://localhost:8000 in a browser:\n\n\nThe tunnel only works for whoever holds the SSH key, and it closes with Ctrl+C. That’s fine for checking our own work. Giving other people access takes a proxy, which Accessibility sets up with nginx.",
