@@ -10,7 +10,7 @@ source("_common.R")
 #| label: co_box_rev
 #| echo: false
 #| results: asis
-#| eval: true
+#| eval: false
 co_box(
   color = "o",
   look = "default", 
@@ -34,6 +34,25 @@ The DO4DS lab is [Configuring DNS for your server](https://do4ds.com/chapters/se
 
 [`jupyter.ds.example.com.`]{style="font-weight: bold; font-size: 1.55em"}
 
+```{mermaid}
+%%| fig-cap: 'The Five Parts of a FQDN'
+%%| fig-width: 7.0
+%%| fig-align: 'center'
+%%{init: {'theme': 'base', 'themeVariables': {'fontFamily': 'monospace', 'fontSize':'15px'}}}%%
+
+block-beta
+    columns 5
+    H["jupyter"] S[".ds"] D[".example"] T[".com"] R["."]
+    Hl["<strong>hostname</strong>"] Sl["<strong>subdomain</strong>"] Dl["<strong>root domain</strong>"] Tl["<strong>TLD</strong>"] Rl["<strong>root</strong>"]
+    You["you create"]:2 Lease["you lease"] Others["others run"]:2
+
+    style H fill:#5B8C5A,stroke:#fff,color:#fff
+    style S fill:#2A6F77,stroke:#fff,color:#fff
+    style D fill:#D2562B,stroke:#fff,color:#fff
+    style T fill:#1B2A41,stroke:#fff,color:#fff
+    style R fill:#666,stroke:#999,color:#fff
+```
+
 A fully qualified domain name (FQDN), like the one above, is read right to left, from most general to most specific. The table below takes it apart.
 
 | Part | Example | Who creates it and how |
@@ -43,18 +62,6 @@ A fully qualified domain name (FQDN), like the one above, is read right to left,
 | Root domain (second level domain) | `example` | You lease it from a registrar, usually yearly. The registrar records it with the TLD registry and points it at your nameservers. |
 | Subdomain | `ds` | You create it yourself, for free, by adding records to your DNS zone. You can also delegate it to another team with NS records. |
 | Hostname | `jupyter` | The leftmost label, created the same way: an A, AAAA, or CNAME record in your zone pointing at the server or load balancer. |
-
-```{mermaid}
-%%| fig-cap: 'FQDN (fully qualified domain name)'
-%%| fig-width: 7.0
-%%| fig-align: 'center'
-%%{init: {'theme': 'base', 'themeVariables': {'fontFamily': 'monospace', 'fontSize':'15px'}, 'flowchart': {'wrappingWidth': 320}}}%%
-graph TD
-    R("Root zone '.'<br/>managed by IANA and ICANN") --> T("TLD: com<br/>run by a registry operator")
-    T --> D("Root domain: example<br/>leased through a registrar")
-    D --> S("Subdomain: ds<br/>record in your DNS zone")
-    S --> H("Hostname: jupyter<br/>A or CNAME record in your zone")
-```
 
 In practice, the only part that costs money or involves an outside party is the root domain. Everything to the left of it is ours to configure, so `rstudio.ds.example.com`, `mlflow.ds.example.com`, and `jupyter.ds.example.com` are just records we add. The protocol (`https://`), port (`:8787`), and path (`/lab`) are parts of a URL (a web address), not of the FQDN.
 
@@ -83,7 +90,7 @@ sequenceDiagram
     participant Root as Root<br>nameserver
     participant TLD as TLD nameserver<br>for com
     participant Auth as Authoritative<br>nameserver
-    Note over C: Check browser cache,<br/>OS cache, hosts file
+    Note over C: Check browser<br>cache, OS<br>cache, hosts<br>file
     C->>R: IP for jupyter.ds.example.com?
     R->>Root: Who handles com?
     Root-->>R: Referral to the com nameservers
@@ -92,21 +99,34 @@ sequenceDiagram
     R->>Auth: A record for jupyter.ds.example.com?
     Auth-->>R: 203.0.113.10 with TTL 300
     R-->>C: 203.0.113.10
-    Note over C: Cache until TTL expires
+    Note over C: Cache until<br>TTL expires
 ```
 
 #### Why could it sometimes be wrong?
 
-* **Stale caches:** this is the most common cause. After we change a record, every cache keeps the old answer until its TTL expires. Some users reach the new server; others reach the old one.
-* **Negative caching:** if someone looks up a name before we create the record, the "does not exist" answer is cached too.
-* **Local overrides:** a forgotten `/etc/hosts` entry silently beats DNS.
-* **Split horizon DNS:** internal and external resolvers deliberately give different answers. A data scientist off the VPN may get a public IP, or nothing, for an internal only name.
-* **Changed cloud IPs:** a restarted instance without a static IP gets a new address, and the A record still points at the old one.
-* **Misconfigured records:** typos, a record in the wrong zone, or registrar nameservers that don't match where we actually edit records.
-* **Resolver quirks:** search domains and container DNS settings (Docker, Kubernetes) can expand a short name into something unintended.
-* **Tampering:** cache poisoning, or a captive portal or ISP rewriting responses. This is rare.
+Three common reasons are **stale caches**, **negative caching**, and **local overrides.** Stale caches are the *most common cause*. After we change a record, every cache keeps the old answer until its TTL expires. Some users reach the new server; others reach the old one.[^stale-cache] A negative cache happens when someone looks up a name *before* we create the record, and the "does not exist" answer is cached too.[^neg-cache] Local overrides happen when we forget a `/etc/hosts` entry and it silently beats DNS.[^local-override]
 
-To debug, we query the authoritative server directly and compare it with what the client sees (`dig jupyter.ds.example.com @<nameserver>`, or `nslookup`). Before a planned migration, we lower the TTL in advance.
+[^stale-cache]: Read more here: [DNS "propagation" is actually caches expiring](https://jvns.ca/blog/2021/12/06/dns-doesn-t-propagate/)
+
+[^neg-cache]: Great comic strip on this here: [negative caching](https://wizardzines.com/comics/negative-caching/)
+
+[^local-override]: Why this one is hard to spot: [That entry in /etc/hosts you forgot about](https://jvns.ca/blog/2022/01/15/some-ways-dns-can-break/#problem-that-entry-in-etc-hosts-you-forgot-about)
+
+Less common, but still possible reasons include **split horizon DNS**, **changed cloud IPs**, and **misconfigured records.** A split horizon DNS happens when the internal and external resolvers deliberately give different answers. For example, a data scientist off the VPN may get a public IP, or nothing, for an internal only name.[^split-horizon] A changed cloud IP happens when we stop and start an instance without a static IP. It comes back with a new address, and the A record still points at the old one.[^changed-ip] Misconfigured records can be things like typos, records in the wrong zone, or registrar nameservers that don't match where we actually edit records.[^bad-records]
+
+[^split-horizon]: AWS calls this split-view DNS: [Split-view DNS in Route 53](https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/hosted-zone-private-considerations.html#hosted-zone-private-considerations-split-view-dns)
+
+[^changed-ip]: AWS lists when an instance loses its public address here: [Public IPv4 addresses](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/using-instance-addressing.html#concepts-public-addresses)
+
+[^bad-records]: The Route 53 guide covers nameservers that don't match and edits in the wrong zone: [I changed DNS settings, but they haven't taken effect](https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/troubleshooting-new-dns-settings-not-in-effect.html)
+
+Uncommon (but still possible) reasons include **resolver quirks** and **tampering.** Resolver quirks can be things like search domains and container DNS settings (Docker, Kubernetes), which can expand a short name into something unintended.[^resolver-quirks] Rarely, the cause is cache poisoning, or a captive portal or ISP rewriting responses.[^tampering]
+
+[^resolver-quirks]: The Kubernetes docs show how a short name gets expanded: [DNS for Services and Pods](https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/)
+
+[^tampering]: Read more on [cache poisoning](https://en.wikipedia.org/wiki/DNS_spoofing), [captive portals](https://en.wikipedia.org/wiki/Captive_portal#Redirect_by_DNS), and [ISPs that rewrite responses](https://en.wikipedia.org/wiki/DNS_hijacking)
+
+To debug, we query the authoritative server directly (`dig jupyter.ds.example.com @<nameserver>`) and compare it with what the client sees (`getent hosts jupyter.ds.example.com`, which also reads `/etc/hosts`). Before a planned migration, we lower the TTL in advance.
 
 
 ### DNS records
@@ -114,7 +134,9 @@ To debug, we query the authoritative server directly and compare it with what th
 > "*3. What are the different kinds of DNS records you’re likely to use?*"
 
 
-**The records we use most:**
+#### DNS records we use most
+
+The table below covers the five DNS records we're most likely to use, and the figure shows how most of them fit together. 
 
 | Record | What it does | Typical use |
 |---|---|---|
@@ -123,19 +145,6 @@ To debug, we query the authoritative server directly and compare it with what th
 | **CNAME** (canonical name) | Makes one name an alias of another name | `rstudio.ds.example.com` to a cloud load balancer's DNS name; `www` to the root domain |
 | **NS** (name server) | Says which nameservers are authoritative for a zone | Pointing the domain at our DNS provider, or delegating `ds.example.com` to our team |
 | **TXT** (text) | Holds arbitrary text | Proving domain ownership for TLS (Transport Layer Security) certificates and SaaS (software as a service) tools; email sender policies[^email-policies] |
-
-**The records we meet occasionally:**
-
-| Record | What it does | Typical use |
-|---|---|---|
-| **ALIAS / ANAME** (alias name) | Provider specific record that works like a CNAME | Pointing the bare domain at a load balancer, since a CNAME isn't allowed there |
-| **MX** (mail exchange) | Names the mail servers for a domain | Only if the domain receives email |
-| **CAA** (certification authority authorization) | Lists which certificate authorities may issue certificates for the domain | Tightening TLS security |
-| **SRV** (service) | Gives the host and port for a service | Finding the LDAP (Lightweight Directory Access Protocol), Active Directory, and Kerberos servers that handle logins |
-| **PTR** (pointer) | Maps an IP back to a name (reverse lookup) | Kerberos, some databases, mail servers |
-| **SOA** (start of authority) | Holds zone metadata, including the negative cache time | Created automatically; rarely edited |
-
-[^email-policies]: SPF (Sender Policy Framework) lists the servers allowed to send mail for the domain. DKIM (DomainKeys Identified Mail) publishes the key that signs each message. DMARC (Domain-based Message Authentication, Reporting, and Conformance) tells receiving servers what to do when those checks fail.
 
 ```{mermaid}
 %%| fig-cap: 'Common DNS records'
@@ -156,6 +165,21 @@ Two practical notes:
 
 * **Wildcards:** a record for `*.ds.example.com` sends every subdomain without its own record to one proxy or ingress. This helps platforms that create a hostname per user or per app.
 * **CNAME limits:** a CNAME can't coexist with other records at the same name. The bare domain always holds the zone's SOA and NS records, so it needs an A or ALIAS record instead.
+
+#### DNS records we use occasionally
+
+These are less common DNS records: 
+
+| Record | What it does | Typical use |
+|---|---|---|
+| **ALIAS / ANAME** (alias name) | Provider specific record that works like a CNAME | Pointing the bare domain at a load balancer, since a CNAME isn't allowed there |
+| **MX** (mail exchange) | Names the mail servers for a domain | Only if the domain receives email |
+| **CAA** (certification authority authorization) | Lists which certificate authorities may issue certificates for the domain | Tightening TLS security |
+| **SRV** (service) | Gives the host and port for a service | Finding the LDAP (Lightweight Directory Access Protocol), Active Directory, and Kerberos servers that handle logins |
+| **PTR** (pointer) | Maps an IP back to a name (reverse lookup) | Kerberos, some databases, mail servers |
+| **SOA** (start of authority) | Holds zone metadata, including the negative cache time | Created automatically; rarely edited |
+
+[^email-policies]: SPF (Sender Policy Framework) lists the servers allowed to send mail for the domain. DKIM (DomainKeys Identified Mail) publishes the key that signs each message. DMARC (Domain-based Message Authentication, Reporting, and Conformance) tells receiving servers what to do when those checks fail.
 
 ## Recap
 
