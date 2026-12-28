@@ -10,7 +10,7 @@ source("_common.R")
 #| label: co_box_rev
 #| echo: false
 #| results: asis
-#| eval: true
+#| eval: false
 co_box(
   color = "o",
   look = "default", 
@@ -35,6 +35,7 @@ My instance is Amazon Linux 2023 (AL2023), so the system package manager is `dnf
 * For software that isn't in the repos, I download the package myself with `wget <url>` and install it directly: 
 
   ```{bash}
+  #| class-source: instance
   #| eval: false
   #| code-fold: false
   sudo dnf install ./<package>.rpm
@@ -42,13 +43,13 @@ My instance is Amazon Linux 2023 (AL2023), so the system package manager is `dnf
   sudo rpm -i <package>.rpm
   ```
 
-  * No dependency resolution beyond what's already on the box, so this is my second choice, not my first.
+  * `dnf` still gets missing dependencies from the configured repos; `rpm -i` stops with an error instead. `dnf upgrade` can't update a package that isn't in a repo, so this is my second choice, not my first.
 
 > "*What does it mean to daemonize a Linux application? What programs and commands are used to do so?*"
 
-Daemonizing an application means running it as a background service that starts on boot, restarts if it crashes, and keeps running independent of any login session, instead of a process that dies the moment I close my SSH connection.
+Daemonizing an application means running it as a background service. It starts on boot, restarts if it crashes, and keeps running after I close my SSH connection.
 
-On AL2023, `systemd` is the program that manages this, and `systemctl` is how I talk to it:
+On AL2023, `systemd` is the program that manages services, and `systemctl` is how I talk to it. Each service is described in a **unit file**, and the ones I write go in `/etc/systemd/system/` as `<service>.service`:
 
 ```{mermaid}
 %%| fig-cap: 'Daemonizing with systemd'
@@ -67,7 +68,7 @@ graph TD
 
     Unit --> Reload --> Enable --> Start --"<em>running now</em>"--> Status
 
-    style DotService stroke:#fff,stroke-width:1px,color:#000,font-family:monospace,font-size:11px
+    style DotService stroke:#fff,stroke-width:1px,font-family:monospace,font-size:11px
     style Unit fill:#1B2A41,stroke:#fff,stroke-width:1px,color:#fff
     style Reload fill:#2A6F77,stroke:#fff,stroke-width:1px,color:#fff,font-family:monospace,font-size:14px
     style Enable fill:#2A6F77,stroke:#fff,stroke-width:1px,color:#fff,font-family:monospace
@@ -84,38 +85,51 @@ A unit file is a short INI style text file with three sections:
 
 ```{verbatim}
 [Unit]
-Description=<what this service is>
-After=network.target
+Description=<what this service is> #<1>
+After=network.target #<2>
 
 [Service]
-User=<service account>
-WorkingDirectory=<app directory>
-ExecStart=<absolute path to the executable> <arguments>
-Restart=on-failure
+User=<service account> #<3>
+WorkingDirectory=<app directory> #<4>
+ExecStart=<absolute path to the executable> <arguments> #<5>
+Restart=on-failure #<6>
 
 [Install]
-WantedBy=multi-user.target
+WantedBy=multi-user.target #<7>
 ```
+1. A short, readable name for the service. It shows up in `systemctl status` and in the logs.
+2. Sets the order at boot: start this service after the network service has started. It doesn't check that the internet is reachable.
+3. The account the process runs as. Without this line, a system service runs as `root`.
+4. The directory the process starts in, so relative paths in the app resolve from here. The service fails to start if the directory doesn't exist.
+5. The command that starts the app, written with the full path to the executable (i.e., the `shiny` inside the app's `.venv/bin/`).
+6. Restart the app if it crashes or exits with an error. A clean exit or `systemctl stop` doesn't trigger a restart.
+7. What `systemctl enable` uses: it links the unit file into `multi-user.target.wants/`, and everything linked there starts at boot.
 
-`[Unit]` describes the service and what it waits for (`After=network.target` holds it until networking is up). `[Service]` says how to run it: which account it runs as (`User=`), where it starts (`WorkingDirectory=`), the exact command (`ExecStart=`), and what to do when it exits (`Restart=`). `[Install]` says when to start it on boot; `multi-user.target` is the normal booted state of a server.
+* `[Unit]` describes the service and when it starts (`After=network.target` starts it after the network service). 
 
-`systemd` runs `ExecStart` directly, with no shell, no `PATH` search, and no virtual environment activation. Anything an interactive session quietly provides has to be spelled out in the unit file, which is why the path is always absolute.
+* `[Service]` says how to run it: which account it runs as (`User=`), where it starts (`WorkingDirectory=`), the exact command (`ExecStart=`), and what to do when it exits (`Restart=`). 
+
+* `[Install]` says when to start it on boot; `multi-user.target` is the normal booted state of a server.
+
+`systemd` runs `ExecStart` directly, with no shell and no virtual environment activation. It ignores my session's `PATH` too, and looks up a bare command name only in standard folders like `/usr/bin`. Anything an interactive session quietly provides has to be spelled out in the unit file, which is why I always write the full path.
 
 After `systemctl enable --now <name>`, I never assume the service is running. `systemctl status <name>` shows the state (`active (running)`) and whether it starts on boot (`enabled`), and `journalctl -u <name>` shows the service's output when something goes wrong. [Installing a Real Application](install-real-app.qmd) walks through all of this for a real app, from the unit file to reading a failed start.
 
+### Working with text files
+
 > "*How do you know if you've opened Nano or Vim? How would you exit them if you didn’t mean to?*"
 
-Nano tells me right away: the bottom of the screen fills with a menu of keybindings (`^X Exit`, `^O Write Out`, etc.), and I can just start typing. Vim gives no such hints: it opens in **normal mode**, the screen is otherwise blank (empty lines marked with `~`), and typing does nothing useful until I switch to **insert mode**. That silence is usually how I know I've landed in Vim by accident.
+Nano tells me right away: the bottom of the screen fills with a menu of keybindings (`^X Exit`, `^O Write Out`, etc.), and I can just start typing. Vim is quieter. Opened without a file, it shows a welcome screen that includes `:q` to exit; opened on a file, the only clue is a `~` on each empty line. It starts in **normal mode**, so typing does nothing useful until I switch to **insert mode**. That's usually how I know I've landed in Vim by accident.
 
 To back out without changing anything:
 
 **Nano**: `Ctrl + X`, then answer `N` if it asks whether to save
 
-![](img/lab10-nano.png){width='100%'}
+![](img/lab10-nano.png){width='100%' fig-alt='nano 8.3 with an empty buffer and two rows of key commands at the bottom, including ^X Exit and ^O Write Out'}
 
 **Vim**: press `Esc` first to make sure I'm in normal mode (not typing into the file), then type `:q!` and hit `Enter` to quit and discard any changes.
 
-![](img/lab10-vim.png){width='100%'}
+![](img/lab10-vim.png){width='100%' fig-alt='Vim 9.2 welcome screen with a ~ on each empty line and the instruction to type :q and Enter to exit'}
 
 > *"What are four commands to read text files?"*
 
@@ -149,12 +163,12 @@ chmod 600 secrets.txt
 
 ## Recap
 
-1. On AL2023, `sudo dnf install` pulls a package and its dependencies from the configured repositories. A downloaded `.rpm` installed with `dnf install ./<package>.rpm` or `rpm -i` is my second choice, because it can't lean on the repositories for dependencies.
+1. On AL2023, `sudo dnf install` pulls a package and its dependencies from the configured repositories. A downloaded `.rpm` installed with `dnf install ./<package>.rpm` or `rpm -i` is my second choice, because `dnf upgrade` can't keep it current.
 
 2. Daemonizing hands the app to `systemd`: write a unit file in `/etc/systemd/system`, then run `systemctl daemon-reload` and `systemctl enable --now`. `User=`, an absolute `ExecStart` path, and `Restart=on-failure` do most of the work, because `systemd` runs the command with no shell.
 
 3. `enable --now` only means `systemd` tried. I confirm with `systemctl status` (looking for `active (running)` and `enabled`) and read `journalctl -u <name>` when it fails.
 
-4. Nano shows its keybindings and exits with `Ctrl + X`; Vim opens silently in normal mode and exits without saving with `Esc`, then `:q!`. `chmod 600` makes a file like `secrets.txt` readable only by its owner.
+4. Nano shows its keybindings and exits with `Ctrl + X`; Vim opens in normal mode and exits without saving with `Esc`, then `:q!`. `chmod 600` makes a file like `secrets.txt` readable only by its owner.
 
 [App Dependencies](app-depends.qmd) covers `PATH` and installing language runtimes into `/opt`, and [Installing a Real Application](install-real-app.qmd) installs `baseball-trajectory` and runs it as a `systemd` service.
