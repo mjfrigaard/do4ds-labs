@@ -468,7 +468,7 @@ WantedBy=multi-user.target #<12>
 Three directives and one argument control how the service runs: `User`, `ExecStart` (and its `--host` argument), and `Restart`.
 
 1. `User=baseball-trajectory` runs the process as the service account from [Linux Users](linux-users.qmd), not `root`. The app only serves requests and calls an external API, so that account needs no extra privilege at all.    
-2. `ExecStart` uses the absolute path into the venv. There's no shell involved, no `PATH` to search, and no activation step. If this path is wrong the unit fails instantly, and it's the most common cause of a failed first start.    
+2. `ExecStart` uses the absolute path into the venv. There's no shell involved and no activation step, and `systemd` ignores my session's `PATH`. If this path is wrong the unit fails instantly, and it's the most common cause of a failed first start.    
     * `--host 127.0.0.1` binds the app to loopback only. Change it to `0.0.0.0` and the app is reachable from the internet without TLS and without the proxy, which is exactly what we don't want.    
 3. `Restart=on-failure` with `RestartSec=5` brings the app back after a crash, waiting five seconds between attempts so a fast crash loop doesn't spin the CPU.    
 
