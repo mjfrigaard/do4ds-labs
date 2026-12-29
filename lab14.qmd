@@ -10,7 +10,7 @@ source("_common.R")
 #| label: co_box_rev
 #| echo: false
 #| results: asis
-#| eval: true
+#| eval: false
 co_box(
   color = "o",
   look = "default", 
@@ -21,3 +21,142 @@ co_box(
   contents = "This chapter is under review. Thank you for your patience."
 )
 ```
+
+This lab answers the comprehension questions from [Chapter 14](https://do4ds.com/chapters/sec2/2-8-ssl.html) of DO4DS (SSL/TLS and HTTPS). In [Configure DNS](configure-dns.qmd), we gave our server a name. That let us open RStudio, Jupyter, and our app (`baseball-trajectory`) in the browser, but the connection wasn't secure (i.e., it used `http://`, not `https://`). SSL/TLS is how we make these connections secure.
+
+We do the hands on part in [Configure SSL](configure-ssl.qmd).
+
+## Comprehension questions
+
+### The two risks of plain HTTP
+
+> "*1. What are the two risks of using plain HTTP, and how does HTTPS mitigate them?*"
+
+| Risk | What can happen | How HTTPS mitigates it |
+|---|---|---|
+| **Impersonation**: you can't verify who you're talking to | An attacker poses as your Workbench or Connect server and collects credentials | **Authentication:** the server presents a certificate signed by a trusted certificate authority (CA) and proves it holds the matching private key |
+| **Interception**: traffic travels in plain text | Anyone on the network path can read or alter passwords, session cookies, API keys, and data | **Encryption and integrity checks:** intercepted traffic is unreadable, and tampering is detected |
+
+```{mermaid}
+%%| fig-cap: 'HTTP vs. HTTPS'
+%%| fig-width: 7.0
+%%| fig-align: 'center'
+%%{init: {'theme': 'base', 'themeVariables': {'fontFamily': 'monospace', 'fontSize':'15px'}, 'flowchart': {'wrappingWidth': 320}}}%%
+
+flowchart TD
+    subgraph SecureHttps["<strong>HTTPS</strong>"]
+        direction TB
+        TlsUser(["<strong>Browser</strong>"])
+        TlsSnoop("<strong>Attacker</strong><br/><em>sees only ciphertext</em>")
+        TlsServer("<strong>Server</strong><br/><em>identity verified</em>")
+        TlsUser --"<em>x9f3kQ2...</em>"--> TlsSnoop --> TlsServer
+    end
+    subgraph PlainHttp["<strong>HTTP</strong>"]
+        direction TB
+        HttpUser(["<strong>Browser</strong>"])
+        HttpSnoop("<strong>Attacker</strong><br/><em>reads or alters it</em>")
+        HttpServer("<strong>Server</strong><br/><em>real or fake?</em>")
+        HttpUser --"<em>password=hunter2</em>"--> HttpSnoop --> HttpServer
+    end
+
+    style PlainHttp fill:none,stroke:#999
+    style SecureHttps fill:none,stroke:#999
+    style HttpUser fill:#E8A33D,stroke:#000,color:#000
+    style TlsUser fill:#E8A33D,stroke:#000,color:#000
+    style HttpSnoop fill:#D2562B,stroke:#fff,color:#fff
+    style TlsSnoop fill:#D2562B,stroke:#fff,color:#fff
+    style HttpServer fill:#1B2A41,stroke:#fff,color:#fff
+    style TlsServer fill:#5B8C5A,stroke:#fff,color:#fff
+```
+
+HTTPS proves you reached the domain named in the certificate and protects data **in transit**. It doesn't prove the site is trustworthy, protect data at rest, or hide which server you're connecting to.
+
+
+
+### Mental map: how SSL secures web traffic
+
+> "*2. Write down a mental map of how SSL secures your web traffic. Include the following: public certificate, private certificate, certificate authority, encrypted traffic, port 80, port 443.*"
+
+SSL's modern version is called **TLS**, though people still say "SSL".
+
+#### The pieces
+
+```{mermaid}
+%%| fig-cap: 'Certificates'
+%%| fig-width: 7.0
+%%| fig-align: 'center'
+%%{init: {'theme': 'base', 'themeVariables': {'fontFamily': 'monospace', 'fontSize':'15px'}, 'flowchart': {'wrappingWidth': 320}}}%%
+
+flowchart TD
+    CertAuth["<strong>Certificate authority</strong>"]
+    PubCert("<strong>Public certificate</strong><br/><em>domain, public key,<br/>CA signature</em>")
+    PrivKey("<strong>Private certificate</strong><br/><em>the private key, never<br/>leaves the server</em>")
+    TrustStore[("<strong>Trusted CA list</strong><br/><em>OS or browser</em>")]
+    UserBrowser(["<strong>Browser</strong><br/><em>checks the CA signature,<br/>domain, expiry, and proof</em>"])
+    EncTraffic("<strong>Encrypted traffic on port 443</strong><br/><em>uses temporary session keys</em>")
+
+    CertAuth --"<em>checks domain<br/>and signs</em>"--> PubCert
+    PubCert <-.->|"<em>key pair</em>"| PrivKey
+    TrustStore --"<em>CAs to trust</em>"--> UserBrowser
+    PubCert --"<em>sent to every<br/>visitor</em>"--> UserBrowser
+    PrivKey --"<em>signs the<br/>proof</em>"--> UserBrowser
+    UserBrowser --"<em>identity verified</em>"--> EncTraffic
+
+    style CertAuth fill:#2A6F77,stroke:#fff,color:#fff
+    style TrustStore fill:#2A6F77,stroke:#fff,color:#fff
+    style PubCert fill:#5B8C5A,stroke:#fff,color:#fff
+    style PrivKey fill:#D2562B,stroke:#fff,color:#fff
+    style UserBrowser fill:#E8A33D,stroke:#000,color:#000
+    style EncTraffic fill:#1B2A41,stroke:#fff,color:#fff
+```
+
+| Term | Role | Analogy |
+|---|---|---|
+| **Public certificate** | Shared with everyone; binds a domain to a public key | Passport |
+| **Private certificate** | More accurately, the **private key**; a secret that proves the server owns the public certificate | The face matching the passport photo |
+| **Certificate authority** | Trusted third party that verifies domain control and signs the certificate | Passport office |
+| **Encrypted traffic** | Data scrambled with temporary keys known only to the browser and server | Sealed, tamper-evident envelope |
+| **Port 80** | Default for HTTP (unencrypted); best used only to redirect to 443 and answer the Let's Encrypt check | Front door with a "use the secure entrance" sign |
+| **Port 443** | Default for HTTPS (encrypted) | Secure entrance |
+
+#### The sequence
+
+```{mermaid}
+%%| fig-cap: 'The Sequence'
+%%| fig-width: 7.0
+%%| fig-align: 'center'
+%%{init: {'theme': 'base', 'themeVariables': {'fontFamily': 'monospace', 'fontSize':'15px'}, 'sequence': {'width': 220, 'actorMargin': 110}}}%%
+
+sequenceDiagram
+    participant UserBrowser as Browser
+    participant WebServer as Server
+    UserBrowser->>WebServer: HTTP request (port 80)
+    WebServer-->>UserBrowser: Redirect to https:// (port 443)
+    UserBrowser->>WebServer: Start TLS handshake (port 443)
+    Note over UserBrowser,WebServer: Both derive the same session keys
+    WebServer-->>UserBrowser: Public certificate<br/>and signed proof
+    Note over UserBrowser: Check CA signature,<br/>domain, expiry,<br/>and signed proof
+    UserBrowser->>WebServer: Encrypted request
+    WebServer-->>UserBrowser: Encrypted response
+```
+
+**A common misconception** is that the certificate's keys encrypt all your traffic. In modern TLS, they prove the server's **identity**. The browser and server agree on temporary **session keys** during the handshake, and those keys encrypt the traffic.
+
+#### On Posit services
+
+The free RStudio Server we installed has no SSL settings of its own, which is one reason we handle TLS in `nginx`. Posit's commercial products can hold the certificate themselves:
+
+| Piece | Workbench (`rserver.conf`) | Connect (`rstudio-connect.gcfg`) |
+|---|---|---|
+| Public certificate | `ssl-certificate` | `Certificate` under `[HTTPS]` |
+| Private key | `ssl-certificate-key` | `Key` under `[HTTPS]` |
+| Port 443 | `ssl-enabled=1` | `Listen = :443` under `[HTTPS]` |
+| Port 80 redirect | `ssl-redirect-http=1` (the default) | `Listen = :80` under `[HTTPRedirect]` |
+
+If a load balancer or reverse proxy handles TLS instead, the certificate and key live there. Traffic from the proxy to the Posit server is then plain HTTP unless you encrypt that hop too.
+
+## Recap
+
+The CA vouches for the public certificate, and the private key proves the server owns it. The browser and server create session keys to encrypt the traffic on port 443. Port 80 just redirects there.
+
+[Configure SSL](configure-ssl.qmd) puts this to work: a certificate from Let's Encrypt, a redirect from port 80, and a timer that renews the certificate.
