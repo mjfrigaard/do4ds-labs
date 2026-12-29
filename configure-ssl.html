@@ -88,6 +88,9 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
 <link href="site_libs/bootstrap/bootstrap-4fc213934039d4d2f16e9436f65d2019.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
 <link href="site_libs/bootstrap/bootstrap-dark-57934c18730c6ed547e7ee1a46d476ca.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<script src="site_libs/quarto-contrib/glightbox/glightbox.min.js"></script>
+<link href="site_libs/quarto-contrib/glightbox/glightbox.min.css" rel="stylesheet">
+<link href="site_libs/quarto-contrib/glightbox/lightbox.css" rel="stylesheet">
 <script id="quarto-search-options" type="application/json">{
   "location": "sidebar",
   "copy-button": false,
@@ -115,6 +118,10 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
     "search-label": "Search"
   }
 }</script>
+<meta name="mermaid-theme" content="default">
+<script src="site_libs/quarto-diagram/mermaid.min.js"></script>
+<script src="site_libs/quarto-diagram/mermaid-init.js"></script>
+<link href="site_libs/quarto-diagram/mermaid.css" rel="stylesheet">
 
 
 </head>
@@ -704,10 +711,18 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
     <h2 id="toc-title">Contents</h2>
    
   <ul>
-  <li><a href="#putting-nginx-in-front" id="toc-putting-nginx-in-front" class="nav-link active" data-scroll-target="#putting-nginx-in-front">Putting nginx in front</a></li>
-  <li><a href="#installing-nginx" id="toc-installing-nginx" class="nav-link" data-scroll-target="#installing-nginx">Installing nginx</a></li>
-  <li><a href="#writing-the-server-block" id="toc-writing-the-server-block" class="nav-link" data-scroll-target="#writing-the-server-block">Writing the server block</a></li>
-  <li><a href="#testing-and-starting-nginx" id="toc-testing-and-starting-nginx" class="nav-link" data-scroll-target="#testing-and-starting-nginx">Testing and starting nginx</a></li>
+  <li><a href="#what-changes" id="toc-what-changes" class="nav-link active" data-scroll-target="#what-changes">What changes</a></li>
+  <li><a href="#take-the-login-pages-off-port-80" id="toc-take-the-login-pages-off-port-80" class="nav-link" data-scroll-target="#take-the-login-pages-off-port-80">Take the login pages off port 80</a></li>
+  <li><a href="#open-the-ports" id="toc-open-the-ports" class="nav-link" data-scroll-target="#open-the-ports">Open the ports</a></li>
+  <li><a href="#get-the-certificate" id="toc-get-the-certificate" class="nav-link" data-scroll-target="#get-the-certificate">Get the certificate</a></li>
+  <li><a href="#configure-https" id="toc-configure-https" class="nav-link" data-scroll-target="#configure-https">Configure HTTPS</a>
+  <ul>
+  <li><a href="#tell-rstudio-server-about-https" id="toc-tell-rstudio-server-about-https" class="nav-link" data-scroll-target="#tell-rstudio-server-about-https">Tell RStudio Server about HTTPS</a></li>
+  <li><a href="#add-the-two-servers" id="toc-add-the-two-servers" class="nav-link" data-scroll-target="#add-the-two-servers">Add the two servers</a></li>
+  </ul></li>
+  <li><a href="#check-the-site" id="toc-check-the-site" class="nav-link" data-scroll-target="#check-the-site">Check the site</a></li>
+  <li><a href="#renew-the-certificate" id="toc-renew-the-certificate" class="nav-link" data-scroll-target="#renew-the-certificate">Renew the certificate</a></li>
+  <li><a href="#what-about-the-iframe" id="toc-what-about-the-iframe" class="nav-link" data-scroll-target="#what-about-the-iframe">What about the <code>iframe</code>?</a></li>
   <li><a href="#recap" id="toc-recap" class="nav-link" data-scroll-target="#recap">Recap</a></li>
   </ul>
 </nav>
@@ -741,80 +756,323 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </header>
 
 
-<div class="callout callout-style-default callout-warning no-icon callout-titled">
-<div class="callout-header d-flex align-content-center" data-bs-toggle="collapse" data-bs-target=".callout-1-contents" aria-controls="callout-1" aria-expanded="true" aria-label="Toggle callout">
-<div class="callout-icon-container">
-<i class="callout-icon no-icon"></i>
+<p>Every time we sign in to JupyterHub, our password crosses the internet as plain text. So does all the code we run in RStudio Server. <a href="./accessibility.html">Accessibility</a> put both of them, plus <code>baseball-trajectory</code>, behind one <code>nginx</code> proxy on port <code>80</code>. <a href="./configure-dns.html">Configure DNS</a> gave that proxy a name. This chapter adds the certificate that lets <code>nginx</code> encrypt the traffic on port <code>443</code>.</p>
+<p>The examples use <code>ds.example.com</code> and <code>203.0.113.10</code>, so replace them with your own domain and address.</p>
+<section id="what-changes" class="level2">
+<h2 class="anchored" data-anchor-id="what-changes">What changes</h2>
+<p>The three services stay where they are, on <code>127.0.0.1</code>. <code>nginx</code> still accepts every connection from outside, but now it terminates TLS on <code>443</code>: it decrypts the request, then forwards it to the service. Port <code>80</code> stops serving pages and keeps two small jobs:</p>
+<div class="cell" data-fig-width="7" data-layout-align="center">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">%%{init: {'theme': 'base', 'themeVariables': {'fontFamily': 'monospace', 'fontSize':'15px'}, 'flowchart': {'wrappingWidth': 320}}}%%
+
+flowchart TD
+    Browser(["&lt;strong&gt;Browser&lt;/strong&gt;&lt;br/&gt;ds.example.com"])
+    LE(["&lt;strong&gt;Let's Encrypt&lt;/strong&gt;&lt;br/&gt;&lt;em&gt;checks that we&lt;br/&gt;control the name&lt;/em&gt;"])
+    P80("&lt;strong&gt;nginx, port 80&lt;/strong&gt;&lt;br/&gt;&lt;em&gt;open to everyone&lt;/em&gt;")
+    P443("&lt;strong&gt;nginx, port 443&lt;/strong&gt;&lt;br/&gt;&lt;em&gt;open to our IP,&lt;br/&gt;holds the certificate&lt;/em&gt;")
+    Apps("&lt;strong&gt;Services on 127.0.0.1&lt;/strong&gt;&lt;br/&gt;/rstudio/ /jupyter/ /trajectory/")
+
+    LE --"&lt;em&gt;asks for a&lt;br/&gt;challenge file&lt;/em&gt;"--&gt; P80
+    Browser --"&lt;em&gt;http://&lt;/em&gt;"--&gt; P80
+    P80 --"&lt;em&gt;301 redirect&lt;/em&gt;"--&gt; P443
+    Browser --"&lt;em&gt;https://&lt;/em&gt;"--&gt; P443
+    P443 --"&lt;em&gt;plain HTTP inside&lt;br/&gt;the instance&lt;/em&gt;"--&gt; Apps
+
+    style Browser fill:#E8A33D,stroke:#000,stroke-width:1px,color:#000
+    style LE fill:#E8A33D,stroke:#000,stroke-width:1px,color:#000
+    style P80 fill:#D2562B,stroke:#fff,stroke-width:1px,color:#fff
+    style P443 fill:#5B8C5A,stroke:#fff,stroke-width:1px,color:#fff
+    style Apps fill:#1B2A41,stroke:#fff,stroke-width:1px,color:#fff
+</pre>
 </div>
-<div class="callout-title-container flex-fill">
-<span class="screen-reader-only">Warning</span><span style="font-weight: bold; font-size: 1.25em;">Caution</span>
-</div>
-<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
-</div>
-<div id="callout-1" class="callout-1-contents callout-collapse collapse show">
-<div class="callout-body-container callout-body">
-<div style="font-size: 1.00em; color: var(--callout-body-color, #282b2d);">
-<p>This chapter is under review. Thank you for your patience.</p>
+<p></p><figcaption> Port 80 redirects, port 443 serves</figcaption> </figure><p></p>
 </div>
 </div>
 </div>
-</div>
-<section id="putting-nginx-in-front" class="level2">
-<h2 class="anchored" data-anchor-id="putting-nginx-in-front">Putting nginx in front</h2>
-<p>An app that binds to <code>127.0.0.1</code> (the pattern used by <code>baseball-trajectory</code> in <a href="./install-real-app.html">Installing a Real Application</a> and daemonized in <a href="./lab10.html">Lab 10</a>) isn’t reachable from outside its own instance. Something has to accept the connection on <code>443</code>, terminate TLS, and forward the request inward.</p>
+<p>The certificate comes from <a href="https://letsencrypt.org/">Let’s Encrypt</a>, a free certificate authority. Before it signs anything, it checks that we control <code>ds.example.com</code>. It asks us to put a file on the server, then requests that file from <code>http://ds.example.com/.well-known/acme-challenge/</code>. <code>certbot</code> handles our side of the exchange.</p>
+<p>The DO4DS chapter lets <code>certbot</code> edit <code>nginx.conf</code> for us, and AL2023 has the plugin that does it (<code>python3-certbot-nginx</code>). We ask for the certificate only and write the configuration ourselves. Our setup is spread over a few small files, and we want to decide what stays on port <code>80</code>.</p>
 </section>
-<section id="installing-nginx" class="level2">
-<h2 class="anchored" data-anchor-id="installing-nginx">Installing nginx</h2>
-<p>Install <code>nginx</code>:</p>
+<section id="take-the-login-pages-off-port-80" class="level2">
+<h2 class="anchored" data-anchor-id="take-the-login-pages-off-port-80">Take the login pages off port 80</h2>
+<p>Let’s Encrypt checks from its own servers and doesn’t publish their addresses, so port <code>80</code> has to be open to everyone. Right now that would show our login pages to everyone too, without encryption.</p>
+<p>The three <code>location</code> blocks are in <code>/etc/nginx/default.d/lab12.conf</code>, and the port <code>80</code> server reads every file in that folder. Move the file to a new folder that nothing reads yet:</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode bash instance code-with-copy"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sudo</span> dnf install <span class="at">-y</span> nginx</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode bash instance code-with-copy"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sudo</span> mkdir /etc/nginx/services</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-</section>
-<section id="writing-the-server-block" class="level2">
-<h2 class="anchored" data-anchor-id="writing-the-server-block">Writing the server block</h2>
-<p>The server block points at Let’s Encrypt certificate files, so request them first. Install <code>certbot</code> (it’s in the AL2023 repository) and ask for a certificate for the hostname (port <code>80</code> must be open in the security group, and <code>nginx</code> must not be running yet, because <code>--standalone</code> binds to that port itself):</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode bash instance code-with-copy"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sudo</span> dnf install <span class="at">-y</span> certbot</span>
-<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="fu">sudo</span> certbot certonly <span class="at">--standalone</span> <span class="at">-d</span> trajectory.example.com</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode bash instance code-with-copy"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sudo</span> mv /etc/nginx/default.d/lab12.conf /etc/nginx/services/</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>Create the site configuration:</p>
+<p>Test the configuration, then reload <code>nginx</code>:</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode bash instance code-with-copy"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sudo</span> vim /etc/nginx/conf.d/baseball-trajectory.conf</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
-<p>Give it a server block that listens on 443, loads the certificate, and proxies to the app on 8000:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode default code-with-copy"><code class="sourceCode default"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>server {</span>
-<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>    listen 443 ssl;</span>
-<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>    server_name trajectory.example.com;</span>
-<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>    ssl_certificate     /etc/letsencrypt/live/trajectory.example.com/fullchain.pem;</span>
-<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>    ssl_certificate_key /etc/letsencrypt/live/trajectory.example.com/privkey.pem;</span>
-<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>    location / {</span>
-<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>        proxy_pass http://127.0.0.1:8000;</span>
-<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>        proxy_http_version 1.1;</span>
-<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a>        proxy_set_header Upgrade $http_upgrade;</span>
-<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a>        proxy_set_header Connection "upgrade";</span>
-<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a>        proxy_set_header Host $host;</span>
-<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a>    }</span>
-<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p>The certificate paths assume you have a hostname pointed at the instance, covered in <a href="./configure-dns.html">Configure DNS</a>.</p>
-</section>
-<section id="testing-and-starting-nginx" class="level2">
-<h2 class="anchored" data-anchor-id="testing-and-starting-nginx">Testing and starting nginx</h2>
-<p>Test the configuration before reloading, since a syntax error will otherwise take <code>nginx</code> down entirely:</p>
-<div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode bash instance code-with-copy"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sudo</span> nginx <span class="at">-t</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode bash instance code-with-copy"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sudo</span> nginx <span class="at">-t</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div style="font-style: italic;">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode default code-with-copy"><code class="sourceCode default"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>nginx: the configuration file /etc/nginx/nginx.conf syntax is ok</span>
-<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>nginx: configuration file /etc/nginx/nginx.conf test is successful</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode default code-with-copy"><code class="sourceCode default"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>nginx: the configuration file /etc/nginx/nginx.conf syntax is ok</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>nginx: configuration file /etc/nginx/nginx.conf test is successful</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-<p>Enable and start it in one command, the same <code>enable --now</code> used for the app:</p>
 <div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode bash instance code-with-copy"><code class="sourceCode bash"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sudo</span> systemctl enable <span class="at">--now</span> nginx</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode bash instance code-with-copy"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sudo</span> systemctl reload nginx</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p><code>reload</code> is the right command here. <code>nginx</code> has been running since Lab 12, so <code>enable --now</code> would do nothing, and the change would never load. If a reload finds a syntax error, <code>nginx</code> keeps running with the old configuration. The next restart or reboot isn’t so forgiving, which is why we run <code>nginx -t</code> first.</p>
+<p>Confirm the login page is gone:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode bash instance code-with-copy"><code class="sourceCode bash"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="ex">curl</span> <span class="at">-I</span> http://127.0.0.1/rstudio/</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div style="font-style: italic;">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode default code-with-copy"><code class="sourceCode default"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>HTTP/1.1 404 Not Found</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>Server: nginx/1.30.7</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>Date: Tue, 29 Dec 2026 18:21:58 GMT</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>Content-Type: text/html</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>Content-Length: 3464</span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>Connection: keep-alive</span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>ETag: "6afdd9f7-d88"</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p><code>404</code> is what we want. The services are still running, but there’s no way in until <code>443</code> is ready.</p>
+</section>
+<section id="open-the-ports" class="level2">
+<h2 class="anchored" data-anchor-id="open-the-ports">Open the ports</h2>
+<p><code>dev-sg</code> needs two new rules. Open port <code>80</code> to everyone:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="ex">aws</span> ec2 authorize-security-group-ingress <span class="dt">\</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--group-name</span> dev-sg <span class="dt">\</span></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--protocol</span> tcp <span class="at">--port</span> 80 <span class="dt">\</span></span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">--cidr</span> 0.0.0.0/0 <span class="dt">\</span></span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">--profile</span> dev-deploy</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div style="font-style: italic;">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="sourceCode default code-with-copy"><code class="sourceCode default"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>{</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>    "Return": true,</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>    "SecurityGroupRules": [</span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>        {</span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>            "SecurityGroupRuleId": "sgr-0123456789abcdef0",</span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>            "GroupId": "sg-0123456789abcdef0",</span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>            "GroupOwnerId": "ACCOUNT_ID",</span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a>            "IsEgress": false,</span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a>            "IpProtocol": "tcp",</span>
+<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a>            "FromPort": 80,</span>
+<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a>            "ToPort": 80,</span>
+<span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a>            "CidrIpv4": "0.0.0.0/0",</span>
+<span id="cb9-13"><a href="#cb9-13" aria-hidden="true" tabindex="-1"></a>            "SecurityGroupRuleArn": "arn:aws:ec2:us-east-1:ACCOUNT_ID:security-group-rule/sgr-0123456789abcdef0"</span>
+<span id="cb9-14"><a href="#cb9-14" aria-hidden="true" tabindex="-1"></a>        }</span>
+<span id="cb9-15"><a href="#cb9-15" aria-hidden="true" tabindex="-1"></a>    ]</span>
+<span id="cb9-16"><a href="#cb9-16" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Open port <code>443</code> to our IP only:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="ex">aws</span> ec2 authorize-security-group-ingress <span class="dt">\</span></span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--group-name</span> dev-sg <span class="dt">\</span></span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--protocol</span> tcp <span class="at">--port</span> 443 <span class="dt">\</span></span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">--cidr</span> YOUR_IP/32 <span class="dt">\</span></span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">--profile</span> dev-deploy</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div style="font-style: italic;">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11"><pre class="sourceCode default code-with-copy"><code class="sourceCode default"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>{</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>    "Return": true,</span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>    "SecurityGroupRules": [</span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>        {</span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>            "SecurityGroupRuleId": "sgr-0123456789abcdef0",</span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a>            "GroupId": "sg-0123456789abcdef0",</span>
+<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a>            "GroupOwnerId": "ACCOUNT_ID",</span>
+<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a>            "IsEgress": false,</span>
+<span id="cb11-9"><a href="#cb11-9" aria-hidden="true" tabindex="-1"></a>            "IpProtocol": "tcp",</span>
+<span id="cb11-10"><a href="#cb11-10" aria-hidden="true" tabindex="-1"></a>            "FromPort": 443,</span>
+<span id="cb11-11"><a href="#cb11-11" aria-hidden="true" tabindex="-1"></a>            "ToPort": 443,</span>
+<span id="cb11-12"><a href="#cb11-12" aria-hidden="true" tabindex="-1"></a>            "CidrIpv4": "203.0.113.42/32",</span>
+<span id="cb11-13"><a href="#cb11-13" aria-hidden="true" tabindex="-1"></a>            "SecurityGroupRuleArn": "arn:aws:ec2:us-east-1:ACCOUNT_ID:security-group-rule/sgr-0123456789abcdef0"</span>
+<span id="cb11-14"><a href="#cb11-14" aria-hidden="true" tabindex="-1"></a>        }</span>
+<span id="cb11-15"><a href="#cb11-15" aria-hidden="true" tabindex="-1"></a>    ]</span>
+<span id="cb11-16"><a href="#cb11-16" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>HTTPS protects the password on its way to the server. It doesn’t stop a stranger from guessing at the login page, so <code>443</code> stays limited to us. That matters more once we have a certificate, because every certificate is listed in <a href="https://letsencrypt.org/docs/ct-logs/">public logs</a>, and anyone can find the name there.</p>
+<p>The Lab 12 rule that opened port <code>80</code> to our IP is still in the group. The new rule covers it, so it does no harm.</p>
+</section>
+<section id="get-the-certificate" class="level2">
+<h2 class="anchored" data-anchor-id="get-the-certificate">Get the certificate</h2>
+<p>Install <code>certbot</code>:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode bash instance code-with-copy"><code class="sourceCode bash"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sudo</span> dnf install <span class="at">-y</span> certbot</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div style="font-style: italic;">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb13"><pre class="sourceCode default code-with-copy"><code class="sourceCode default"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>Dependencies resolved.</span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>=============================================================================================</span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a> Package                 Architecture  Version                     Repository       Size</span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>=============================================================================================</span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>Installing:</span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a> certbot                 noarch        2.6.0-4.amzn2023.0.1        amazonlinux      49 k</span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a>Installing dependencies:</span>
+<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a> fontawesome-fonts       noarch        1:4.7.0-11.amzn2023.0.2     amazonlinux     205 k</span>
+<span id="cb13-9"><a href="#cb13-9" aria-hidden="true" tabindex="-1"></a> python3-acme            noarch        2.6.0-4.amzn2023.0.1        amazonlinux     161 k</span>
+<span id="cb13-10"><a href="#cb13-10" aria-hidden="true" tabindex="-1"></a> python3-certbot         noarch        2.6.0-4.amzn2023.0.1        amazonlinux     677 k</span>
+<span id="cb13-11"><a href="#cb13-11" aria-hidden="true" tabindex="-1"></a> python3-configargparse  noarch        1.7-1.amzn2023              amazonlinux      45 k</span>
+<span id="cb13-12"><a href="#cb13-12" aria-hidden="true" tabindex="-1"></a> python3-josepy          noarch        1.13.0-6.amzn2023           amazonlinux      61 k</span>
+<span id="cb13-13"><a href="#cb13-13" aria-hidden="true" tabindex="-1"></a> python3-parsedatetime   noarch        2.6-10.amzn2023             amazonlinux      80 k</span>
+<span id="cb13-14"><a href="#cb13-14" aria-hidden="true" tabindex="-1"></a> python3-pyOpenSSL       noarch        21.0.0-1.amzn2023.0.2       amazonlinux      92 k</span>
+<span id="cb13-15"><a href="#cb13-15" aria-hidden="true" tabindex="-1"></a> python3-pyrfc3339       noarch        1.1-16.amzn2023             amazonlinux      19 k</span>
+<span id="cb13-16"><a href="#cb13-16" aria-hidden="true" tabindex="-1"></a>Installing weak dependencies:</span>
+<span id="cb13-17"><a href="#cb13-17" aria-hidden="true" tabindex="-1"></a> python-josepy-doc       noarch        1.13.0-6.amzn2023           amazonlinux      20 k</span>
+<span id="cb13-18"><a href="#cb13-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-19"><a href="#cb13-19" aria-hidden="true" tabindex="-1"></a>Transaction Summary</span>
+<span id="cb13-20"><a href="#cb13-20" aria-hidden="true" tabindex="-1"></a>=============================================================================================</span>
+<span id="cb13-21"><a href="#cb13-21" aria-hidden="true" tabindex="-1"></a>Install  10 Packages</span>
+<span id="cb13-22"><a href="#cb13-22" aria-hidden="true" tabindex="-1"></a>...</span>
+<span id="cb13-23"><a href="#cb13-23" aria-hidden="true" tabindex="-1"></a>Certbot auto renewal timer is not started by default.</span>
+<span id="cb13-24"><a href="#cb13-24" aria-hidden="true" tabindex="-1"></a>Run 'systemctl start certbot-renew.timer' to enable automatic renewals.</span>
+<span id="cb13-25"><a href="#cb13-25" aria-hidden="true" tabindex="-1"></a>...</span>
+<span id="cb13-26"><a href="#cb13-26" aria-hidden="true" tabindex="-1"></a>Complete!</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The note about the renewal timer matters, and we come back to it in <a href="#renew-the-certificate">Renew the certificate</a>.</p>
+<p>Rehearse first. <code>--dry-run</code> goes through the whole check against a test server and saves nothing. Let’s Encrypt limits <a href="https://letsencrypt.org/docs/rate-limits/">how many times we can fail</a> on the real one, so this is the place to find a mistake:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode bash instance code-with-copy"><code class="sourceCode bash"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sudo</span> certbot certonly <span class="at">--webroot</span> <span class="dt">\</span></span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">-w</span> /usr/share/nginx/html <span class="dt">\</span></span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">-d</span> ds.example.com <span class="dt">\</span></span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">--dry-run</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div style="font-style: italic;">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb15"><pre class="sourceCode default code-with-copy"><code class="sourceCode default"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>Saving debug log to /var/log/letsencrypt/letsencrypt.log</span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>Enter email address (used for urgent renewal and security notices)</span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a> (Enter 'c' to cancel): you@example.com</span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a>- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -</span>
+<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a>Please read the Terms of Service at</span>
+<span id="cb15-7"><a href="#cb15-7" aria-hidden="true" tabindex="-1"></a>https://letsencrypt.org/documents/LE-SA-v1.8-July-06-2026.pdf. You must agree in</span>
+<span id="cb15-8"><a href="#cb15-8" aria-hidden="true" tabindex="-1"></a>order to register with the ACME server. Do you agree?</span>
+<span id="cb15-9"><a href="#cb15-9" aria-hidden="true" tabindex="-1"></a>- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -</span>
+<span id="cb15-10"><a href="#cb15-10" aria-hidden="true" tabindex="-1"></a>(Y)es/(N)o: Yes</span>
+<span id="cb15-11"><a href="#cb15-11" aria-hidden="true" tabindex="-1"></a>Account registered.</span>
+<span id="cb15-12"><a href="#cb15-12" aria-hidden="true" tabindex="-1"></a>Simulating a certificate request for ds.example.com</span>
+<span id="cb15-13"><a href="#cb15-13" aria-hidden="true" tabindex="-1"></a>The dry run was successful.</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p><code>--webroot</code> tells <code>certbot</code> to put the challenge file in a folder <code>nginx</code> already serves, and <code>-w</code> names the folder. <code>nginx</code> never has to stop. (The other common option, <code>--standalone</code>, starts its own web server on port <code>80</code>, and <code>nginx</code> is already using that port.) <code>certbot</code> asks for an email address and for our agreement to the terms. The test server keeps its own accounts, so expect the same questions again on the real request. That one also asks whether to share the address with the Electronic Frontier Foundation, which is optional.</p>
+<p>If the rehearsal fails, check two things. The port <code>80</code> rule has to allow <code>0.0.0.0/0</code>, and <code>dig +short ds.example.com</code> has to print the Elastic IP.</p>
+<p>Once it prints <code>The dry run was successful</code>, ask for the real certificate:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode bash instance code-with-copy"><code class="sourceCode bash"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sudo</span> certbot certonly <span class="at">--webroot</span> <span class="dt">\</span></span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">-w</span> /usr/share/nginx/html <span class="dt">\</span></span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">-d</span> ds.example.com <span class="dt">\</span></span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">--deploy-hook</span> <span class="st">"systemctl reload nginx"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div style="font-style: italic;">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb17"><pre class="sourceCode default code-with-copy"><code class="sourceCode default"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>...</span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a>Account registered.</span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a>Requesting a certificate for ds.example.com</span>
+<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a>Successfully received certificate.</span>
+<span id="cb17-6"><a href="#cb17-6" aria-hidden="true" tabindex="-1"></a>Certificate is saved at: /etc/letsencrypt/live/ds.example.com/fullchain.pem</span>
+<span id="cb17-7"><a href="#cb17-7" aria-hidden="true" tabindex="-1"></a>Key is saved at:         /etc/letsencrypt/live/ds.example.com/privkey.pem</span>
+<span id="cb17-8"><a href="#cb17-8" aria-hidden="true" tabindex="-1"></a>This certificate expires on 2027-03-29.</span>
+<span id="cb17-9"><a href="#cb17-9" aria-hidden="true" tabindex="-1"></a>These files will be updated when the certificate renews.</span>
+<span id="cb17-10"><a href="#cb17-10" aria-hidden="true" tabindex="-1"></a>Certbot has set up a scheduled task to automatically renew this certificate in the background.</span>
+<span id="cb17-11"><a href="#cb17-11" aria-hidden="true" tabindex="-1"></a>...</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p><code>nginx</code> reads the certificate when it starts or reloads, so a renewed one does nothing until the next reload. <code>--deploy-hook</code> takes care of that: <code>certbot</code> saves the command and runs it after every renewal. (The last line of the output is too hopeful. The scheduled task is installed, but it isn’t running until we <a href="#renew-the-certificate">turn it on</a>.)</p>
+<p>The output lists the two files we need, both in <code>/etc/letsencrypt/live/ds.example.com/</code>:</p>
+<ul>
+<li><code>fullchain.pem</code>: the certificate. <code>nginx</code> sends it to every browser that connects.</li>
+<li><code>privkey.pem</code>: the private key. It never leaves the server, and only <code>root</code> can read it.</li>
+</ul>
+</section>
+<section id="configure-https" class="level2">
+<h2 class="anchored" data-anchor-id="configure-https">Configure HTTPS</h2>
+<section id="tell-rstudio-server-about-https" class="level3">
+<h3 class="anchored" data-anchor-id="tell-rstudio-server-about-https">Tell RStudio Server about HTTPS</h3>
+<p>RStudio Server writes full addresses into its redirects. <code>nginx</code> talks to it over plain HTTP, so it assumes the browser does too, and sends us back to <code>http://</code>. One more header fixes that. Open the file we moved:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode bash instance code-with-copy"><code class="sourceCode bash"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sudo</span> vim /etc/nginx/services/lab12.conf</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Add the <code>X-Forwarded-Proto</code> line to the <code>/rstudio/</code> block:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="annotated-cell-12"><pre class="sourceCode default code-annotation-code code-with-copy code-annotated"><code class="sourceCode default"><span id="annotated-cell-12-1"><a href="#annotated-cell-12-1" aria-hidden="true" tabindex="-1"></a>location /rstudio/ {</span>
+<span id="annotated-cell-12-2"><a href="#annotated-cell-12-2" aria-hidden="true" tabindex="-1"></a>    rewrite ^/rstudio/(.*)$ /$1 break;</span>
+<span id="annotated-cell-12-3"><a href="#annotated-cell-12-3" aria-hidden="true" tabindex="-1"></a>    proxy_pass http://127.0.0.1:8787;</span>
+<span id="annotated-cell-12-4"><a href="#annotated-cell-12-4" aria-hidden="true" tabindex="-1"></a>    proxy_http_version 1.1;</span>
+<span id="annotated-cell-12-5"><a href="#annotated-cell-12-5" aria-hidden="true" tabindex="-1"></a>    proxy_set_header Upgrade $http_upgrade;</span>
+<span id="annotated-cell-12-6"><a href="#annotated-cell-12-6" aria-hidden="true" tabindex="-1"></a>    proxy_set_header Connection $connection_upgrade;</span>
+<span id="annotated-cell-12-7"><a href="#annotated-cell-12-7" aria-hidden="true" tabindex="-1"></a>    proxy_read_timeout 20d;</span>
+<span id="annotated-cell-12-8"><a href="#annotated-cell-12-8" aria-hidden="true" tabindex="-1"></a>    proxy_set_header X-RStudio-Root-Path /rstudio;</span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-12" data-target-annotation="1">1</button><span id="annotated-cell-12-9" class="code-annotation-target"><a href="#annotated-cell-12-9" aria-hidden="true" tabindex="-1"></a>    proxy_set_header X-Forwarded-Proto $scheme;</span>
+<span id="annotated-cell-12-10"><a href="#annotated-cell-12-10" aria-hidden="true" tabindex="-1"></a>    proxy_set_header Host $host:$server_port;</span>
+<span id="annotated-cell-12-11"><a href="#annotated-cell-12-11" aria-hidden="true" tabindex="-1"></a>}</span><div class="code-annotation-gutter-bg"></div><div class="code-annotation-gutter"></div></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<dl class="code-annotation-container-hidden code-annotation-container-grid">
+<dt data-target-cell="annotated-cell-12" data-target-annotation="1">1</dt>
+<dd>
+<span data-code-cell="annotated-cell-12" data-code-lines="9" data-code-annotation="1"><code>$scheme</code> is <code>https</code> when the request comes in on <code>443</code>.</span>
+</dd>
+</dl>
+<p><a href="img/configure-ssl-vim-lab12-conf.png" class="lightbox" data-gallery="quarto-lightbox-gallery-1"><img src="img/configure-ssl-vim-lab12-conf.png" class="img-fluid" style="width:100.0%" alt="vim showing lab12.conf with the X-Forwarded-Proto line added to the /rstudio/ block"></a></p>
+<p>The <code>/jupyter/</code> block has this line already, and <code>baseball-trajectory</code> doesn’t need it because its links are relative.</p>
+</section>
+<section id="add-the-two-servers" class="level3">
+<h3 class="anchored" data-anchor-id="add-the-two-servers">Add the two servers</h3>
+<p>The new servers go in their own file in <code>conf.d/</code>, next to the WebSocket <code>map</code> from Lab 12:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode bash instance code-with-copy"><code class="sourceCode bash"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sudo</span> vim /etc/nginx/conf.d/https.conf</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="annotated-cell-14"><pre class="sourceCode default code-annotation-code code-with-copy code-annotated"><code class="sourceCode default"><span id="annotated-cell-14-1"><a href="#annotated-cell-14-1" aria-hidden="true" tabindex="-1"></a>server {</span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-14" data-target-annotation="1">1</button><span id="annotated-cell-14-2" class="code-annotation-target"><a href="#annotated-cell-14-2" aria-hidden="true" tabindex="-1"></a>    listen 80 default_server;</span>
+<span id="annotated-cell-14-3"><a href="#annotated-cell-14-3" aria-hidden="true" tabindex="-1"></a>    listen [::]:80 default_server;</span>
+<span id="annotated-cell-14-4"><a href="#annotated-cell-14-4" aria-hidden="true" tabindex="-1"></a>    server_name ds.example.com;</span>
+<span id="annotated-cell-14-5"><a href="#annotated-cell-14-5" aria-hidden="true" tabindex="-1"></a></span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-14" data-target-annotation="2">2</button><span id="annotated-cell-14-6" class="code-annotation-target"><a href="#annotated-cell-14-6" aria-hidden="true" tabindex="-1"></a>    location /.well-known/acme-challenge/ {</span>
+<span id="annotated-cell-14-7"><a href="#annotated-cell-14-7" aria-hidden="true" tabindex="-1"></a>        root /usr/share/nginx/html;</span>
+<span id="annotated-cell-14-8"><a href="#annotated-cell-14-8" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="annotated-cell-14-9"><a href="#annotated-cell-14-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="annotated-cell-14-10"><a href="#annotated-cell-14-10" aria-hidden="true" tabindex="-1"></a>    location / {</span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-14" data-target-annotation="3">3</button><span id="annotated-cell-14-11" class="code-annotation-target"><a href="#annotated-cell-14-11" aria-hidden="true" tabindex="-1"></a>        return 301 https://ds.example.com$request_uri;</span>
+<span id="annotated-cell-14-12"><a href="#annotated-cell-14-12" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="annotated-cell-14-13"><a href="#annotated-cell-14-13" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="annotated-cell-14-14"><a href="#annotated-cell-14-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="annotated-cell-14-15"><a href="#annotated-cell-14-15" aria-hidden="true" tabindex="-1"></a>server {</span>
+<span id="annotated-cell-14-16"><a href="#annotated-cell-14-16" aria-hidden="true" tabindex="-1"></a>    listen 443 ssl;</span>
+<span id="annotated-cell-14-17"><a href="#annotated-cell-14-17" aria-hidden="true" tabindex="-1"></a>    listen [::]:443 ssl;</span>
+<span id="annotated-cell-14-18"><a href="#annotated-cell-14-18" aria-hidden="true" tabindex="-1"></a>    server_name ds.example.com;</span>
+<span id="annotated-cell-14-19"><a href="#annotated-cell-14-19" aria-hidden="true" tabindex="-1"></a></span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-14" data-target-annotation="4">4</button><span id="annotated-cell-14-20" class="code-annotation-target"><a href="#annotated-cell-14-20" aria-hidden="true" tabindex="-1"></a>    ssl_certificate     /etc/letsencrypt/live/ds.example.com/fullchain.pem;</span>
+<span id="annotated-cell-14-21"><a href="#annotated-cell-14-21" aria-hidden="true" tabindex="-1"></a>    ssl_certificate_key /etc/letsencrypt/live/ds.example.com/privkey.pem;</span>
+<span id="annotated-cell-14-22"><a href="#annotated-cell-14-22" aria-hidden="true" tabindex="-1"></a></span>
+<span id="annotated-cell-14-23"><a href="#annotated-cell-14-23" aria-hidden="true" tabindex="-1"></a>    root /usr/share/nginx/html;</span>
+<button class="code-annotation-anchor" data-target-cell="annotated-cell-14" data-target-annotation="5">5</button><span id="annotated-cell-14-24" class="code-annotation-target"><a href="#annotated-cell-14-24" aria-hidden="true" tabindex="-1"></a>    include /etc/nginx/services/lab12.conf;</span>
+<span id="annotated-cell-14-25"><a href="#annotated-cell-14-25" aria-hidden="true" tabindex="-1"></a>}</span><div class="code-annotation-gutter-bg"></div><div class="code-annotation-gutter"></div></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<dl class="code-annotation-container-hidden code-annotation-container-grid">
+<dt data-target-cell="annotated-cell-14" data-target-annotation="1">1</dt>
+<dd>
+<span data-code-cell="annotated-cell-14" data-code-lines="2" data-code-annotation="1"><code>default_server</code> makes this block answer for any name without its own server, including the bare Elastic IP.</span>
+</dd>
+<dt data-target-cell="annotated-cell-14" data-target-annotation="2">2</dt>
+<dd>
+<span data-code-cell="annotated-cell-14" data-code-lines="6" data-code-annotation="2">The challenge file stays on plain HTTP, because <code>certbot</code> needs it again for every renewal.</span>
+</dd>
+<dt data-target-cell="annotated-cell-14" data-target-annotation="3">3</dt>
+<dd>
+<span data-code-cell="annotated-cell-14" data-code-lines="11" data-code-annotation="3">Everything else gets a permanent redirect to the same path over HTTPS.</span>
+</dd>
+<dt data-target-cell="annotated-cell-14" data-target-annotation="4">4</dt>
+<dd>
+<span data-code-cell="annotated-cell-14" data-code-lines="20" data-code-annotation="4">The two files <code>certbot</code> saved.</span>
+</dd>
+<dt data-target-cell="annotated-cell-14" data-target-annotation="5">5</dt>
+<dd>
+<span data-code-cell="annotated-cell-14" data-code-lines="24" data-code-annotation="5">The three <code>location</code> blocks, which now exist only on <code>443</code>.</span>
+</dd>
+</dl>
+<p>Check both blocks against the file above (the screenshot shows our real domain), then save and quit with <code>:wq</code>:</p>
+<p><a href="img/configure-ssl-vim-https-conf.png" class="lightbox" data-gallery="quarto-lightbox-gallery-2"><img src="img/configure-ssl-vim-https-conf.png" class="img-fluid" style="width:100.0%" alt="vim showing the port 80 and port 443 server blocks in https.conf for ds.mjfrigaard-labs.com"></a></p>
+<p>Test, then reload:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20"><pre class="sourceCode bash instance code-with-copy"><code class="sourceCode bash"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sudo</span> nginx <span class="at">-t</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div style="font-style: italic;">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb21"><pre class="sourceCode default code-with-copy"><code class="sourceCode default"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>nginx: the configuration file /etc/nginx/nginx.conf syntax is ok</span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a>nginx: configuration file /etc/nginx/nginx.conf test is successful</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb22"><pre class="sourceCode bash instance code-with-copy"><code class="sourceCode bash"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sudo</span> systemctl reload nginx</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <div class="callout callout-style-default callout-warning no-icon callout-titled">
-<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-2-contents" aria-controls="callout-2" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-1-contents" aria-controls="callout-1" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
 <i class="callout-icon no-icon"></i>
 </div>
@@ -823,23 +1081,115 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
 </div>
-<div id="callout-2" class="callout-2-contents callout-collapse collapse">
+<div id="callout-1" class="callout-1-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
 <div style="font-size: 1.00em; color: var(--callout-body-color, #282b2d);">
-<p>The <code>proxy_http_version</code>, <code>Upgrade</code>, and <code>Connection</code> lines are not boilerplate. Shiny for Python holds its connection to the browser open over a WebSocket rather than plain request and response HTTP.</p>
-<p>Leave them out and the failure is confusing rather than obvious: the page loads, the layout renders, and then nothing responds. No error appears in the browser, and the app’s own logs show a session opening and immediately closing. Any Shiny app behind any proxy needs this, in R or in Python.</p>
+<p>The <code>proxy_http_version</code>, <code>Upgrade</code>, and <code>Connection</code> lines in each <code>location</code> block are not boilerplate. Shiny for Python holds its connection to the browser open over a WebSocket rather than plain request and response HTTP.</p>
+<p>Leave them out and the failure is confusing rather than obvious: the page loads, the layout renders, and then nothing responds. The page shows no error. The browser’s console reports a failed WebSocket connection, and the app’s log shows the request that failed:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb23"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a><span class="st">"GET /websocket/ HTTP/1.1"</span> 404 Not Found</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Any Shiny app behind any proxy needs these headers, in R or in Python.</p>
 </div>
 </div>
 </div>
 </div>
-<p>Load the hostname in a browser and you should get the app’s landing page, served over HTTPS.</p>
+</section>
+</section>
+<section id="check-the-site" class="level2">
+<h2 class="anchored" data-anchor-id="check-the-site">Check the site</h2>
+<p>Run these checks from our local machine. The HTTPS ones time out on the instance itself. The request goes out to the Elastic IP, and the security group only lets our IP back in on <code>443</code>.</p>
+<p>First, the redirect:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb24"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a><span class="ex">curl</span> <span class="at">-I</span> http://ds.example.com/trajectory/</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div style="font-style: italic;">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb25"><pre class="sourceCode default code-with-copy"><code class="sourceCode default"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a>HTTP/1.1 301 Moved Permanently</span>
+<span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a>Server: nginx/1.30.7</span>
+<span id="cb25-3"><a href="#cb25-3" aria-hidden="true" tabindex="-1"></a>Date: Tue, 29 Dec 2026 18:55:39 GMT</span>
+<span id="cb25-4"><a href="#cb25-4" aria-hidden="true" tabindex="-1"></a>Content-Type: text/html</span>
+<span id="cb25-5"><a href="#cb25-5" aria-hidden="true" tabindex="-1"></a>Content-Length: 169</span>
+<span id="cb25-6"><a href="#cb25-6" aria-hidden="true" tabindex="-1"></a>Connection: keep-alive</span>
+<span id="cb25-7"><a href="#cb25-7" aria-hidden="true" tabindex="-1"></a>Location: https://ds.example.com/trajectory/</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Then the app over HTTPS:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb26"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a><span class="ex">curl</span> <span class="at">-I</span> https://ds.example.com/trajectory/</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div style="font-style: italic;">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb27"><pre class="sourceCode default code-with-copy"><code class="sourceCode default"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a>HTTP/1.1 200 OK</span>
+<span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a>Server: nginx/1.30.7</span>
+<span id="cb27-3"><a href="#cb27-3" aria-hidden="true" tabindex="-1"></a>Date: Tue, 29 Dec 2026 18:55:40 GMT</span>
+<span id="cb27-4"><a href="#cb27-4" aria-hidden="true" tabindex="-1"></a>Content-Type: text/html; charset=utf-8</span>
+<span id="cb27-5"><a href="#cb27-5" aria-hidden="true" tabindex="-1"></a>Content-Length: 9819</span>
+<span id="cb27-6"><a href="#cb27-6" aria-hidden="true" tabindex="-1"></a>Connection: keep-alive</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p><code>curl</code> refuses a certificate it can’t verify, so <code>200 OK</code> confirms two things: the app answered, and the certificate is good for this name.</p>
+<p>The <code>datasci</code> password crossed the internet as plain text until now, so change it before signing in again:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb28"><pre class="sourceCode bash instance code-with-copy"><code class="sourceCode bash"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sudo</span> passwd datasci</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Now open all three in a browser:</p>
+<ul>
+<li><p><code>https://ds.example.com/rstudio/</code></p>
+<p><a href="img/configure-ssl-rstudio.png" class="lightbox" data-gallery="quarto-lightbox-gallery-3"><img src="img/configure-ssl-rstudio.png" class="img-fluid" style="width:100.0%" alt="an RStudio Server session at ds.mjfrigaard-labs.com/rstudio/ over HTTPS, with 1 + 1 run in the console and no Not Secure warning"></a></p></li>
+<li><p><code>https://ds.example.com/jupyter/</code></p>
+<p><a href="img/configure-ssl-jupyterlab.png" class="lightbox" data-gallery="quarto-lightbox-gallery-4"><img src="img/configure-ssl-jupyterlab.png" class="img-fluid" style="width:100.0%" alt="a JupyterLab console at ds.mjfrigaard-labs.com/jupyter/user/datasci/lab over HTTPS, with 1 + 1 returning 2"></a></p></li>
+<li><p><code>https://ds.example.com/trajectory/</code></p>
+<p><a href="img/configure-ssl-trajectory.png" class="lightbox" data-gallery="quarto-lightbox-gallery-5"><img src="img/configure-ssl-trajectory.png" class="img-fluid" style="width:100.0%" alt="the Baseball Trajectory app at ds.mjfrigaard-labs.com/trajectory/ over HTTPS, with a chart of Mike Trout OPS by age"></a></p></li>
+</ul>
+<p>The <code>Not secure</code> warning is gone.</p>
+</section>
+<section id="renew-the-certificate" class="level2">
+<h2 class="anchored" data-anchor-id="renew-the-certificate">Renew the certificate</h2>
+<p>A Let’s Encrypt certificate lasts 90 days, and that’s <a href="https://letsencrypt.org/2025/12/02/from-90-to-45">dropping to 64 days in February 2027 and 45 days in 2028</a>. Nobody wants to remember that, so we let a timer do it. The <code>certbot</code> package includes one that runs <code>certbot renew</code> twice a day. Turn it on:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb29"><pre class="sourceCode bash instance code-with-copy"><code class="sourceCode bash"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sudo</span> systemctl enable <span class="at">--now</span> certbot-renew.timer</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div style="font-style: italic;">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb30"><pre class="sourceCode default code-with-copy"><code class="sourceCode default"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a>Created symlink /etc/systemd/system/timers.target.wants/certbot-renew.timer → /usr/lib/systemd/system/certbot-renew.timer.</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Check when it runs next:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb31"><pre class="sourceCode bash instance code-with-copy"><code class="sourceCode bash"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a><span class="ex">systemctl</span> list-timers certbot-renew.timer</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div style="font-style: italic;">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb32"><pre class="sourceCode default code-with-copy"><code class="sourceCode default"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a>NEXT                        LEFT     LAST PASSED UNIT                ACTIVATES</span>
+<span id="cb32-2"><a href="#cb32-2" aria-hidden="true" tabindex="-1"></a>Wed 2026-12-30 07:49:34 UTC 12h left -    -      certbot-renew.timer certbot-renew.service</span>
+<span id="cb32-3"><a href="#cb32-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb32-4"><a href="#cb32-4" aria-hidden="true" tabindex="-1"></a>1 timers listed.</span>
+<span id="cb32-5"><a href="#cb32-5" aria-hidden="true" tabindex="-1"></a>Pass --all to see loaded but inactive timers, too.</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Most of those runs do nothing. <code>certbot renew</code> only replaces a certificate with less than 30 days left. Rehearse a renewal to confirm that the challenge file still gets through the new port <code>80</code> server:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb33"><pre class="sourceCode bash instance code-with-copy"><code class="sourceCode bash"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sudo</span> certbot renew <span class="at">--dry-run</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div style="font-style: italic;">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb34"><pre class="sourceCode default code-with-copy"><code class="sourceCode default"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a>Saving debug log to /var/log/letsencrypt/letsencrypt.log</span>
+<span id="cb34-2"><a href="#cb34-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb34-3"><a href="#cb34-3" aria-hidden="true" tabindex="-1"></a>- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -</span>
+<span id="cb34-4"><a href="#cb34-4" aria-hidden="true" tabindex="-1"></a>Processing /etc/letsencrypt/renewal/ds.example.com.conf</span>
+<span id="cb34-5"><a href="#cb34-5" aria-hidden="true" tabindex="-1"></a>- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -</span>
+<span id="cb34-6"><a href="#cb34-6" aria-hidden="true" tabindex="-1"></a>Simulating renewal of an existing certificate for ds.example.com</span>
+<span id="cb34-7"><a href="#cb34-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb34-8"><a href="#cb34-8" aria-hidden="true" tabindex="-1"></a>- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -</span>
+<span id="cb34-9"><a href="#cb34-9" aria-hidden="true" tabindex="-1"></a>Congratulations, all simulated renewals succeeded:</span>
+<span id="cb34-10"><a href="#cb34-10" aria-hidden="true" tabindex="-1"></a>  /etc/letsencrypt/live/ds.example.com/fullchain.pem (success)</span>
+<span id="cb34-11"><a href="#cb34-11" aria-hidden="true" tabindex="-1"></a>- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The timer can’t run while the instance is stopped. If we leave it off long enough for the certificate to expire, the browser shows a warning after the next start. The timer catches up on its own, or we can run <code>sudo certbot renew</code> right away.</p>
+</section>
+<section id="what-about-the-iframe" class="level2">
+<h2 class="anchored" data-anchor-id="what-about-the-iframe">What about the <code>iframe</code>?</h2>
+<p><a href="./configure-dns.html#adding-the-shiny-app-as-an-iframe">Configure DNS</a> gave two reasons the app couldn’t go on a public web page. The certificate settles the first one: an <code>https://</code> page can now load the app.</p>
+<p>The security group is still in the way, and we leave it there. All three services share port <code>443</code>, so opening it to every reader would open the RStudio Server and JupyterHub login pages too. A public app belongs on its own server, away from the place where we do our work.</p>
 </section>
 <section id="recap" class="level2">
 <h2 class="anchored" data-anchor-id="recap">Recap</h2>
 <ol type="1">
-<li><p>An app bound to <code>127.0.0.1</code> isn’t reachable from outside its instance, so <code>nginx</code> accepts the connection on <code>443</code>, terminates TLS, and forwards the request to <code>http://127.0.0.1:8000</code>.</p></li>
-<li><p>Run <code>sudo nginx -t</code> before reloading, because a syntax error will otherwise take <code>nginx</code> down entirely. Then <code>systemctl enable --now nginx</code> starts it with the same pattern as the app.</p></li>
-<li><p>The <code>proxy_http_version</code>, <code>Upgrade</code>, and <code>Connection</code> lines keep Shiny’s WebSocket connection open. Leave them out and the page loads, then nothing responds.</p></li>
+<li><p><code>nginx</code> now terminates TLS on <code>443</code> for all three services, and they still listen only on <code>127.0.0.1</code>. Port <code>80</code> answers the Let’s Encrypt check and redirects everything else to HTTPS.</p></li>
+<li><p><code>certbot certonly --webroot</code> gets the certificate while <code>nginx</code> keeps running. Port <code>80</code> has to be open to everyone for the check, so we moved the login pages off it first.</p></li>
+<li><p>RStudio Server needs the <code>X-Forwarded-Proto</code> header to know the browser is using HTTPS.</p></li>
+<li><p>Run <code>sudo nginx -t</code> before every <code>reload</code>. A reload with a mistake keeps the old configuration, but the next restart fails.</p></li>
+<li><p><code>certbot-renew.timer</code> renews the certificate, and the deploy hook reloads <code>nginx</code> so browsers get the new one.</p></li>
 </ol>
 
 
@@ -1550,6 +1900,38 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   </div>
 </nav>
 </div> <!-- /content -->
+<script>var lightboxQuarto = GLightbox({"closeEffect":"zoom","descPosition":"bottom","loop":false,"openEffect":"zoom","selector":".lightbox"});
+(function() {
+  let previousOnload = window.onload;
+  window.onload = () => {
+    if (previousOnload) {
+      previousOnload();
+    }
+    lightboxQuarto.on('slide_before_load', (data) => {
+      const { slideIndex, slideNode, slideConfig, player, trigger } = data;
+      const href = trigger.getAttribute('href');
+      if (href !== null) {
+        const imgEl = window.document.querySelector(`a[href="${href}"] img`);
+        if (imgEl !== null) {
+          const srcAttr = imgEl.getAttribute("src");
+          if (srcAttr && srcAttr.startsWith("data:")) {
+            slideConfig.href = srcAttr;
+          }
+        }
+      } 
+    });
+  
+    lightboxQuarto.on('slide_after_load', (data) => {
+      const { slideIndex, slideNode, slideConfig, player, trigger } = data;
+      if (window.Quarto?.typesetMath) {
+        window.Quarto.typesetMath(slideNode);
+      }
+    });
+  
+  };
+  
+})();
+          </script>
 
 
 
