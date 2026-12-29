@@ -10,7 +10,7 @@ source("_common.R")
 #| label: co_box_rev
 #| echo: false
 #| results: asis
-#| eval: true
+#| eval: false
 co_box(
   color = "o",
   look = "default", 
@@ -22,72 +22,73 @@ co_box(
 )
 ```
 
-## Putting nginx in front
+Every time we sign in to JupyterHub, our password crosses the internet as plain text. So does all the code we run in RStudio Server. [Accessibility](accessibility.qmd) put both of them, plus `baseball-trajectory`, behind one `nginx` proxy on port `80`. [Configure DNS](configure-dns.qmd) gave that proxy a name. This chapter adds the certificate that lets `nginx` encrypt the traffic on port `443`.
 
-An app that binds to `127.0.0.1` (the pattern used by `baseball-trajectory` in [Installing a Real Application](install-real-app.qmd) and daemonized in [Lab 10](lab10.qmd)) isn't reachable from outside its own instance. Something has to accept the connection on `443`, terminate TLS, and forward the request inward.
+The examples use `ds.example.com` and `203.0.113.10`, so replace them with your own domain and address.
 
-## Installing nginx
+## What changes
 
-Install `nginx`:
+The three services stay where they are, on `127.0.0.1`. `nginx` still accepts every connection from outside, but now it terminates TLS on `443`: it decrypts the request, then forwards it to the service. Port `80` stops serving pages and keeps two small jobs:
+
+```{mermaid}
+%%| fig-cap: 'Port 80 redirects, port 443 serves'
+%%| fig-width: 7.0
+%%| fig-align: 'center'
+%%{init: {'theme': 'base', 'themeVariables': {'fontFamily': 'monospace', 'fontSize':'15px'}, 'flowchart': {'wrappingWidth': 320}}}%%
+
+flowchart TD
+    Browser(["<strong>Browser</strong><br/>ds.example.com"])
+    LE(["<strong>Let's Encrypt</strong><br/><em>checks that we<br/>control the name</em>"])
+    P80("<strong>nginx, port 80</strong><br/><em>open to everyone</em>")
+    P443("<strong>nginx, port 443</strong><br/><em>open to our IP,<br/>holds the certificate</em>")
+    Apps("<strong>Services on 127.0.0.1</strong><br/>/rstudio/ /jupyter/ /trajectory/")
+
+    LE --"<em>asks for a<br/>challenge file</em>"--> P80
+    Browser --"<em>http://</em>"--> P80
+    P80 --"<em>301 redirect</em>"--> P443
+    Browser --"<em>https://</em>"--> P443
+    P443 --"<em>plain HTTP inside<br/>the instance</em>"--> Apps
+
+    style Browser fill:#E8A33D,stroke:#000,stroke-width:1px,color:#000
+    style LE fill:#E8A33D,stroke:#000,stroke-width:1px,color:#000
+    style P80 fill:#D2562B,stroke:#fff,stroke-width:1px,color:#fff
+    style P443 fill:#5B8C5A,stroke:#fff,stroke-width:1px,color:#fff
+    style Apps fill:#1B2A41,stroke:#fff,stroke-width:1px,color:#fff
+```
+
+The certificate comes from [Let's Encrypt](https://letsencrypt.org/), a free certificate authority. Before it signs anything, it checks that we control `ds.example.com`. It asks us to put a file on the server, then requests that file from `http://ds.example.com/.well-known/acme-challenge/`. `certbot` handles our side of the exchange.
+
+The DO4DS chapter lets `certbot` edit `nginx.conf` for us, and AL2023 has the plugin that does it (`python3-certbot-nginx`). We ask for the certificate only and write the configuration ourselves. Our setup is spread over a few small files, and we want to decide what stays on port `80`.
+
+## Take the login pages off port 80
+
+Let's Encrypt checks from its own servers and doesn't publish their addresses, so port `80` has to be open to everyone. Right now that would show our login pages to everyone too, without encryption.
+
+The three `location` blocks are in `/etc/nginx/default.d/lab12.conf`, and the port `80` server reads every file in that folder. Move the file to a new folder that nothing reads yet:
 
 ```{bash}
 #| class-source: instance
 #| eval: false
 #| code-fold: false
-sudo dnf install -y nginx
+#| echo: true
+sudo mkdir /etc/nginx/services
 ```
-
-## Writing the server block
-
-The server block points at Let's Encrypt certificate files, so request them first. Install `certbot` (it's in the AL2023 repository) and ask for a certificate for the hostname (port `80` must be open in the security group, and `nginx` must not be running yet, because `--standalone` binds to that port itself):
 
 ```{bash}
 #| class-source: instance
 #| eval: false
 #| code-fold: false
-sudo dnf install -y certbot
-sudo certbot certonly --standalone -d trajectory.example.com
+#| echo: true
+sudo mv /etc/nginx/default.d/lab12.conf /etc/nginx/services/
 ```
 
-Create the site configuration:
+Test the configuration, then reload `nginx`:
 
 ```{bash}
 #| class-source: instance
 #| eval: false
 #| code-fold: false
-sudo vim /etc/nginx/conf.d/baseball-trajectory.conf
-```
-
-Give it a server block that listens on 443, loads the certificate, and proxies to the app on 8000:
-
-```{verbatim}
-server {
-    listen 443 ssl;
-    server_name trajectory.example.com;
-
-    ssl_certificate     /etc/letsencrypt/live/trajectory.example.com/fullchain.pem;
-    ssl_certificate_key /etc/letsencrypt/live/trajectory.example.com/privkey.pem;
-
-    location / {
-        proxy_pass http://127.0.0.1:8000;
-        proxy_http_version 1.1;
-        proxy_set_header Upgrade $http_upgrade;
-        proxy_set_header Connection "upgrade";
-        proxy_set_header Host $host;
-    }
-}
-```
-
-The certificate paths assume you have a hostname pointed at the instance, covered in [Configure DNS](configure-dns.qmd).
-
-## Testing and starting nginx
-
-Test the configuration before reloading, since a syntax error will otherwise take `nginx` down entirely:
-
-```{bash}
-#| class-source: instance
-#| eval: false
-#| code-fold: false
+#| echo: true
 sudo nginx -t
 ```
 
@@ -100,13 +101,353 @@ nginx: configuration file /etc/nginx/nginx.conf test is successful
 
 :::
 
-Enable and start it in one command, the same `enable --now` used for the app:
+```{bash}
+#| class-source: instance
+#| eval: false
+#| code-fold: false
+#| echo: true
+sudo systemctl reload nginx
+```
+
+`reload` is the right command here. `nginx` has been running since Lab 12, so `enable --now` would do nothing, and the change would never load. If a reload finds a syntax error, `nginx` keeps running with the old configuration. The next restart or reboot isn't so forgiving, which is why we run `nginx -t` first.
+
+Confirm the login page is gone:
 
 ```{bash}
 #| class-source: instance
 #| eval: false
 #| code-fold: false
-sudo systemctl enable --now nginx
+#| echo: true
+curl -I http://127.0.0.1/rstudio/
+```
+
+::: {style="font-style: italic;"}
+
+```{verbatim}
+HTTP/1.1 404 Not Found
+Server: nginx/1.30.7
+Date: Tue, 29 Dec 2026 18:21:58 GMT
+Content-Type: text/html
+Content-Length: 3464
+Connection: keep-alive
+ETag: "6afdd9f7-d88"
+```
+
+:::
+
+`404` is what we want. The services are still running, but there's no way in until `443` is ready.
+
+## Open the ports
+
+`dev-sg` needs two new rules. Open port `80` to everyone:
+
+```{bash}
+#| eval: false
+#| code-fold: false
+#| echo: true
+aws ec2 authorize-security-group-ingress \
+  --group-name dev-sg \
+  --protocol tcp --port 80 \
+  --cidr 0.0.0.0/0 \
+  --profile dev-deploy
+```
+
+::: {style="font-style: italic;"}
+
+```{verbatim}
+{
+    "Return": true,
+    "SecurityGroupRules": [
+        {
+            "SecurityGroupRuleId": "sgr-0123456789abcdef0",
+            "GroupId": "sg-0123456789abcdef0",
+            "GroupOwnerId": "ACCOUNT_ID",
+            "IsEgress": false,
+            "IpProtocol": "tcp",
+            "FromPort": 80,
+            "ToPort": 80,
+            "CidrIpv4": "0.0.0.0/0",
+            "SecurityGroupRuleArn": "arn:aws:ec2:us-east-1:ACCOUNT_ID:security-group-rule/sgr-0123456789abcdef0"
+        }
+    ]
+}
+```
+
+:::
+
+Open port `443` to our IP only:
+
+```{bash}
+#| eval: false
+#| code-fold: false
+#| echo: true
+aws ec2 authorize-security-group-ingress \
+  --group-name dev-sg \
+  --protocol tcp --port 443 \
+  --cidr YOUR_IP/32 \
+  --profile dev-deploy
+```
+
+::: {style="font-style: italic;"}
+
+```{verbatim}
+{
+    "Return": true,
+    "SecurityGroupRules": [
+        {
+            "SecurityGroupRuleId": "sgr-0123456789abcdef0",
+            "GroupId": "sg-0123456789abcdef0",
+            "GroupOwnerId": "ACCOUNT_ID",
+            "IsEgress": false,
+            "IpProtocol": "tcp",
+            "FromPort": 443,
+            "ToPort": 443,
+            "CidrIpv4": "203.0.113.42/32",
+            "SecurityGroupRuleArn": "arn:aws:ec2:us-east-1:ACCOUNT_ID:security-group-rule/sgr-0123456789abcdef0"
+        }
+    ]
+}
+```
+
+:::
+
+HTTPS protects the password on its way to the server. It doesn't stop a stranger from guessing at the login page, so `443` stays limited to us. That matters more once we have a certificate, because every certificate is listed in [public logs](https://letsencrypt.org/docs/ct-logs/), and anyone can find the name there.
+
+The Lab 12 rule that opened port `80` to our IP is still in the group. The new rule covers it, so it does no harm.
+
+## Get the certificate
+
+Install `certbot`:
+
+```{bash}
+#| class-source: instance
+#| eval: false
+#| code-fold: false
+#| echo: true
+sudo dnf install -y certbot
+```
+
+::: {style="font-style: italic;"}
+
+```{verbatim}
+Dependencies resolved.
+=============================================================================================
+ Package                 Architecture  Version                     Repository       Size
+=============================================================================================
+Installing:
+ certbot                 noarch        2.6.0-4.amzn2023.0.1        amazonlinux      49 k
+Installing dependencies:
+ fontawesome-fonts       noarch        1:4.7.0-11.amzn2023.0.2     amazonlinux     205 k
+ python3-acme            noarch        2.6.0-4.amzn2023.0.1        amazonlinux     161 k
+ python3-certbot         noarch        2.6.0-4.amzn2023.0.1        amazonlinux     677 k
+ python3-configargparse  noarch        1.7-1.amzn2023              amazonlinux      45 k
+ python3-josepy          noarch        1.13.0-6.amzn2023           amazonlinux      61 k
+ python3-parsedatetime   noarch        2.6-10.amzn2023             amazonlinux      80 k
+ python3-pyOpenSSL       noarch        21.0.0-1.amzn2023.0.2       amazonlinux      92 k
+ python3-pyrfc3339       noarch        1.1-16.amzn2023             amazonlinux      19 k
+Installing weak dependencies:
+ python-josepy-doc       noarch        1.13.0-6.amzn2023           amazonlinux      20 k
+
+Transaction Summary
+=============================================================================================
+Install  10 Packages
+...
+Certbot auto renewal timer is not started by default.
+Run 'systemctl start certbot-renew.timer' to enable automatic renewals.
+...
+Complete!
+```
+
+:::
+
+The note about the renewal timer matters, and we come back to it in [Renew the certificate](#renew-the-certificate).
+
+Rehearse first. `--dry-run` goes through the whole check against a test server and saves nothing. Let's Encrypt limits [how many times we can fail](https://letsencrypt.org/docs/rate-limits/) on the real one, so this is the place to find a mistake:
+
+```{bash}
+#| class-source: instance
+#| eval: false
+#| code-fold: false
+#| echo: true
+sudo certbot certonly --webroot \
+  -w /usr/share/nginx/html \
+  -d ds.example.com \
+  --dry-run
+```
+
+::: {style="font-style: italic;"}
+
+```{verbatim}
+Saving debug log to /var/log/letsencrypt/letsencrypt.log
+Enter email address (used for urgent renewal and security notices)
+ (Enter 'c' to cancel): you@example.com
+
+- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+Please read the Terms of Service at
+https://letsencrypt.org/documents/LE-SA-v1.8-July-06-2026.pdf. You must agree in
+order to register with the ACME server. Do you agree?
+- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+(Y)es/(N)o: Yes
+Account registered.
+Simulating a certificate request for ds.example.com
+The dry run was successful.
+```
+
+:::
+
+`--webroot` tells `certbot` to put the challenge file in a folder `nginx` already serves, and `-w` names the folder. `nginx` never has to stop. (The other common option, `--standalone`, starts its own web server on port `80`, and `nginx` is already using that port.) `certbot` asks for an email address and for our agreement to the terms. The test server keeps its own accounts, so expect the same questions again on the real request. That one also asks whether to share the address with the Electronic Frontier Foundation, which is optional.
+
+If the rehearsal fails, check two things. The port `80` rule has to allow `0.0.0.0/0`, and `dig +short ds.example.com` has to print the Elastic IP.
+
+Once it prints `The dry run was successful`, ask for the real certificate:
+
+```{bash}
+#| class-source: instance
+#| eval: false
+#| code-fold: false
+#| echo: true
+sudo certbot certonly --webroot \
+  -w /usr/share/nginx/html \
+  -d ds.example.com \
+  --deploy-hook "systemctl reload nginx"
+```
+
+::: {style="font-style: italic;"}
+
+```{verbatim}
+...
+Account registered.
+Requesting a certificate for ds.example.com
+
+Successfully received certificate.
+Certificate is saved at: /etc/letsencrypt/live/ds.example.com/fullchain.pem
+Key is saved at:         /etc/letsencrypt/live/ds.example.com/privkey.pem
+This certificate expires on 2027-03-29.
+These files will be updated when the certificate renews.
+Certbot has set up a scheduled task to automatically renew this certificate in the background.
+...
+```
+
+:::
+
+`nginx` reads the certificate when it starts or reloads, so a renewed one does nothing until the next reload. `--deploy-hook` takes care of that: `certbot` saves the command and runs it after every renewal. (The last line of the output is too hopeful. The scheduled task is installed, but it isn't running until we [turn it on](#renew-the-certificate).)
+
+The output lists the two files we need, both in `/etc/letsencrypt/live/ds.example.com/`:
+
+* `fullchain.pem`: the certificate. `nginx` sends it to every browser that connects.
+* `privkey.pem`: the private key. It never leaves the server, and only `root` can read it.
+
+## Configure HTTPS
+
+### Tell RStudio Server about HTTPS
+
+RStudio Server writes full addresses into its redirects. `nginx` talks to it over plain HTTP, so it assumes the browser does too, and sends us back to `http://`. One more header fixes that. Open the file we moved:
+
+```{bash}
+#| class-source: instance
+#| eval: false
+#| code-fold: false
+#| echo: true
+sudo vim /etc/nginx/services/lab12.conf
+```
+
+Add the `X-Forwarded-Proto` line to the `/rstudio/` block:
+
+```{verbatim}
+location /rstudio/ {
+    rewrite ^/rstudio/(.*)$ /$1 break;
+    proxy_pass http://127.0.0.1:8787;
+    proxy_http_version 1.1;
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection $connection_upgrade;
+    proxy_read_timeout 20d;
+    proxy_set_header X-RStudio-Root-Path /rstudio;
+    proxy_set_header X-Forwarded-Proto $scheme; #<1>
+    proxy_set_header Host $host:$server_port;
+}
+```
+
+1. `$scheme` is `https` when the request comes in on `443`.
+
+![](img/configure-ssl-vim-lab12-conf.png){width='100%' fig-alt='vim showing lab12.conf with the X-Forwarded-Proto line added to the /rstudio/ block'}
+
+The `/jupyter/` block has this line already, and `baseball-trajectory` doesn't need it because its links are relative.
+
+### Add the two servers
+
+The new servers go in their own file in `conf.d/`, next to the WebSocket `map` from Lab 12:
+
+```{bash}
+#| class-source: instance
+#| eval: false
+#| code-fold: false
+#| echo: true
+sudo vim /etc/nginx/conf.d/https.conf
+```
+
+```{verbatim}
+server {
+    listen 80 default_server; #<1>
+    listen [::]:80 default_server;
+    server_name ds.example.com;
+
+    location /.well-known/acme-challenge/ { #<2>
+        root /usr/share/nginx/html;
+    }
+
+    location / {
+        return 301 https://ds.example.com$request_uri; #<3>
+    }
+}
+
+server {
+    listen 443 ssl;
+    listen [::]:443 ssl;
+    server_name ds.example.com;
+
+    ssl_certificate     /etc/letsencrypt/live/ds.example.com/fullchain.pem; #<4>
+    ssl_certificate_key /etc/letsencrypt/live/ds.example.com/privkey.pem;
+
+    root /usr/share/nginx/html;
+    include /etc/nginx/services/lab12.conf; #<5>
+}
+```
+
+1. `default_server` makes this block answer for any name without its own server, including the bare Elastic IP.
+2. The challenge file stays on plain HTTP, because `certbot` needs it again for every renewal.
+3. Everything else gets a permanent redirect to the same path over HTTPS.
+4. The two files `certbot` saved.
+5. The three `location` blocks, which now exist only on `443`.
+
+Check both blocks against the file above (the screenshot shows our real domain), then save and quit with `:wq`:
+
+![](img/configure-ssl-vim-https-conf.png){width='100%' fig-alt='vim showing the port 80 and port 443 server blocks in https.conf for ds.mjfrigaard-labs.com'}
+
+Test, then reload:
+
+```{bash}
+#| class-source: instance
+#| eval: false
+#| code-fold: false
+#| echo: true
+sudo nginx -t
+```
+
+::: {style="font-style: italic;"}
+
+```{verbatim}
+nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+nginx: configuration file /etc/nginx/nginx.conf test is successful
+```
+
+:::
+
+```{bash}
+#| class-source: instance
+#| eval: false
+#| code-fold: false
+#| echo: true
+sudo systemctl reload nginx
 ```
 
 ```{r}
@@ -122,19 +463,182 @@ co_box(
   header = "Shiny needs the WebSocket headers",
   fold = TRUE,
   contents = "
-The `proxy_http_version`, `Upgrade`, and `Connection` lines are not boilerplate. Shiny for Python holds its connection to the browser open over a WebSocket rather than plain request and response HTTP.
+The `proxy_http_version`, `Upgrade`, and `Connection` lines in each `location` block are not boilerplate. Shiny for Python holds its connection to the browser open over a WebSocket rather than plain request and response HTTP.
 
-Leave them out and the failure is confusing rather than obvious: the page loads, the layout renders, and then nothing responds. No error appears in the browser, and the app's own logs show a session opening and immediately closing. Any Shiny app behind any proxy needs this, in R or in Python.
+Leave them out and the failure is confusing rather than obvious: the page loads, the layout renders, and then nothing responds. The page shows no error. The browser's console reports a failed WebSocket connection, and the app's log shows the request that failed:
+
+~~~bash
+\"GET /websocket/ HTTP/1.1\" 404 Not Found
+~~~
+
+Any Shiny app behind any proxy needs these headers, in R or in Python.
   "
 )
 ```
 
-Load the hostname in a browser and you should get the app's landing page, served over HTTPS.
+## Check the site
+
+Run these checks from our local machine. The HTTPS ones time out on the instance itself. The request goes out to the Elastic IP, and the security group only lets our IP back in on `443`.
+
+First, the redirect:
+
+```{bash}
+#| eval: false
+#| code-fold: false
+#| echo: true
+curl -I http://ds.example.com/trajectory/
+```
+
+::: {style="font-style: italic;"}
+
+```{verbatim}
+HTTP/1.1 301 Moved Permanently
+Server: nginx/1.30.7
+Date: Tue, 29 Dec 2026 18:55:39 GMT
+Content-Type: text/html
+Content-Length: 169
+Connection: keep-alive
+Location: https://ds.example.com/trajectory/
+```
+
+:::
+
+Then the app over HTTPS:
+
+```{bash}
+#| eval: false
+#| code-fold: false
+#| echo: true
+curl -I https://ds.example.com/trajectory/
+```
+
+::: {style="font-style: italic;"}
+
+```{verbatim}
+HTTP/1.1 200 OK
+Server: nginx/1.30.7
+Date: Tue, 29 Dec 2026 18:55:40 GMT
+Content-Type: text/html; charset=utf-8
+Content-Length: 9819
+Connection: keep-alive
+```
+
+:::
+
+`curl` refuses a certificate it can't verify, so `200 OK` confirms two things: the app answered, and the certificate is good for this name.
+
+The `datasci` password crossed the internet as plain text until now, so change it before signing in again:
+
+```{bash}
+#| class-source: instance
+#| eval: false
+#| code-fold: false
+#| echo: true
+sudo passwd datasci
+```
+
+Now open all three in a browser:
+
+* `https://ds.example.com/rstudio/`
+
+    ![](img/configure-ssl-rstudio.png){width='100%' fig-alt='an RStudio Server session at ds.mjfrigaard-labs.com/rstudio/ over HTTPS, with 1 + 1 run in the console and no Not Secure warning'}
+
+* `https://ds.example.com/jupyter/`
+
+    ![](img/configure-ssl-jupyterlab.png){width='100%' fig-alt='a JupyterLab console at ds.mjfrigaard-labs.com/jupyter/user/datasci/lab over HTTPS, with 1 + 1 returning 2'}
+
+* `https://ds.example.com/trajectory/`
+
+    ![](img/configure-ssl-trajectory.png){width='100%' fig-alt='the Baseball Trajectory app at ds.mjfrigaard-labs.com/trajectory/ over HTTPS, with a chart of Mike Trout OPS by age'}
+
+The `Not secure` warning is gone.
+
+## Renew the certificate
+
+A Let's Encrypt certificate lasts 90 days, and that's [dropping to 64 days in February 2027 and 45 days in 2028](https://letsencrypt.org/2025/12/02/from-90-to-45). Nobody wants to remember that, so we let a timer do it. The `certbot` package includes one that runs `certbot renew` twice a day. Turn it on:
+
+```{bash}
+#| class-source: instance
+#| eval: false
+#| code-fold: false
+#| echo: true
+sudo systemctl enable --now certbot-renew.timer
+```
+
+::: {style="font-style: italic;"}
+
+```{verbatim}
+Created symlink /etc/systemd/system/timers.target.wants/certbot-renew.timer → /usr/lib/systemd/system/certbot-renew.timer.
+```
+
+:::
+
+Check when it runs next:
+
+```{bash}
+#| class-source: instance
+#| eval: false
+#| code-fold: false
+#| echo: true
+systemctl list-timers certbot-renew.timer
+```
+
+::: {style="font-style: italic;"}
+
+```{verbatim}
+NEXT                        LEFT     LAST PASSED UNIT                ACTIVATES
+Wed 2026-12-30 07:49:34 UTC 12h left -    -      certbot-renew.timer certbot-renew.service
+
+1 timers listed.
+Pass --all to see loaded but inactive timers, too.
+```
+
+:::
+
+Most of those runs do nothing. `certbot renew` only replaces a certificate with less than 30 days left. Rehearse a renewal to confirm that the challenge file still gets through the new port `80` server:
+
+```{bash}
+#| class-source: instance
+#| eval: false
+#| code-fold: false
+#| echo: true
+sudo certbot renew --dry-run
+```
+
+::: {style="font-style: italic;"}
+
+```{verbatim}
+Saving debug log to /var/log/letsencrypt/letsencrypt.log
+
+- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+Processing /etc/letsencrypt/renewal/ds.example.com.conf
+- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+Simulating renewal of an existing certificate for ds.example.com
+
+- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+Congratulations, all simulated renewals succeeded:
+  /etc/letsencrypt/live/ds.example.com/fullchain.pem (success)
+- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+```
+
+:::
+
+The timer can't run while the instance is stopped. If we leave it off long enough for the certificate to expire, the browser shows a warning after the next start. The timer catches up on its own, or we can run `sudo certbot renew` right away.
+
+## What about the `iframe`?
+
+[Configure DNS](configure-dns.qmd#adding-the-shiny-app-as-an-iframe) gave two reasons the app couldn't go on a public web page. The certificate settles the first one: an `https://` page can now load the app.
+
+The security group is still in the way, and we leave it there. All three services share port `443`, so opening it to every reader would open the RStudio Server and JupyterHub login pages too. A public app belongs on its own server, away from the place where we do our work.
 
 ## Recap
 
-1. An app bound to `127.0.0.1` isn't reachable from outside its instance, so `nginx` accepts the connection on `443`, terminates TLS, and forwards the request to `http://127.0.0.1:8000`.
+1. `nginx` now terminates TLS on `443` for all three services, and they still listen only on `127.0.0.1`. Port `80` answers the Let's Encrypt check and redirects everything else to HTTPS.
 
-2. Run `sudo nginx -t` before reloading, because a syntax error will otherwise take `nginx` down entirely. Then `systemctl enable --now nginx` starts it with the same pattern as the app.
+2. `certbot certonly --webroot` gets the certificate while `nginx` keeps running. Port `80` has to be open to everyone for the check, so we moved the login pages off it first.
 
-3. The `proxy_http_version`, `Upgrade`, and `Connection` lines keep Shiny's WebSocket connection open. Leave them out and the page loads, then nothing responds.
+3. RStudio Server needs the `X-Forwarded-Proto` header to know the browser is using HTTPS.
+
+4. Run `sudo nginx -t` before every `reload`. A reload with a mistake keeps the old configuration, but the next restart fails.
+
+5. `certbot-renew.timer` renews the certificate, and the deploy hook reloads `nginx` so browsers get the new one.
