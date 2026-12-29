@@ -10,7 +10,7 @@ source("_common.R")
 #| label: co_box_rev
 #| echo: false
 #| results: asis
-#| eval: true
+#| eval: false
 co_box(
   color = "o",
   look = "default", 
@@ -22,6 +22,434 @@ co_box(
 )
 ```
 
+Who wants to type an IP address to open an app? In [Accessibility](accessibility.qmd), we put RStudio Server, JupyterHub, and `baseball-trajectory` behind one `nginx` proxy. The only way in is `http://YOUR_PUBLIC_IP_ADDRESS/`, and that address changes every time the instance stops.
+
+In this chapter we give the instance an address that stays put, buy a domain, and point the domain at the server. [Lab 13](lab13.qmd) covers how DNS works; here we use it. The examples use `example.com` and `203.0.113.10`, so replace them with your own domain and address.
+
 ## Why an Elastic IP matters for DNS
 
-A reverse proxy that terminates TLS (see [Configure SSL](configure-ssl.qmd)) needs a hostname that reliably points at the instance. An [Elastic IP](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/elastic-ip-addresses-eip.html) is a static public address that stays with your AWS account. Allocate one before you create the DNS record. Without it, a stopped and restarted instance comes back with a new public address, and the record goes stale until someone repoints it.
+A reverse proxy that terminates TLS (see [Configure SSL](configure-ssl.qmd)) needs a hostname that reliably points at the instance. An [Elastic IP](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/elastic-ip-addresses-eip.html) is a static public address that stays with your AWS account. Allocate one before you create the [DNS record](lab13.qmd#dns-records). Without it, a stopped and restarted instance comes back with a new public address, and the record goes stale until someone repoints it.
+
+With an Elastic IP, the DNS record points at an address that doesn't change:
+
+```{mermaid}
+%%| fig-cap: 'With an Elastic IP, the record stays correct'
+%%| fig-width: 7.0
+%%| fig-align: 'center'
+%%{init: {'theme': 'base', 'themeVariables': {'fontFamily': 'monospace', 'fontSize':'15px'}, 'flowchart': {'wrappingWidth': 320}}}%%
+
+flowchart TD
+    Browser(["<strong>Browser</strong><br/>https://ds.example.com"])
+    Record[("<strong>DNS A record</strong><br/>ds.example.com is 203.0.113.10")]
+    EIP("<strong>Elastic IP</strong><br/>203.0.113.10<br/><em>stays with the AWS account</em>")
+    Proxy("<strong>EC2 instance</strong><br/>reverse proxy, terminates TLS")
+
+    Browser --"<em>looks up the name</em>"--> Record
+    Record --"<em>points at</em>"--> EIP
+    EIP --"<em>same after a<br/>stop and start</em>"--> Proxy
+
+    style Browser fill:#E8A33D,stroke:#000,stroke-width:1px,color:#000
+    style Record fill:#2A6F77,stroke:#fff,stroke-width:1px,color:#fff
+    style EIP fill:#5B8C5A,stroke:#fff,stroke-width:1px,color:#fff
+    style Proxy fill:#1B2A41,stroke:#fff,stroke-width:1px,color:#fff
+```
+
+Without one, a stop and start gives the instance a new address, and the record still points at the old one:
+
+```{mermaid}
+%%| fig-cap: 'Without an Elastic IP, the record goes stale'
+%%| fig-width: 7.0
+%%| fig-align: 'center'
+%%{init: {'theme': 'base', 'themeVariables': {'fontFamily': 'monospace', 'fontSize':'15px'}, 'flowchart': {'wrappingWidth': 320}}}%%
+
+flowchart TD
+    Browser(["<strong>Browser</strong><br/>https://ds.example.com"])
+    Record[("<strong>DNS A record</strong><br/>ds.example.com is 203.0.113.10")]
+    Old("<strong>Old address</strong><br/>203.0.113.10<br/><em>released at the stop</em>")
+    New("<strong>New address</strong><br/>203.0.113.25<br/><em>assigned at the start</em>")
+    Proxy("<strong>EC2 instance</strong><br/>reverse proxy, terminates TLS")
+
+    Browser --"<em>looks up the name</em>"--> Record
+    Record --"<em>stale</em>"--x Old
+    Record -."<em>only after someone<br/>repoints it</em>".-> New
+    New --> Proxy
+
+    style Browser fill:#E8A33D,stroke:#000,stroke-width:1px,color:#000
+    style Record fill:#2A6F77,stroke:#fff,stroke-width:1px,color:#fff
+    style Old fill:#D2562B,stroke:#fff,stroke-width:1px,color:#fff
+    style New fill:#5B8C5A,stroke:#fff,stroke-width:1px,color:#fff
+    style Proxy fill:#1B2A41,stroke:#fff,stroke-width:1px,color:#fff
+```
+
+## Allocate an Elastic IP
+
+We're going to use our AL2023 instance from [Accessibility](accessibility.qmd). Giving it an Elastic IP takes two steps: allocate the address to our AWS account, then associate it with the instance.
+
+Allocate the address and give it a name, so we can look it up later:
+
+```{bash}
+#| eval: false
+#| code-fold: false
+#| echo: true
+aws ec2 allocate-address \
+  --domain vpc \
+  --tag-specifications 'ResourceType=elastic-ip,Tags=[{Key=Name,Value=dev-eip}]' \
+  --profile dev-deploy
+```
+
+::: {style="font-style: italic;"}
+
+```{verbatim}
+{
+    "AllocationId": "eipalloc-0123456789abcdef0",
+    "PublicIpv4Pool": "amazon",
+    "NetworkBorderGroup": "us-east-1",
+    "Domain": "vpc",
+    "PublicIp": "203.0.113.10"
+}
+```
+
+:::
+
+The response has two values we need. `PublicIp` is the new address, and `AllocationId` is how AWS refers to it in other commands. Save the allocation ID and the instance ID in variables:
+
+```{bash}
+#| eval: false
+#| code-fold: false
+#| echo: true
+ALLOCATION_ID=$(aws ec2 describe-addresses --profile dev-deploy \
+  --filters Name=tag:Name,Values=dev-eip \
+  --query 'Addresses[].AllocationId' \
+  --output text)
+INSTANCE_ID=$(aws ec2 describe-instances --profile dev-deploy \
+  --filters Name=tag:Name,Values=dev-al2023 \
+  --query 'Reservations[].Instances[].InstanceId' \
+  --output text)
+echo "$ALLOCATION_ID" "$INSTANCE_ID"
+```
+
+::: {style="font-style: italic;"}
+
+```{verbatim}
+eipalloc-0123456789abcdef0 i-0123456789abcdef0
+```
+
+:::
+
+### Attach it to the instance
+
+Now associate the two. The old public address goes back to AWS as soon as this runs, so close any open SSH sessions first:
+
+```{bash}
+#| eval: false
+#| code-fold: false
+#| echo: true
+aws ec2 associate-address \
+  --allocation-id "$ALLOCATION_ID" \
+  --instance-id "$INSTANCE_ID" \
+  --profile dev-deploy
+```
+
+::: {style="font-style: italic;"}
+
+```{verbatim}
+{
+    "AssociationId": "eipassoc-0123456789abcdef0"
+}
+```
+
+:::
+
+We can confirm it worked by asking for the instance's public address, which should now match `PublicIp`:
+
+```{bash}
+#| eval: false
+#| code-fold: false
+#| echo: true
+aws ec2 describe-instances --profile dev-deploy \
+  --instance-ids "$INSTANCE_ID" \
+  --query 'Reservations[].Instances[].PublicIpAddress' \
+  --output text
+```
+
+::: {style="font-style: italic;"}
+
+```{verbatim}
+203.0.113.10
+```
+
+:::
+
+`awsdev` from [SSH config](ssh-config.qmd) still works, because it looks up the current address each time. We can also put the Elastic IP on the `HostName` line in `~/.ssh/config` and stop looking it up. SSH asks us to confirm the host the first time, since it hasn't seen this address before.
+
+::: {.callout-warning collapse="true" title="What does an Elastic IP cost?"}
+
+The DO4DS chapter says an Elastic IP is free while it's attached to a running instance. That has changed: AWS now charges [$0.005 per hour for every public IPv4 address](https://aws.amazon.com/vpc/pricing/), attached or not. That's about $3.65 a month.
+
+A running instance pays the same for its regular public address. The difference shows up when the instance stops: the regular address goes away, and the Elastic IP keeps billing. When we're done with the server for good, we release the address:
+
+```{bash}
+#| eval: false
+#| code-fold: false
+#| echo: true
+ASSOCIATION_ID=$(aws ec2 describe-addresses --profile dev-deploy \
+  --allocation-ids "$ALLOCATION_ID" \
+  --query 'Addresses[].AssociationId' \
+  --output text)
+```
+
+```{bash}
+#| eval: false
+#| code-fold: false
+#| echo: true
+aws ec2 disassociate-address --association-id "$ASSOCIATION_ID" --profile dev-deploy
+```
+
+```{bash}
+#| eval: false
+#| code-fold: false
+#| echo: true
+aws ec2 release-address --allocation-id "$ALLOCATION_ID" --profile dev-deploy
+```
+
+Delete the DNS records too. Otherwise they point at an address that AWS can give to someone else.
+
+:::
+
+## AWS’s Route 53 service
+
+A domain comes from a registrar, and any registrar will do. We use [Route 53](https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/domain-register.html), AWS's DNS service, because it's also a registrar. When we buy the domain, Route 53 creates the hosted zone (the place our DNS records live) and points the domain at the right nameservers.
+
+The `dev-deploy` profile isn't allowed to use Route 53, so we do this part in the AWS console:
+
+1. Open **Route 53** and choose **Get started**. Select **Register a domain**, then choose **Get started** again. If Route 53 opens on a dashboard instead, choose **Registered domains**, then **Register domains**.
+
+    ![](img/configure-dns-get-started.png){width='100%' fig-alt='the Route 53 Get started page with Register a domain selected'}
+
+2. Search for a name. The price depends on the ending (`.com`, `.org`, etc.), and it renews every year. Avoid `.dev` and `.app` for this lab: browsers only open those over HTTPS, and we don't have a certificate yet.
+
+    ![](img/configure-dns-search.png){width='100%' fig-alt='the Register domains page with mjfrigaard-labs.com available for 16 USD a year'}
+
+3. Choose **Select** next to the name, then **Proceed to checkout**. Pick the number of years. Auto-renew is on by default, so turn it off if the domain is only for the lab.
+
+    ![](img/configure-dns-pricing.png){width='100%' fig-alt='the Pricing step of checkout with a 1 year duration, auto-renew on, and a 16 USD subtotal'}
+
+4. Fill in the contact details, and leave privacy protection on so they stay out of public lookups.
+5. Review and submit, then answer the email that asks us to verify the address.
+
+Registration isn't instant. The domain is ready when it's listed under **Registered domains** and a zone with the same name is listed under **Hosted zones**. The zone has its own small monthly fee (see [Lab 13](lab13.qmd#parts-of-a-fqdn)).
+
+The screenshots show our real domain, `mjfrigaard-labs.com`. The text and commands use `example.com` in its place.
+
+![](img/configure-dns-registered.png){width='100%' fig-alt='the Registered domains page listing mjfrigaard-labs.com with its expiration date and auto-renew on'}
+
+::: {.callout-note collapse="true" title="Already own a domain?"}
+
+Keep it where it is. Every registrar has a page for DNS records, and the three records below work the same on all of them. Only the form looks different. Many registrars write the bare domain as `@`, while Route 53 leaves the name blank.
+
+:::
+
+## Configuring DNS 
+
+We need three [records](lab13.qmd#dns-records). Open the hosted zone and choose **Create record**. Fill in the form for the first row, then use **Add another record** for the other two:
+
+| Record name | Type | Value | What it covers |
+|---|---|---|---|
+| (blank) | A | `203.0.113.10` | The bare domain, `example.com` |
+| `*` | A | `203.0.113.10` | Every other name, including `ds.example.com` |
+| `www` | CNAME | `example.com` | `www.example.com`, as an alias of the bare domain |
+
+Leave the routing policy on **Simple routing**, and keep the default TTL. Don't touch the NS and SOA records that are already there. Route 53 created them, and the domain stops working without them.
+
+![](img/configure-dns-records.png){width='100%' fig-alt='the hosted zone with five records: two A records, NS, SOA, and the www CNAME, with the Elastic IP covered'}
+
+All three names end up at the same place:
+
+```{mermaid}
+%%| fig-cap: 'Three records, one server'
+%%| fig-width: 7.0
+%%| fig-align: 'center'
+%%{init: {'theme': 'base', 'themeVariables': {'fontFamily': 'monospace', 'fontSize':'15px'}, 'flowchart': {'wrappingWidth': 320}}}%%
+
+flowchart TD
+    WWW("<strong>CNAME</strong><br/>www.example.com")
+    Bare("<strong>A</strong><br/>example.com")
+    Wild("<strong>A</strong> (wildcard)<br/>ds.example.com")
+    EIP("<strong>Elastic IP</strong><br/>203.0.113.10")
+    SG{"<strong>Security group</strong><br/><em>port 80 from<br/>our IP</em>"}
+    Nginx("<strong>nginx</strong><br/>/rstudio/ /jupyter/ /trajectory/")
+
+    WWW --"<em>alias of</em>"--> Bare
+    Bare --> EIP
+    Wild --> EIP
+    EIP --> SG --> Nginx
+
+    style WWW fill:#2A6F77,stroke:#fff,stroke-width:1px,color:#fff
+    style Bare fill:#2A6F77,stroke:#fff,stroke-width:1px,color:#fff
+    style Wild fill:#2A6F77,stroke:#fff,stroke-width:1px,color:#fff
+    style EIP fill:#5B8C5A,stroke:#fff,stroke-width:1px,color:#fff
+    style SG fill:#D2562B,stroke:#fff,stroke-width:1px,color:#fff
+    style Nginx fill:#1B2A41,stroke:#fff,stroke-width:1px,color:#fff
+```
+
+### What stays the same
+
+DNS gets a request to the server, and the rest is unchanged from [Accessibility](accessibility.qmd). The security group still allows port `80` from our IP only, so the domain resolves for everyone, but the pages load only for us.
+
+`nginx` doesn't need a change either. Its port `80` server uses `server_name _;`, and it's the only one, so it answers for any hostname. We can check that without DNS by sending the name ourselves:
+
+```{bash}
+#| class-source: instance
+#| eval: false
+#| code-fold: false
+#| echo: true
+curl -sI -H "Host: ds.example.com" http://127.0.0.1/trajectory/
+```
+
+::: {style="font-style: italic;"}
+
+```{verbatim}
+HTTP/1.1 200 OK
+Server: nginx/1.30.7
+Date: Mon, 28 Dec 2026 17:41:42 GMT
+Content-Type: text/html; charset=utf-8
+Content-Length: 9819
+Connection: keep-alive
+```
+
+:::
+
+## Wait 
+
+The DO4DS chapter calls this step "Wait an annoyingly long time". How long depends on what the caches already hold (see [Lab 13](lab13.qmd#why-could-it-sometimes-be-wrong)). A name nobody has looked up can work within a minute or so. A name we tried too early can fail until the "does not exist" answer expires.
+
+So we're not going to start with the browser. Instead, we'll ask the zone's own nameservers first, because they have no cache to wait for. `dig` is already on the instance:
+
+```{bash}
+#| class-source: instance
+#| eval: false
+#| code-fold: false
+#| echo: true
+dig +short NS example.com
+```
+
+::: {style="font-style: italic;"}
+
+```{verbatim}
+ns-153.awsdns-19.com.
+ns-2021.awsdns-60.co.uk.
+ns-969.awsdns-57.net.
+ns-1452.awsdns-53.org.
+```
+
+:::
+
+Pick one of the nameservers it prints, and ask it for our record:
+
+```{bash}
+#| class-source: instance
+#| eval: false
+#| code-fold: false
+#| echo: true
+dig +short ds.example.com @YOUR_NAMESERVER
+```
+
+::: {style="font-style: italic;"}
+
+```{verbatim}
+203.0.113.10
+```
+
+:::
+
+If the Elastic IP comes back, the record is correct, and a lookup that still fails is waiting on a cache. If nothing comes back, the record is missing or in the wrong zone, and waiting won't fix it.
+
+### Open the site
+
+Next, check what our local machine sees (macOS has no `getent`, so use `dig +short ds.example.com` there):
+
+```{bash}
+#| eval: false
+#| code-fold: false
+#| echo: true
+getent hosts ds.example.com
+```
+
+::: {style="font-style: italic;"}
+
+```{verbatim}
+203.0.113.10    ds.example.com
+```
+
+:::
+
+Once that prints the Elastic IP, open the same three paths as before, with the domain in place of the address.
+
+### Check the services 
+
+As admins, we want to check the tools our developers will use. 
+
+* `http://ds.example.com/rstudio/`
+
+    ![](img/configure-dns-rstudio.png){width='100%' fig-alt='an RStudio Server session at ds.mjfrigaard-labs.com/rstudio/, signed in as datasci, with 1 + 1 run in the console'}
+
+* `http://ds.example.com/jupyter/`
+
+    ![](img/configure-dns-jupyterlab.png){width='100%' fig-alt='a JupyterLab console at ds.mjfrigaard-labs.com/jupyter/user/datasci/lab with 1 + 1 returning 2'}
+
+### Check the app
+
+We also want to confirm that our `baseball-trajectory` app loads and works. 
+
+* `http://ds.example.com/trajectory/`
+
+    ![](img/configure-dns-trajectory.png){width='100%' fig-alt='the Baseball Trajectory app at ds.mjfrigaard-labs.com/trajectory/ with a chart of Mike Trout OPS by age, and Not Secure next to the address'}
+
+Type `http://` in full, because nothing listens on `443` yet. The browser still says `Not secure`, and it's right: a domain gives the server a name, but it doesn't encrypt anything.
+
+If the browser fails while `getent` works, try a private window, which skips the browser's own cache.
+
+::: {.callout-tip collapse="true" title="The page times out"}
+
+A timeout means the request never got an answer, so check two things:
+
+1. **Our IP address:** open <https://checkip.amazonaws.com> in the same browser. The address has to match the port `80` rule in the security group. A VPN or a new network changes it.
+2. **HTTPS:** some browsers switch `http://` addresses to `https://`. Nothing answers on port `443` yet, so the page never loads. Brave did this to us, even with the right IP address. Try another browser, or turn the upgrade off in the browser's settings until we [configure SSL](configure-ssl.qmd).
+
+If `curl -I http://ds.example.com/trajectory/` works in the terminal, the server is fine and the problem is in the browser.
+
+:::
+
+## Adding the Shiny app as an `iframe`
+
+The app now has an address that won't change, so we can put it on a web page. An `iframe` is an HTML element that shows one page inside another. In a Quarto document, it goes in a raw HTML block:
+
+````{verbatim}
+```{=html}
+<iframe
+  src="https://ds.example.com/trajectory/"
+  title="Baseball trajectory app"
+  width="100%"
+  height="600">
+</iframe>
+```
+````
+
+The DO4DS chapter uses `http://` in `src`. That won't work for a site like this one, for two reasons:
+
+1. **HTTPS:** GitHub Pages serves this book over `https://`, and browsers [block an `http://` page inside an `https://` one](https://developer.mozilla.org/en-US/docs/Web/Security/Mixed_content). The app needs a certificate first, which is the next chapter.
+2. **The security group:** the reader's browser loads the app, not GitHub's server. Our rule allows only our IP, so every other reader would see an empty frame.
+
+Save the block for now. We'll add it to a page after [Configure SSL](configure-ssl.qmd).
+
+## Recap
+
+1. An Elastic IP keeps the same address when the instance stops and starts, so the DNS records stay correct. It bills by the hour, even while the instance is stopped.
+
+2. Route 53 sells the domain and creates the hosted zone. Three records cover every name we need: an A record for the bare domain, a wildcard A record for everything else, and a CNAME for `www`.
+
+3. `nginx` and the security group stay the same. `nginx` answers for any hostname, and port `80` is still open to our IP only.
+
+4. When a name doesn't work, ask the zone's nameserver with `dig` first. If it has the right address, wait for the caches; if it doesn't, fix the record.
+
+The server has a name, but passwords still cross the internet unencrypted. [Configure SSL](configure-ssl.qmd) fixes that with a certificate for the domain.
