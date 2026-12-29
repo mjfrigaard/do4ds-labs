@@ -120,18 +120,12 @@ So far, we've created or logged into our AWS account. Then, from the **AWS Conso
 %%{init: {'theme': 'base', 'look': 'classic', 'themeVariables': {'fontFamily': 'monospace'}}}%%
 
 graph TD
-    AWS(["AWS<br>Account"]) --"create"--> Groups("IAM Groups")
-    AWS --"create"--> Users("IAM Users")
-    Policy[/"IAM Policies"/]
+    AWS@{ icon: "lab:aws", label: "AWS<br>Account", pos: "b", h: 60 } --"create"--> Groups@{ icon: "lab:group", label: "IAM Groups", pos: "b", h: 60 }
+    AWS --"create"--> Users@{ icon: "lab:user", label: "IAM Users", pos: "b", h: 60 }
+    Policy@{ icon: "lab:policy", label: "IAM Policies", pos: "b", h: 60 }
 
     Policy --"attach"--> Groups
     Groups --"inherit"--> Users
-    
-    style Policy fill:#5B8C5A,stroke:#000000,stroke-width:1px,color:#ffffff
-    style AWS fill:#E8A33D,stroke:#000000,stroke-width:1px,color:#ffffff
-    style Groups fill:#1B2A41,stroke:#000000,stroke-width:1px,color:#ffffff
-    style Users fill:#2A6F77,stroke:#000000,stroke-width:1px,color:#ffffff
-    
 ```
 
 #### Policies determine permissions
@@ -146,18 +140,12 @@ For example, say we have a new developer, Alice (`alice`). Alice wouldn't get an
 
 graph LR
 
-    Policy[/"Policy:<br><code>S3ReadWrite</code>"/]
-    Groups("IAM Group:<br><code>devs</code>")
-    Users("IAM User:<br><code>alice</code>")
-    Resource[("S3 Bucket:<br><code>my-data</code>")]
+    Policy@{ icon: "lab:policy", label: "Policy:<br><code>S3ReadWrite</code>", pos: "b", h: 60 }
+    Groups@{ icon: "lab:group", label: "IAM Group:<br><code>devs</code>", pos: "b", h: 60 }
+    Users@{ icon: "lab:user", label: "IAM User:<br><code>alice</code>", pos: "b", h: 60 }
+    Resource@{ icon: "lab:s3", label: "S3 Bucket:<br><code>my-data</code>", pos: "b", h: 60 }
     
     Policy --> Groups --> Users --> Resource
-    
-    style Policy fill:#5B8C5A,stroke:#000000,stroke-width:1px,color:#ffffff
-    style Resource fill:#D2562B,stroke:#000000,stroke-width:1px,color:#ffffff
-    style Groups fill:#1B2A41,stroke:#000000,stroke-width:1px,color:#ffffff
-    style Users fill:#2A6F77,stroke:#000000,stroke-width:1px,color:#ffffff
-    
 ```
 
 A policy is like a permissions file. It specifies an **effect** (allow or deny), an **action** (what operation, like `s3:PutObject`), and the **resource** (what it applies to, i.e., a specific bucket).[^start-aws-1]
@@ -171,15 +159,12 @@ A policy is like a permissions file. It specifies an **effect** (allow or deny),
 %%{init: {'theme': 'base', 'look': 'classic', 'themeVariables': {'fontFamily': 'monospace'}}}%%
 
 graph LR
-    Policy[/"Policy<br>Document"/] --> Effect("<strong>Effect</strong>:<br><em>Allow</em>")
+    Policy@{ icon: "lab:policy", label: "Policy<br>Document", pos: "b", h: 60 } --> Effect("<strong>Effect</strong>:<br><em>Allow</em>")
     Policy --> Action("<strong>Action:</strong><br><em>s3:PutObject</em>")
-    Policy --> Resource[("<strong>Resource:</strong><br><em>arn:aws:s3:::my-bucket/*</em>")]
+    Policy --> Resource@{ icon: "lab:s3", label: "<strong>Resource:</strong><br><em>arn:aws:s3:::my-bucket/*</em>", pos: "b", h: 60 }
     
-    style Policy fill:#5B8C5A,stroke:#000000,stroke-width:1px,color:#ffffff
     style Effect fill:#3E2A1E,stroke:#000000,stroke-width:1px,color:#ffffff
     style Action fill:#3E2A1E,stroke:#000000,stroke-width:1px,color:#ffffff
-    style Resource fill:#D2562B,stroke:#000000,stroke-width:1px,color:#ffffff
-    
 ```
 
 #### What about multiple groups?
@@ -192,30 +177,16 @@ Like a Linux user being in multiple groups (`sudo`, `docker`, `www-data`), an IA
 %%| fig-align: 'center'
 %%{init: {'theme': 'base', 'look': 'classic', 'themeVariables': {'fontFamily': 'monospace'}}}%%
 
-
 graph TD
 
-    Users(["<strong>alice</strong>"]) --"In Group"--> DevGroup("<strong>devs</strong>")
-    Users --"In Group"--> OpsGroup("<strong>ops</strong>")
+    Users@{ icon: "lab:user", label: "<strong>alice</strong>", pos: "b", h: 60 } --"In Group"--> DevGroup@{ icon: "lab:group", label: "<strong>devs</strong>", pos: "b", h: 60 }
+    Users --"In Group"--> OpsGroup@{ icon: "lab:group", label: "<strong>ops</strong>", pos: "b", h: 60 }
 
-    DevGroup --> S3Policy[/"<strong>Policy</strong>:<br><em>S3 Access</em>"/]
-    OpsGroup --> EC2Policy[/"<strong>Policy</strong>:<br><em>EC2 Access</em>"/]
+    DevGroup --> S3Policy@{ icon: "lab:policy", label: "<strong>Policy</strong>:<br><em>S3 Access</em>", pos: "b", h: 60 }
+    OpsGroup --> EC2Policy@{ icon: "lab:policy", label: "<strong>Policy</strong>:<br><em>EC2 Access</em>", pos: "b", h: 60 }
 
-    S3Policy --> S3[("S3<br>Buckets")]
-    EC2Policy --> EC2["EC2<br>Instances"]
-    
-    
-    style Users fill:#2A6F77,stroke:#000000,stroke-width:1px,font-size:14px,text-align:center,font-family:monospace,color:#ffffff
-    
-    style DevGroup fill:#1B2A41,stroke:#000000,stroke-width:1px,font-size:14px,text-align:center,font-family:monospace,color:#ffffff
-    style OpsGroup fill:#1B2A41,stroke:#000000,stroke-width:1px,font-size:14px,text-align:center,font-family:monospace,color:#ffffff
-    
-    style S3Policy fill:#5B8C5A,stroke:#000000,stroke-width:1px,color:#ffffff
-    style EC2Policy fill:#5B8C5A,stroke:#000000,stroke-width:1px,color:#ffffff
-
-    style S3 fill:#D2562B,stroke:#000000,stroke-width:1px,color:#ffffff
-    style EC2 fill:#D2562B,stroke:#000000,stroke-width:1px,color:#ffffff
-    
+    S3Policy --> S3@{ icon: "lab:s3", label: "S3<br>Buckets", pos: "b", h: 60 }
+    EC2Policy --> EC2@{ icon: "lab:ec2", label: "EC2<br>Instances", pos: "b", h: 60 }
 ```
 
 Alice ends up with the *combined* permissions of both `devs` and `ops` groups (just like a Linux user inheriting from multiple group memberships).
@@ -232,21 +203,11 @@ In AWS, identities can be *human users* (i.e., people like `alice` logging in vi
 
 graph TD
 
-    AWS(["AWS<br>Account"]) --"IAM User<br>(human)"--> Human("<strong>alice</strong>")
-    AWS --"IAM User<br>(service)"--> Service("<strong>gha-bot</strong>")
+    AWS@{ icon: "lab:aws", label: "AWS<br>Account", pos: "b", h: 60 } --"IAM User<br>(human)"--> Human@{ icon: "lab:user", label: "<strong>alice</strong>", pos: "b", h: 60 }
+    AWS --"IAM User<br>(service)"--> Service@{ icon: "lab:bot", label: "<strong>gha-bot</strong>", pos: "b", h: 60 }
 
-    Human --> ConsoleAccess["Console Login +<br> CLI Keys"]
-    Service --> Keys["Access Keys Only,<br>No Console"]
-    
-    style AWS fill:#E8A33D,stroke:#000000,stroke-width:1px,color:#ffffff
-    
-    style Human fill:#2A6F77,stroke:#000000,stroke-width:1px,font-size:14px,text-align:center,font-family:monospace,color:#ffffff
-    style Service fill:#2A6F77,stroke:#000000,stroke-width:1px,font-size:14px,text-align:center,font-family:monospace,color:#ffffff
-    
-    style ConsoleAccess fill:#3E2A1E,stroke:#000000,stroke-width:1px,color:#ffffff
-    style Keys fill:#3E2A1E,stroke:#000000,stroke-width:1px,color:#ffffff
-
-    
+    Human --> ConsoleAccess@{ icon: "lab:browser", label: "Console Login +<br> CLI Keys", pos: "b", h: 60 }
+    Service --> Keys@{ icon: "lab:key", label: "Access Keys Only,<br>No Console", pos: "b", h: 60 }
 ```
 
 ### IAM: Recap
@@ -261,25 +222,17 @@ Below is a full picture of IAM users, groups, policies and resources. We'll be u
 
 graph TD
 
-    AWS(["AWS<br>Account"])
+    AWS@{ icon: "lab:aws", label: "AWS<br>Account", pos: "b", h: 60 }
 
-    AWS --> Users("IAM Users")
-    AWS --> Groups("IAM Groups")
-    AWS --> Policies[/"IAM Policies"/]
-    AWS --> Roles["<em>IAM Roles<br>(optional, for cross<br>service access)</em>"]
+    AWS --> Users@{ icon: "lab:user", label: "IAM Users", pos: "b", h: 60 }
+    AWS --> Groups@{ icon: "lab:group", label: "IAM Groups", pos: "b", h: 60 }
+    AWS --> Policies@{ icon: "lab:policy", label: "IAM Policies", pos: "b", h: 60 }
+    AWS --> Roles@{ icon: "lab:role", label: "<em>IAM Roles<br>(optional, for cross<br>service access)</em>", pos: "b", h: 60 }
 
     Users --> Groups
     Groups --> Policies
     Roles --> Policies
-    Policies --> Resources["AWS Resources:<br>S3, EC2, etc"]
-    
-    style AWS fill:#E8A33D,stroke:#000000,stroke-width:1px,color:#ffffff
-    style Policies fill:#5B8C5A,stroke:#000000,stroke-width:1px,color:#ffffff
-    style Roles fill:#3E2A1E,stroke:#000000,stroke-width:1px,color:#ffffff
-    style Groups fill:#1B2A41,stroke:#000000,stroke-width:1px,color:#ffffff
-    style Users fill:#2A6F77,stroke:#000000,stroke-width:1px,color:#ffffff
-    style Resources fill:#D2562B,stroke:#000000,stroke-width:1px,color:#ffffff
-    
+    Policies --> Resources@{ icon: "lab:services", label: "AWS Resources:<br>S3, EC2, etc", pos: "b", h: 60 }
 ```
 
 [**IAM Roles**](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles.html) (not covered in depth here) are like temporary identities that services assume. For example, an EC2 instance can assume a role to access S3 without any stored credentials. This is the more secure long-term pattern, but access keys are the simpler starting point.
@@ -579,17 +532,11 @@ AWS's security token service (STS) validated our keys and returned:
 %%| fig-align: 'center'
 %%{init: {'theme': 'base', 'look': 'classic', 'themeVariables': {'fontFamily': 'monospace'}}}%%
 
-
 graph LR
-    CLI(["CLI<br>(stored keys)"])
-    STS("<strong>get-caller-identity</strong>")
+    CLI@{ icon: "lab:terminal", label: "CLI<br>(stored keys)", pos: "b", h: 60 }
+    STS@{ icon: "lab:ticket", label: "<strong>get-caller-identity</strong>", pos: "b", h: 60 }
     CLI --"Security<br>Token<br>Service"--> STS
-    STS --Returns--> Response("<strong>UserId<br>Account<br>Arn</strong>")
-    
-    style CLI fill:#5B8C5A,stroke:#000000,stroke-width:1px,color:#ffffff
-    style STS fill:#2A6F77,stroke:#000000,stroke-width:1px,font-size:14px,text-align:left,font-family:monospace,color:#fff
-    style Response fill:#D2562B,stroke:#000000,stroke-width:1px,font-size:14px,text-align:left,font-family:monospace,color:#ffffff
-    
+    STS --Returns--> Response@{ icon: "lab:doc", label: "<strong>UserId<br>Account<br>Arn</strong>", pos: "b", h: 60 }
 ```
 
 This is the standard way to confirm our CLI credentials are valid and check which identity they belong to.
@@ -790,7 +737,7 @@ The five steps above work for any long-term key, but I've found the order matter
 %%{init: {'theme': 'base', 'look': 'classic', 'themeVariables': {'fontFamily': 'monospace'}}}%%
 
 graph TD
-    Start(["<strong>Key reaches 90 days</strong>"])
+    Start@{ icon: "lab:clock", label: "<strong>Key reaches 90 days</strong>", pos: "b", h: 60 }
     Create("Create a<br>second key")
     Update("Update every place<br>the old key lives")
     Works{"New key<br>works?"}
@@ -798,7 +745,7 @@ graph TD
     Broken{"Anything break<br>in a few days?"}
     React("Reactivate the old key<br>and find what used it")
     Delete("Delete<br>the old key")
-    Done(["<strong>One active key</strong>"])
+    Done@{ icon: "lab:key", label: "<strong>One active key</strong>", pos: "b", h: 60 }
 
     Start -->|"i. create"| Create
     Create -->|"ii. switch"| Update
@@ -811,7 +758,6 @@ graph TD
     Broken -->|"no, v. delete"| Delete
     Delete --> Done
 
-    style Start fill:#E8A33D,stroke:#000000,stroke-width:1px,color:#ffffff
     style Create fill:#2A6F77,stroke:#000000,stroke-width:1px,color:#ffffff
     style Update fill:#2A6F77,stroke:#000000,stroke-width:1px,color:#ffffff
     style Works fill:#1B2A41,stroke:#000000,stroke-width:1px,color:#ffffff
@@ -819,7 +765,6 @@ graph TD
     style Broken fill:#1B2A41,stroke:#000000,stroke-width:1px,color:#ffffff
     style React fill:#D2562B,stroke:#000000,stroke-width:1px,color:#ffffff
     style Delete fill:#2A6F77,stroke:#000000,stroke-width:1px,color:#ffffff
-    style Done fill:#5B8C5A,stroke:#000000,stroke-width:1px,color:#ffffff
 ```
 
 These habits keep each rotation safe and on schedule:

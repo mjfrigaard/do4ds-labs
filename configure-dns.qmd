@@ -39,19 +39,14 @@ With an Elastic IP, the DNS record points at an address that doesn't change:
 %%{init: {'theme': 'base', 'themeVariables': {'fontFamily': 'monospace', 'fontSize':'15px'}, 'flowchart': {'wrappingWidth': 320}}}%%
 
 flowchart TD
-    Browser(["<strong>Browser</strong><br/>https://ds.example.com"])
-    Record[("<strong>DNS A record</strong><br/>ds.example.com is 203.0.113.10")]
-    EIP("<strong>Elastic IP</strong><br/>203.0.113.10<br/><em>stays with the AWS account</em>")
-    Proxy("<strong>EC2 instance</strong><br/>reverse proxy, terminates TLS")
+    Browser@{ icon: "lab:browser", label: "<strong>Browser</strong><br/>https://ds.example.com", pos: "b", h: 60 }
+    Record@{ icon: "lab:dns", label: "<strong>DNS A record</strong><br/>ds.example.com is 203.0.113.10", pos: "b", h: 60 }
+    EIP@{ icon: "lab:ip", label: "<strong>Elastic IP</strong><br/>203.0.113.10<br/><em>stays with the AWS account</em>", pos: "b", h: 60 }
+    Proxy@{ icon: "lab:ec2", label: "<strong>EC2 instance</strong><br/>reverse proxy, terminates TLS", pos: "b", h: 60 }
 
     Browser --"<em>looks up the name</em>"--> Record
     Record --"<em>points at</em>"--> EIP
     EIP --"<em>same after a<br/>stop and start</em>"--> Proxy
-
-    style Browser fill:#E8A33D,stroke:#000,stroke-width:1px,color:#000
-    style Record fill:#2A6F77,stroke:#fff,stroke-width:1px,color:#fff
-    style EIP fill:#5B8C5A,stroke:#fff,stroke-width:1px,color:#fff
-    style Proxy fill:#1B2A41,stroke:#fff,stroke-width:1px,color:#fff
 ```
 
 Without one, a stop and start gives the instance a new address, and the record still points at the old one:
@@ -63,22 +58,16 @@ Without one, a stop and start gives the instance a new address, and the record s
 %%{init: {'theme': 'base', 'themeVariables': {'fontFamily': 'monospace', 'fontSize':'15px'}, 'flowchart': {'wrappingWidth': 320}}}%%
 
 flowchart TD
-    Browser(["<strong>Browser</strong><br/>https://ds.example.com"])
-    Record[("<strong>DNS A record</strong><br/>ds.example.com is 203.0.113.10")]
-    Old("<strong>Old address</strong><br/>203.0.113.10<br/><em>released at the stop</em>")
-    New("<strong>New address</strong><br/>203.0.113.25<br/><em>assigned at the start</em>")
-    Proxy("<strong>EC2 instance</strong><br/>reverse proxy, terminates TLS")
+    Browser@{ icon: "lab:browser", label: "<strong>Browser</strong><br/>https://ds.example.com", pos: "b", h: 60 }
+    Record@{ icon: "lab:dns", label: "<strong>DNS A record</strong><br/>ds.example.com is 203.0.113.10", pos: "b", h: 60 }
+    Old@{ icon: "lab:ip", label: "<strong>Old address</strong><br/>203.0.113.10<br/><em>released at the stop</em>", pos: "b", h: 60 }
+    New@{ icon: "lab:ip", label: "<strong>New address</strong><br/>203.0.113.25<br/><em>assigned at the start</em>", pos: "b", h: 60 }
+    Proxy@{ icon: "lab:ec2", label: "<strong>EC2 instance</strong><br/>reverse proxy, terminates TLS", pos: "b", h: 60 }
 
     Browser --"<em>looks up the name</em>"--> Record
     Record --"<em>stale</em>"--x Old
     Record -."<em>only after someone<br/>repoints it</em>".-> New
     New --> Proxy
-
-    style Browser fill:#E8A33D,stroke:#000,stroke-width:1px,color:#000
-    style Record fill:#2A6F77,stroke:#fff,stroke-width:1px,color:#fff
-    style Old fill:#D2562B,stroke:#fff,stroke-width:1px,color:#fff
-    style New fill:#5B8C5A,stroke:#fff,stroke-width:1px,color:#fff
-    style Proxy fill:#1B2A41,stroke:#fff,stroke-width:1px,color:#fff
 ```
 
 ## Allocate an Elastic IP
@@ -272,24 +261,17 @@ All three names end up at the same place:
 %%{init: {'theme': 'base', 'themeVariables': {'fontFamily': 'monospace', 'fontSize':'15px'}, 'flowchart': {'wrappingWidth': 320}}}%%
 
 flowchart TD
-    WWW("<strong>CNAME</strong><br/>www.example.com")
-    Bare("<strong>A</strong><br/>example.com")
-    Wild("<strong>A</strong> (wildcard)<br/>ds.example.com")
-    EIP("<strong>Elastic IP</strong><br/>203.0.113.10")
-    SG{"<strong>Security group</strong><br/><em>port 80 from<br/>our IP</em>"}
-    Nginx("<strong>nginx</strong><br/>/rstudio/ /jupyter/ /trajectory/")
+    WWW@{ icon: "lab:dns", label: "<strong>CNAME</strong><br/>www.example.com", pos: "b", h: 60 }
+    Bare@{ icon: "lab:dns", label: "<strong>A</strong><br/>example.com", pos: "b", h: 60 }
+    Wild@{ icon: "lab:dns", label: "<strong>A</strong> (wildcard)<br/>ds.example.com", pos: "b", h: 60 }
+    EIP@{ icon: "lab:ip", label: "<strong>Elastic IP</strong><br/>203.0.113.10", pos: "b", h: 60 }
+    SG@{ icon: "lab:sg", label: "<strong>Security group</strong><br/><em>port 80 from<br/>our IP</em>", pos: "b", h: 60 }
+    Nginx@{ icon: "lab:nginx", label: "<strong>nginx</strong><br/>/rstudio/ /jupyter/ /trajectory/", pos: "b", h: 60 }
 
     WWW --"<em>alias of</em>"--> Bare
     Bare --> EIP
     Wild --> EIP
     EIP --> SG --> Nginx
-
-    style WWW fill:#2A6F77,stroke:#fff,stroke-width:1px,color:#fff
-    style Bare fill:#2A6F77,stroke:#fff,stroke-width:1px,color:#fff
-    style Wild fill:#2A6F77,stroke:#fff,stroke-width:1px,color:#fff
-    style EIP fill:#5B8C5A,stroke:#fff,stroke-width:1px,color:#fff
-    style SG fill:#D2562B,stroke:#fff,stroke-width:1px,color:#fff
-    style Nginx fill:#1B2A41,stroke:#fff,stroke-width:1px,color:#fff
 ```
 
 ### What stays the same

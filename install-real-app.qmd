@@ -208,25 +208,17 @@ The install spreads across four locations, and each one follows the convention f
 %%{init: {'theme': 'base', 'look': 'classic', 'themeVariables': {'fontFamily': 'monospace', "fontSize":"12px"}}}%%
 
 graph TD
-    Root(["/"])
-    Opt("<strong>/opt/baseball-trajectory</strong>")
-    Venv("<strong>.venv/bin/shiny</strong><br/><strong>.venv/bin/baseball-trajectory</strong>")
-    Etc("<strong>/etc/systemd/system</strong>")
-    Unit("<strong>baseball-trajectory.service</strong>")
-    Log("<strong>journald</strong>")
-    Jctl("<em>journalctl -u baseball-trajectory</em>")
+    Root@{ icon: "lab:folder", label: "/", pos: "b", h: 60 }
+    Opt@{ icon: "lab:app", label: "<strong>/opt/baseball-trajectory</strong>", pos: "b", h: 60 }
+    Venv@{ icon: "lab:env", label: "<strong>.venv/bin/shiny</strong><br/><strong>.venv/bin/baseball-trajectory</strong>", pos: "b", h: 60 }
+    Etc@{ icon: "lab:folder", label: "<strong>/etc/systemd/system</strong>", pos: "b", h: 60 }
+    Unit@{ icon: "lab:conf", label: "<strong>baseball-trajectory.service</strong>", pos: "b", h: 60 }
+    Log@{ icon: "lab:log", label: "<strong>journald</strong>", pos: "b", h: 60 }
+    Jctl@{ icon: "lab:terminal", label: "<em>journalctl -u baseball-trajectory</em>", pos: "b", h: 60 }
 
     Root --"<em>application</em>"--> Opt --> Venv
     Root --"<em>config</em>"--> Etc --> Unit
     Root --"<em>logs</em>"--> Log --> Jctl
-
-    style Root fill:#d2562b,stroke:#fff,stroke-width:2px,color:#fff
-    style Opt fill:#e8a33d,stroke:#000,stroke-width:2px,color:#000,font-family:monospace
-    style Venv fill:#e8a33d,stroke:#000,stroke-width:1px,color:#000,font-family:monospace
-    style Etc fill:#2a6f77,stroke:#fff,stroke-width:2px,color:#fff,font-family:monospace
-    style Unit fill:#2a6f77,stroke:#fff,stroke-width:1px,color:#fff,font-family:monospace
-    style Log fill:#666,stroke:#999,stroke-width:2px,color:#fff,font-family:monospace
-    style Jctl fill:#666,stroke:#999,stroke-width:1px,color:#fff,font-family:monospace
 ```
 
 Notice what's missing: there's no `/var/lib` entry. That's because `baseball-trajectory` keeps no state on disk; the only thing it writes is a disposable Matplotlib cache. Rosters and career stats are fetched from `https://statsapi.mlb.com` and cached in memory, so a restart simply starts with an empty cache. 
@@ -317,15 +309,15 @@ In front of the app, nginx terminates TLS (we'll cover this in the [Configure SS
 %%{init: {'theme': 'base', 'look': 'classic', 'themeVariables': {'fontFamily': 'monospace', "fontSize":"12px"}}}%%
 
 graph TD
-    Op(["Operator<br/>browser"])
-    Admin(["You<br/>SSH client"])
+    Op@{ icon: "lab:browser", label: "Operator<br/>browser", pos: "b", h: 60 }
+    Admin@{ icon: "lab:terminal", label: "You<br/>SSH client", pos: "b", h: 60 }
 
     subgraph EC2["EC2 Instance"]
-        Nginx("<strong>nginx</strong><br/>:443 TLS")
-        App("<strong>baseball-trajectory</strong><br/>127.0.0.1:8000")
-        Sysd("<strong>systemd</strong> + <strong>journald</strong>")
+        Nginx@{ icon: "lab:nginx", label: "<strong>nginx</strong><br/>:443 TLS", pos: "b", h: 60 }
+        App@{ icon: "lab:app", label: "<strong>baseball-trajectory</strong><br/>127.0.0.1:8000", pos: "b", h: 60 }
+        Sysd@{ icon: "lab:systemd", label: "<strong>systemd</strong> + <strong>journald</strong>", pos: "b", h: 60 }
     end
-    MLB["MLB Stats API<br/>statsapi.mlb.com"]
+    MLB@{ icon: "lab:mlb", label: "MLB Stats API<br/>statsapi.mlb.com", pos: "b", h: 60 }
 
     Op --"HTTPS :443"--> Nginx
     Admin --"SSH :22"--> EC2
@@ -333,13 +325,7 @@ graph TD
     App --"<em>HTTPS :443</em>"--> MLB
     Sysd --"<em>supervises</em>"--> App
 
-    style EC2 fill:#1B2A41,stroke:#fff,stroke-width:2px,color:#fff
-    style Op fill:#d2562b,stroke:#fff,stroke-width:2px,color:#fff
-    style Admin fill:#d2562b,stroke:#fff,stroke-width:2px,color:#fff
-    style Nginx fill:#2a6f77,stroke:#fff,stroke-width:1px,color:#fff
-    style App fill:#5b8c5a,stroke:#fff,stroke-width:2px,color:#fff
-    style MLB fill:#666,stroke:#999,stroke-width:1px,color:#fff
-    style Sysd fill:#e8a33d,stroke:#000,stroke-width:2px,color:#000
+    style EC2 fill:none,stroke:#999,stroke-width:1px
 ```
 
 Notice the one outbound arrow: the security group and any NAT path have to allow outbound HTTPS to the MLB Stats API.

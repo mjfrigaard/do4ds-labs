@@ -202,23 +202,16 @@ vetiver::vetiver_pin_write(model_board, v) #<10>
 
 graph LR
     subgraph Training["<strong>Model Training</strong>"]
-		ModelR(["<strong>model.R</strong>"])
-        DuckDB[("DuckDB <br> (as <strong>my-db.duckdb</strong>)")]
-        PinBoard[("Pin Board<br><strong>models/penguin_model/</strong>")]
+		ModelR@{ icon: "lab:r", label: "<strong>model.R</strong>", pos: "b", h: 60 }
+        DuckDB@{ icon: "lab:duckdb", label: "DuckDB <br> (as <strong>my-db.duckdb</strong>)", pos: "b", h: 60 }
+        PinBoard@{ icon: "lab:pin", label: "Pin Board<br><strong>models/penguin_model/</strong>", pos: "b", h: 60 }
 
         ModelR -->|"<em>loads data from</em>"| DuckDB
-        ModelR -->|"<em>trains lm() model</em>"| LM("Linear Model")
-        LM -->|"<em>wrapped by</em>"| Vetiver("Vetiver Model")
+        ModelR -->|"<em>trains lm() model</em>"| LM@{ icon: "lab:model", label: "Linear Model", pos: "b", h: 60 }
+        LM -->|"<em>wrapped by</em>"| Vetiver@{ icon: "lab:pkg", label: "Vetiver Model", pos: "b", h: 60 }
         Vetiver -->|"<em>saved to</em>"| PinBoard
     end
-    style Training fill:#fbf7ec,stroke:#5B8C5A,color:#1B2A41
-    style ModelR fill:#5B8C5A,stroke:#000000,stroke-width:1px,color:#ffffff
-    style DuckDB fill:#5B8C5A,stroke:#000000,stroke-width:1px,color:#ffffff
-    style LM fill:#D2562B,stroke:#000000,stroke-width:1px,color:#ffffff
-    style Vetiver fill:#D2562B,stroke:#000000,stroke-width:1px,color:#ffffff
-    style PinBoard fill:#2A6F77,stroke:#000000,stroke-width:1px,color:#ffffff
-    
-  
+    style Training fill:none,stroke:#999,stroke-width:1px
 ```
 
 #### Pin files
@@ -925,26 +918,20 @@ The diagram below illustrates how data is transformed between requests and respo
 %%{init: {'theme': 'base', 'look': 'classic', 'themeVariables': {'fontFamily': 'monospace'}}}%%
 
 graph TB
-    JSON("JSON String:<br>'{'bill_length_mm':45,...}'")
+    JSON@{ icon: "lab:json", label: "JSON String:<br>'{'bill_length_mm':45,...}'", pos: "b", h: 60 }
 
-    JSON -->|"<em>fromJSON()</em>"| List("R List:<br>list(bill_length_mm=45,...)")
+    JSON -->|"<em>fromJSON()</em>"| List@{ icon: "lab:r", label: "R List:<br>list(bill_length_mm=45,...)", pos: "b", h: 60 }
 
-    List -->|"<em>as.data.frame()</em>"| DF("Data Frame:<br>1 row × 3 columns")
+    List -->|"<em>as.data.frame()</em>"| DF@{ icon: "lab:table", label: "Data Frame:<br>1 row × 3 columns", pos: "b", h: 60 }
 
     DF -->|"<em>prep_pred_data()</em>"| Factors("Proper Types:<br>numeric + factors")
 
     Factors -->|"<em>predict</em>"| Result("Number:<br>4180.797")
 
-    Result -->|"<em>list</em>"| Response("JSON Response:<br>{'.pred':[4180.797]}")
+    Result -->|"<em>list</em>"| Response@{ icon: "lab:json", label: "JSON Response:<br>{'.pred':[4180.797]}", pos: "b", h: 60 }
     
-    style JSON fill:#5B8C5A,stroke:#000000,stroke-width:1px,color:#ffffff
-    style List fill:#D2562B,stroke:#000000,stroke-width:1px,color:#ffffff
-    style DF fill:#D2562B,stroke:#000000,stroke-width:1px,color:#ffffff
     style Factors fill:#D2562B,stroke:#000000,stroke-width:1px,color:#ffffff
     style Result fill:#2A6F77,stroke:#000000,stroke-width:1px,color:#ffffff
-    style Response fill:#2A6F77,stroke:#000000,stroke-width:1px,color:#ffffff
-    
-    
 ```
 
 In the Terminal, we can send values for bill length, species, and sex using `curl`:
@@ -1130,35 +1117,28 @@ handle_predict_validated <- function(req, res) {
 %%{init: {'theme': 'base', 'look': 'classic', 'themeVariables': {'fontFamily': 'monospace'}}}%%
 
 graph TD
-    Start(["Request<br>Received"])
+    Start@{ icon: "lab:msg", label: "Request<br>Received", pos: "b", h: 60 }
 
     Start --> Check1{All fields<br>present?}
-    Check1 -->|No| Error1("❌ Return:<br>Missing fields error")
+    Check1 -->|No| Error1@{ icon: "lab:fail", label: "Return:<br>Missing fields error", pos: "b", h: 60 }
     Check1 -->|Yes| Check2{Species<br>valid?}
 
-    Check2 -->|No| Error2("❌ Return:<br>Invalid species error")
+    Check2 -->|No| Error2@{ icon: "lab:fail", label: "Return:<br>Invalid species error", pos: "b", h: 60 }
     Check2 -->|Yes| Check3{Sex<br>valid?}
 
-    Check3 -->|No| Error3("❌ Return:<br>Invalid sex error")
+    Check3 -->|No| Error3@{ icon: "lab:fail", label: "Return:<br>Invalid sex error", pos: "b", h: 60 }
     Check3 -->|Yes| Check4{Bill length<br>30-60mm?}
 
-    Check4 -->|No| Error4("❌ Return:<br>Out of range error")
+    Check4 -->|No| Error4@{ icon: "lab:fail", label: "Return:<br>Out of range error", pos: "b", h: 60 }
     Check4 -->|Yes| Predict("Make Prediction")
 
-    Predict --> Success("Return prediction<br>with metadata")
+    Predict --> Success@{ icon: "lab:ok", label: "Return prediction<br>with metadata", pos: "b", h: 60 }
     
-    style Start fill:#5B8C5A,stroke:#000000,stroke-width:1px,color:#ffffff
     style Check1 fill:#485466,stroke:#000000,stroke-width:1px,color:#ffffff
     style Check2 fill:#485466,stroke:#000000,stroke-width:1px,color:#ffffff
     style Check3 fill:#485466,stroke:#000000,stroke-width:1px,color:#ffffff
     style Check4 fill:#485466,stroke:#000000,stroke-width:1px,color:#ffffff
-    style Error1 fill:#D2562B,stroke:#000000,stroke-width:1px,color:#ffffff
-    style Error2 fill:#D2562B,stroke:#000000,stroke-width:1px,color:#ffffff
-    style Error3 fill:#D2562B,stroke:#000000,stroke-width:1px,color:#ffffff
-    style Error4 fill:#D2562B,stroke:#000000,stroke-width:1px,color:#ffffff
     style Predict fill:#5B8C5A,stroke:#000000,stroke-width:1px,color:#ffffff
-    style Success fill:#2A6F77,stroke:#000000,stroke-width:1px,color:#ffffff
-    
 ```
 
 Below is an example of a valid request using the input validation: 
@@ -1376,16 +1356,13 @@ graph LR
     Function --> Contact("<code>contact</code>:<br>name, email")
     Function --> License("<code>license</code>:<br>MIT")
 
-    Title & Desc & Version & Contact & License --> Swagger("<strong>Generates Interactive Docs<br>at /__docs__/</strong>")
+    Title & Desc & Version & Contact & License --> Swagger@{ icon: "lab:docs", label: "<strong>Generates Interactive Docs<br>at /\\_\\_docs\\_\\_/</strong>", pos: "b", h: 60 }
     style Function fill:#5B8C5A,stroke:#000000,stroke-width:1px,color:#ffffff
     style Title fill:#485466,stroke:#000000,stroke-width:1px,color:#ffffff
     style Desc fill:#485466,stroke:#000000,stroke-width:1px,color:#ffffff
     style Version fill:#485466,stroke:#000000,stroke-width:1px,color:#ffffff
     style Contact fill:#485466,stroke:#000000,stroke-width:1px,color:#ffffff
     style License fill:#485466,stroke:#000000,stroke-width:1px,color:#ffffff
-    style Swagger fill:#2A6F77,stroke:#000000,stroke-width:1px,color:#ffffff
-    
-    
 ```
 
 Now that we have a router object with specifications, we can add the endpoints. 
@@ -1666,15 +1643,13 @@ graph TD
     MethObj("req_method('POST')") -->|"sets verb"| BodyObj
     BodyObj("req_body_json(data)") -->|"attaches body"| PerfObj
     PerfObj("req_perform()") -->|"sends request"| RespObj
-    RespObj("resp_body_json()") -->|"parses response"| Result("R list")
+    RespObj("resp_body_json()") -->|"parses response"| Result@{ icon: "lab:r", label: "R list", pos: "b", h: 60 }
     
     style ReqObj fill:#5B8C5A,stroke:#000000,stroke-width:1px,color:#ffffff
     style MethObj fill:#D2562B,stroke:#000000,stroke-width:1px,color:#ffffff
     style BodyObj fill:#D2562B,stroke:#000000,stroke-width:1px,color:#ffffff
     style PerfObj fill:#D2562B,stroke:#000000,stroke-width:1px,color:#ffffff
     style RespObj fill:#D2562B,stroke:#000000,stroke-width:1px,color:#ffffff
-    style Result fill:#2A6F77,stroke:#000000,stroke-width:1px,color:#ffffff
-    
 ```
 
 | Function | Role |

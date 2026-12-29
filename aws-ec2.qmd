@@ -37,17 +37,10 @@ EC2 is a rentable Linux (or Windows) machine in AWS's data center. You get `root
 %%{init: {'theme': 'base', 'look': 'classic', 'themeVariables': {'fontFamily': 'monospace'}}}%%
 
 graph TD
-    A(["Your<br>Laptop"]) -->|SSH| B["EC2<br>Instance"]
-    B --> C("Runs<br>plumber/FastAPI")
-    B --> D("Pulls model<br>from S3")
-    C --> E("Serves<br>predictions")
-    
-    style A fill:#5B8C5A,stroke:#000000,stroke-width:1px,color:#ffffff
-    style B fill:#E8A33D,stroke:#000000,stroke-width:1px,color:#ffffff
-    style C fill:#D2562B,stroke:#000000,stroke-width:1px,color:#ffffff
-    style D fill:#1B2A41,stroke:#000000,stroke-width:1px,color:#ffffff
-    style E fill:#2A6F77,stroke:#000000,stroke-width:1px,color:#ffffff
-    
+    A@{ icon: "lab:laptop", label: "Your<br>Laptop", pos: "b", h: 60 } -->|SSH| B@{ icon: "lab:ec2", label: "EC2<br>Instance", pos: "b", h: 60 }
+    B --> C@{ icon: "lab:api", label: "Runs<br>plumber/FastAPI", pos: "b", h: 60 }
+    B --> D@{ icon: "lab:s3", label: "Pulls model<br>from S3", pos: "b", h: 60 }
+    C --> E@{ icon: "lab:model", label: "Serves<br>predictions", pos: "b", h: 60 }
 ```
 
 Below we're going to cover some basic concepts and terminology for using EC2 instances. It's also a good idea to consult the official [AWS documentation.](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/concepts.html)
@@ -340,16 +333,11 @@ The security group is like a bouncer who decides who's allowed to knock on which
 %%{init: {'theme': 'base', 'look': 'classic', 'themeVariables': {'fontFamily': 'monospace'}}}%%
 
 graph TD
-    Internet(["Internet"]) --x|"Other ports<br>blocked"| SG("Security<br>Group")
-    Us(["Our IP only"]) -->|"Port <code>22</code> SSH"| SG
-    SG --> EC2["EC2 Instance"]
+    Internet@{ icon: "lab:internet", label: "Internet", pos: "b", h: 60 } --x|"Other ports<br>blocked"| SG@{ icon: "lab:sg", label: "Security<br>Group", pos: "b", h: 60 }
+    Us@{ icon: "lab:laptop", label: "Our IP only", pos: "b", h: 60 } -->|"Port <code>22</code> SSH"| SG
+    SG --> EC2@{ icon: "lab:ec2", label: "EC2 Instance", pos: "b", h: 60 }
     
-    style Internet fill:#5B8C5A,stroke:#000000,stroke-width:1px,color:#ffffff
-    style Us fill:#E8A33D,stroke:#000000,stroke-width:1px,color:#ffffff
-    style SG fill:#D2562B,stroke:#000000,stroke-width:1px,color:#ffffff
     %% style D fill:#1B2A41,stroke:#000000,stroke-width:1px,color:#ffffff
-    style EC2 fill:#2A6F77,stroke:#000000,stroke-width:1px,color:#ffffff
-    
 ```
 
 ### Security group rules for a web app behind a proxy
@@ -390,16 +378,12 @@ An IAM role lets the EC2 instance itself authenticate to AWS (no stored credenti
 %%{init: {'theme': 'base', 'look': 'classic', 'themeVariables': {'fontFamily': 'monospace'}}}%%
 
 graph LR
-    EC2(["EC2 Instance"]) -->|"Assumes Role"| Role("IAM Role")
+    EC2@{ icon: "lab:ec2", label: "EC2 Instance", pos: "b", h: 60 } -->|"Assumes Role"| Role@{ icon: "lab:role", label: "IAM Role", pos: "b", h: 60 }
     Role -->|"Temporary Credentials"| EC2
-    EC2 -->|"Authenticated Request"| S3[("S3 Bucket")]
+    EC2 -->|"Authenticated Request"| S3@{ icon: "lab:s3", label: "S3 Bucket", pos: "b", h: 60 }
     
-    style EC2 fill:#5B8C5A,stroke:#000000,stroke-width:1px,color:#ffffff
-    style Role fill:#E8A33D,stroke:#000000,stroke-width:1px,color:#ffffff
-    style S3 fill:#D2562B,stroke:#000000,stroke-width:1px,color:#ffffff
     %% style D fill:#1B2A41,stroke:#000000,stroke-width:1px,color:#ffffff
     %% style EC2 fill:#2A6F77,stroke:#000000,stroke-width:1px,color:#ffffff
-    
 ```
 
 Three pieces are required:
@@ -417,16 +401,11 @@ Three pieces are required:
 %%{init: {'theme': 'base', 'look': 'classic', 'themeVariables': {'fontFamily': 'monospace'}}}%%
 
 graph LR
-    Role(["<strong>IAM Role</strong>"]) --> Trust[/"<strong>Trust Policy</strong>:<br>who can assume this role"/]
-    Role --> Perms[/"<strong>Permission Policy</strong>:<br>what this role can do"/]
-    Role --> Prof("<strong>Instance Profile</strong>:<br>attaches role to EC2")
+    Role@{ icon: "lab:role", label: "<strong>IAM Role</strong>", pos: "b", h: 60 } --> Trust@{ icon: "lab:policy", label: "<strong>Trust Policy</strong>:<br>who can assume this role", pos: "b", h: 60 }
+    Role --> Perms@{ icon: "lab:policy", label: "<strong>Permission Policy</strong>:<br>what this role can do", pos: "b", h: 60 }
+    Role --> Prof@{ icon: "lab:profile", label: "<strong>Instance Profile</strong>:<br>attaches role to EC2", pos: "b", h: 60 }
     
-    style Role fill:#5B8C5A,stroke:#000000,stroke-width:1px,color:#ffffff
     %% style Trust fill:#E8A33D,stroke:#000000,stroke-width:1px,color:#ffffff
-    style Prof fill:#D2562B,stroke:#000000,stroke-width:1px,color:#ffffff
-    style Trust fill:#1B2A41,stroke:#000000,stroke-width:1px,color:#ffffff
-    style Perms fill:#2A6F77,stroke:#000000,stroke-width:1px,color:#ffffff
-    
 ```
 
 #### Attach Permissions to Group
@@ -523,15 +502,9 @@ aws iam attach-role-policy \
 %%{init: {'theme': 'base', 'look': 'classic', 'themeVariables': {'fontFamily': 'monospace'}}}%%
 
 graph TD
-    Role(["<strong>ec2-s3-read-role</strong>"]) -->|attached policy| Policy[/"<strong>AmazonS3ReadOnlyAccess</strong>"/]
-    Policy --> GET("Can GET/List<br>S3 objects")
-    Policy --> PUT("Cannot<br>PUT/DELETE")
-    
-    style Role fill:#5B8C5A,stroke:#000000,stroke-width:1px,font-size:14px,text-align:center,font-family:monospace,color:#ffffff
-    style Policy fill:#1B2A41,stroke:#000000,stroke-width:1px,font-size:14px,text-align:center,font-family:monospace,color:#ffffff
-    style PUT fill:#D2562B,stroke:#000000,stroke-width:1px,color:#ffffff
-    style GET fill:#2A6F77,stroke:#000000,stroke-width:1px,color:#ffffff
-    
+    Role@{ icon: "lab:role", label: "<strong>ec2-s3-read-role</strong>", pos: "b", h: 60 } -->|attached policy| Policy@{ icon: "lab:policy", label: "<strong>AmazonS3ReadOnlyAccess</strong>", pos: "b", h: 60 }
+    Policy --> GET@{ icon: "lab:ok", label: "Can GET/List<br>S3 objects", pos: "b", h: 60 }
+    Policy --> PUT@{ icon: "lab:fail", label: "Cannot<br>PUT/DELETE", pos: "b", h: 60 }
 ```
 
 #### Create an Instance Profile
@@ -586,15 +559,9 @@ aws iam add-role-to-instance-profile \
 %%{init: {'theme': 'base', 'look': 'classic', 'themeVariables': {'fontFamily': 'monospace'}}}%%
 
 graph TD
-    A("ec2-s3-instance-profile") --> B("ec2-s3-read-role")
-    B --> C[/"AmazonS3ReadOnlyAccess<br>Policy"/]
-    D(["EC2 Instance"]) -->|attached at launch| A
-    
-    style D fill:#5B8C5A,stroke:#000000,stroke-width:1px,color:#ffffff
-    style B fill:#1B2A41,stroke:#000000,stroke-width:1px,font-size:14px,text-align:center,font-family:monospace,color:#ffffff
-    style C fill:#D2562B,stroke:#000000,stroke-width:1px,color:#ffffff
-    style A fill:#2A6F77,stroke:#000000,stroke-width:1px,font-size:14px,text-align:center,font-family:monospace,color:#ffffff
-    
+    A@{ icon: "lab:profile", label: "ec2-s3-instance-profile", pos: "b", h: 60 } --> B@{ icon: "lab:role", label: "ec2-s3-read-role", pos: "b", h: 60 }
+    B --> C@{ icon: "lab:policy", label: "AmazonS3ReadOnlyAccess<br>Policy", pos: "b", h: 60 }
+    D@{ icon: "lab:ec2", label: "EC2 Instance", pos: "b", h: 60 } -->|attached at launch| A
 ```
 
 #### Launch EC2
@@ -714,21 +681,12 @@ In the **AWS Console**, we can see the EC2 instance is running:
 %%{init: {'theme': 'base', 'look': 'classic', 'themeVariables': {'fontFamily': 'monospace'}}}%%
 
 graph TD
-    Trust[/"trust-policy.json"/] --> Role("ec2-s3-read-role")
-    Role --"attached policy"--> C[/"AmazonS3ReadOnlyAccess"/]
-    Role --> Prof("ec2-s3-instance-profile")
-    Prof --> E["EC2 Instance:<br><strong>i-0069201f3688cec43</strong>"]
-    E --> F{{"Security Group:<br><strong>dev-sg</strong>"}}
-    E --> G("SSH Key:<br><strong>aws-dev</strong>")
-    
-
-    style Role fill:#1B2A41,stroke:#000000,stroke-width:1px,font-size:14px,text-align:center,font-family:monospace,color:#ffffff
-    style Prof fill:#2A6F77,stroke:#000000,stroke-width:1px,font-size:14px,text-align:center,font-family:monospace,color:#ffffff
-    style Trust fill:#5B8C5A,stroke:#000000,stroke-width:1px,font-size:14px,text-align:center,font-family:monospace,color:#ffffff
-    style E fill:#E8A33D,stroke:#000000,stroke-width:1px,color:#ffffff
-    style C fill:#5B8C5A,stroke:#000000,stroke-width:1px,color:#ffffff
-    style F fill:#D2562B,stroke:#000000,stroke-width:1px,color:#ffffff
-
+    Trust@{ icon: "lab:policy", label: "trust-policy.json", pos: "b", h: 60 } --> Role@{ icon: "lab:role", label: "ec2-s3-read-role", pos: "b", h: 60 }
+    Role --"attached policy"--> C@{ icon: "lab:policy", label: "AmazonS3ReadOnlyAccess", pos: "b", h: 60 }
+    Role --> Prof@{ icon: "lab:profile", label: "ec2-s3-instance-profile", pos: "b", h: 60 }
+    Prof --> E@{ icon: "lab:ec2", label: "EC2 Instance:<br><strong>i-0069201f3688cec43</strong>", pos: "b", h: 60 }
+    E --> F@{ icon: "lab:sg", label: "Security Group:<br><strong>dev-sg</strong>", pos: "b", h: 60 }
+    E --> G@{ icon: "lab:key", label: "SSH Key:<br><strong>aws-dev</strong>", pos: "b", h: 60 }
 ```
 
 This mirrors a GitHub Actions setup: scoped permissions, no long-lived secrets sitting around, minimal blast radius if compromised.

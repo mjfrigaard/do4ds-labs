@@ -190,21 +190,16 @@ As illustrated in the figure below, `model.R` loads the `duckdb` data, trains th
 
 graph LR
     subgraph Training["<strong>Model Training</strong>"]
-        ModelR("<strong>model.R</strong>")
-        DuckDB[("DuckDB <br> (as <strong>my-db.duckdb</strong>)")]
-        PinBoard[("Pin Board<br><strong>models/penguin_model/</strong>")]
+        ModelR@{ icon: "lab:r", label: "<strong>model.R</strong>", pos: "b", h: 60 }
+        DuckDB@{ icon: "lab:duckdb", label: "DuckDB <br> (as <strong>my-db.duckdb</strong>)", pos: "b", h: 60 }
+        PinBoard@{ icon: "lab:pin", label: "Pin Board<br><strong>models/penguin_model/</strong>", pos: "b", h: 60 }
 
         ModelR -->|"<em>loads data from</em>"| DuckDB
-        ModelR -->|"<em>trains lm() model</em>"| LM("Linear Model")
-        LM -->|"<em>wrapped by</em>"| Vetiver("Vetiver Model")
+        ModelR -->|"<em>trains lm() model</em>"| LM@{ icon: "lab:model", label: "Linear Model", pos: "b", h: 60 }
+        LM -->|"<em>wrapped by</em>"| Vetiver@{ icon: "lab:pkg", label: "Vetiver Model", pos: "b", h: 60 }
         Vetiver -->|"<em>saved to</em>"| PinBoard
     end
-    style Training fill:#fbf7ec,stroke:#5B8C5A,color:#1B2A41
-    style ModelR fill:#5B8C5A,stroke:#000000,stroke-width:1px,color:#ffffff
-    style DuckDB fill:#5B8C5A,stroke:#000000,stroke-width:1px,color:#ffffff
-    style LM fill:#D2562B,stroke:#000000,stroke-width:1px,color:#ffffff
-    style Vetiver fill:#D2562B,stroke:#000000,stroke-width:1px,color:#ffffff
-    style PinBoard fill:#2A6F77,stroke:#000000,stroke-width:1px,color:#ffffff
+    style Training fill:none,stroke:#999,stroke-width:1px
 ```
 
 After `model.R` runs, our `api/` folder contains the `models/` directory and the `duckdb` database file:
@@ -704,23 +699,19 @@ handle_predict <- function(body, response) { #<1>
 %%{init: {'theme': 'base', 'look': 'classic', 'themeVariables': {'fontFamily': 'monospace'}}}%%
 
 graph TB
-    JSON("JSON Body: <br>'{'bill_length_mm':45,...}'")
+    JSON@{ icon: "lab:json", label: "JSON Body: <br>'{'bill_length_mm':45,...}'", pos: "b", h: 60 }
 
-    JSON -->|"<em>parsed by plumber2</em>"| Body("R List:<br>list(bill_length_mm=45,...)")
+    JSON -->|"<em>parsed by plumber2</em>"| Body@{ icon: "lab:r", label: "R List:<br>list(bill_length_mm=45,...)", pos: "b", h: 60 }
 
-    Body -->|"<em>as.data.frame()</em>"| DF("Data Frame:<br>1 row × 3 columns")
+    Body -->|"<em>as.data.frame()</em>"| DF@{ icon: "lab:table", label: "Data Frame:<br>1 row × 3 columns", pos: "b", h: 60 }
 
     DF -->|"<em>prep_pred_data()</em>"| Factors("Proper Types:<br>numeric + factors")
 
     Factors -->|"<em>predict()</em>"| Result("Number:<br>4180.797")
 
-    Result -->|"<em>list()</em>"| Response("{'.pred':[4180.797]}")
-    style JSON fill:#5B8C5A,stroke:#000000,stroke-width:1px,color:#ffffff
-    style Body fill:#D2562B,stroke:#000000,stroke-width:1px,color:#ffffff
-    style DF fill:#D2562B,stroke:#000000,stroke-width:1px,color:#ffffff
+    Result -->|"<em>list()</em>"| Response@{ icon: "lab:json", label: "{'.pred':[4180.797]}", pos: "b", h: 60 }
     style Factors fill:#D2562B,stroke:#000000,stroke-width:1px,color:#ffffff
     style Result fill:#2A6F77,stroke:#000000,stroke-width:1px,color:#ffffff
-    style Response fill:#2A6F77,stroke:#000000,stroke-width:1px,color:#ffffff
 ```
 
 ```{bash}
@@ -837,33 +828,27 @@ handle_predict_validated <- function(body, response) {
 %%{init: {'theme': 'base', 'look': 'classic', 'themeVariables': {'fontFamily': 'monospace'}}}%%
 
 graph TD
-    Start(["Request<br>Received"])
+    Start@{ icon: "lab:msg", label: "Request<br>Received", pos: "b", h: 60 }
 
     Start --> Check1{All fields<br>present?}
-    Check1 -->|No| Error1("400: Missing fields")
+    Check1 -->|No| Error1@{ icon: "lab:fail", label: "400: Missing fields", pos: "b", h: 60 }
     Check1 -->|Yes| Check2{Species<br>valid?}
 
-    Check2 -->|No| Error2("400: Invalid species")
+    Check2 -->|No| Error2@{ icon: "lab:fail", label: "400: Invalid species", pos: "b", h: 60 }
     Check2 -->|Yes| Check3{Sex<br>valid?}
 
-    Check3 -->|No| Error3("400: Invalid sex")
+    Check3 -->|No| Error3@{ icon: "lab:fail", label: "400: Invalid sex", pos: "b", h: 60 }
     Check3 -->|Yes| Check4{Bill length<br>30-60mm?}
 
-    Check4 -->|No| Error4("400: Out of range")
+    Check4 -->|No| Error4@{ icon: "lab:fail", label: "400: Out of range", pos: "b", h: 60 }
     Check4 -->|Yes| Predict("Make Prediction")
 
-    Predict --> Success("Return prediction<br>with metadata")
-    style Start fill:#5B8C5A,stroke:#000000,stroke-width:1px,color:#ffffff
+    Predict --> Success@{ icon: "lab:ok", label: "Return prediction<br>with metadata", pos: "b", h: 60 }
     style Check1 fill:#485466,stroke:#000000,stroke-width:1px,color:#ffffff
     style Check2 fill:#485466,stroke:#000000,stroke-width:1px,color:#ffffff
     style Check3 fill:#485466,stroke:#000000,stroke-width:1px,color:#ffffff
     style Check4 fill:#485466,stroke:#000000,stroke-width:1px,color:#ffffff
-    style Error1 fill:#D2562B,stroke:#000000,stroke-width:1px,color:#ffffff
-    style Error2 fill:#D2562B,stroke:#000000,stroke-width:1px,color:#ffffff
-    style Error3 fill:#D2562B,stroke:#000000,stroke-width:1px,color:#ffffff
-    style Error4 fill:#D2562B,stroke:#000000,stroke-width:1px,color:#ffffff
     style Predict fill:#5B8C5A,stroke:#000000,stroke-width:1px,color:#ffffff
-    style Success fill:#2A6F77,stroke:#000000,stroke-width:1px,color:#ffffff
 ```
 
 An invalid `species` value returns a 400 error with the valid options:
@@ -1214,13 +1199,12 @@ graph TD
     MethObj("req_method('POST')") -->|"sets verb"| BodyObj
     BodyObj("req_body_json(data)") -->|"attaches body"| PerfObj
     PerfObj("req_perform()") -->|"sends request"| RespObj
-    RespObj("resp_body_json()") -->|"parses response"| Result("R list")
+    RespObj("resp_body_json()") -->|"parses response"| Result@{ icon: "lab:r", label: "R list", pos: "b", h: 60 }
     style ReqObj fill:#5B8C5A,stroke:#000000,stroke-width:1px,color:#ffffff
     style MethObj fill:#D2562B,stroke:#000000,stroke-width:1px,color:#ffffff
     style BodyObj fill:#D2562B,stroke:#000000,stroke-width:1px,color:#ffffff
     style PerfObj fill:#D2562B,stroke:#000000,stroke-width:1px,color:#ffffff
     style RespObj fill:#D2562B,stroke:#000000,stroke-width:1px,color:#ffffff
-    style Result fill:#2A6F77,stroke:#000000,stroke-width:1px,color:#ffffff
 ```
 
 ### Outputs

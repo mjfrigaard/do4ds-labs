@@ -37,23 +37,17 @@ The three services stay where they are, on `127.0.0.1`. `nginx` still accepts ev
 %%{init: {'theme': 'base', 'themeVariables': {'fontFamily': 'monospace', 'fontSize':'15px'}, 'flowchart': {'wrappingWidth': 320}}}%%
 
 flowchart TD
-    Browser(["<strong>Browser</strong><br/>ds.example.com"])
-    LE(["<strong>Let's Encrypt</strong><br/><em>checks that we<br/>control the name</em>"])
-    P80("<strong>nginx, port 80</strong><br/><em>open to everyone</em>")
-    P443("<strong>nginx, port 443</strong><br/><em>open to our IP,<br/>holds the certificate</em>")
-    Apps("<strong>Services on 127.0.0.1</strong><br/>/rstudio/ /jupyter/ /trajectory/")
+    Browser@{ icon: "lab:browser", label: "<strong>Browser</strong><br/>ds.example.com", pos: "b", h: 60 }
+    LE@{ icon: "lab:letsencrypt", label: "<strong>Let's Encrypt</strong><br/><em>checks that we<br/>control the name</em>", pos: "b", h: 60 }
+    P80@{ icon: "lab:http", label: "<strong>nginx, port 80</strong><br/><em>open to everyone</em>", pos: "b", h: 60 }
+    P443@{ icon: "lab:https", label: "<strong>nginx, port 443</strong><br/><em>open to our IP,<br/>holds the certificate</em>", pos: "b", h: 60 }
+    Apps@{ icon: "lab:services", label: "<strong>Services on 127.0.0.1</strong><br/>/rstudio/ /jupyter/ /trajectory/", pos: "b", h: 60 }
 
     LE --"<em>asks for a<br/>challenge file</em>"--> P80
     Browser --"<em>http://</em>"--> P80
     P80 --"<em>301 redirect</em>"--> P443
     Browser --"<em>https://</em>"--> P443
     P443 --"<em>plain HTTP inside<br/>the instance</em>"--> Apps
-
-    style Browser fill:#E8A33D,stroke:#000,stroke-width:1px,color:#000
-    style LE fill:#E8A33D,stroke:#000,stroke-width:1px,color:#000
-    style P80 fill:#D2562B,stroke:#fff,stroke-width:1px,color:#fff
-    style P443 fill:#5B8C5A,stroke:#fff,stroke-width:1px,color:#fff
-    style Apps fill:#1B2A41,stroke:#fff,stroke-width:1px,color:#fff
 ```
 
 The certificate comes from [Let's Encrypt](https://letsencrypt.org/), a free certificate authority. Before it signs anything, it checks that we control `ds.example.com`. It asks us to put a file on the server, then requests that file from `http://ds.example.com/.well-known/acme-challenge/`. `certbot` handles our side of the exchange.

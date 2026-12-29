@@ -33,20 +33,13 @@ In this section I'll cover connecting GitHub to AWS with OpenID Connect (OIDC) a
 %%{init: {'theme': 'base', 'look': 'classic', 'themeVariables': {'fontFamily': 'monospace'}}}%%
 
 graph TD
-    Push(["<strong>Developer</strong><br/><em>Pushes to branch</em>"]) 
-    GHA["<strong>GitHub Actions</strong>"]
+    Push@{ icon: "lab:user", label: "<strong>Developer</strong><br/><em>Pushes to branch</em>", pos: "b", h: 60 } 
+    GHA@{ icon: "lab:gha", label: "<strong>GitHub Actions</strong>", pos: "b", h: 60 }
     Push --Triggers--> GHA
-    GHA --> Auth("<strong>Assume IAM Role</strong><br><em>(OIDC)</em>")
-    Auth --"Build Models"--> Build("<strong>Vetiver Models</strong><br/><em>(py_model.qmd, <br>r_model.qmd)</em>")
-    Build --"Upload to"--> S3[("<strong>S3</strong><br/><em>(using pins)</em>")]
-    S3 --> Success(["Models<br/>Published"])
-
-    style Push fill:#5B8C5A,stroke:#000000,stroke-width:1px,color:#ffffff
-    style GHA fill:#E8A33D,stroke:#000000,stroke-width:1px,color:#ffffff
-    style Build fill:#1B2A41,stroke:#000000,stroke-width:1px,color:#ffffff
-    style Auth fill:#2A6F77,stroke:#000000,stroke-width:1px,color:#ffffff
-    style S3 fill:#D2562B,stroke:#000000,stroke-width:1px,color:#ffffff
-    style Success fill:#5B8C5A,stroke:#000000,stroke-width:1px,color:#ffffff
+    GHA --> Auth@{ icon: "lab:role", label: "<strong>Assume IAM Role</strong><br><em>(OIDC)</em>", pos: "b", h: 60 }
+    Auth --"Build Models"--> Build@{ icon: "lab:model", label: "<strong>Vetiver Models</strong><br/><em>(py_model.qmd, <br>r_model.qmd)</em>", pos: "b", h: 60 }
+    Build --"Upload to"--> S3@{ icon: "lab:s3", label: "<strong>S3</strong><br/><em>(using pins)</em>", pos: "b", h: 60 }
+    S3 --> Success@{ icon: "lab:ok", label: "Models<br/>Published", pos: "b", h: 60 }
 ```
 
 ## Automating Model Deployment with GitHub Actions
@@ -62,25 +55,18 @@ OIDC avoids storing a key at all. Each workflow run asks GitHub for a signed tok
 %%{init: {'theme': 'base', 'look': 'classic', 'themeVariables': {'fontFamily': 'monospace'}}}%%
 
 graph TD
-    Run(["<strong>Workflow Run</strong><br/><em>(lab07-s3)</em>"])
-    Token("<strong>GitHub OIDC Token</strong><br/><em>repo + branch</em>")
-    STS("<strong>AWS STS</strong><br/><em>checks trust policy</em>")
-    Role("<strong>gha-s3-publish-role</strong>")
-    Creds("Temporary AWS<br/>Credentials (1 hour)")
-    Access[("Access to S3")]
+    Run@{ icon: "lab:gha", label: "<strong>Workflow Run</strong><br/><em>(lab07-s3)</em>", pos: "b", h: 60 }
+    Token@{ icon: "lab:ticket", label: "<strong>GitHub OIDC Token</strong><br/><em>repo + branch</em>", pos: "b", h: 60 }
+    STS@{ icon: "lab:aws", label: "<strong>AWS STS</strong><br/><em>checks trust policy</em>", pos: "b", h: 60 }
+    Role@{ icon: "lab:role", label: "<strong>gha-s3-publish-role</strong>", pos: "b", h: 60 }
+    Creds@{ icon: "lab:key", label: "Temporary AWS<br/>Credentials (1 hour)", pos: "b", h: 60 }
+    Access@{ icon: "lab:s3", label: "Access to S3", pos: "b", h: 60 }
 
     Run --"requests"--> Token
     Token --"AssumeRoleWithWebIdentity"--> STS
     STS --> Role
     Role --> Creds
     Creds --> Access
-
-    style Run fill:#E8A33D,stroke:#000000,stroke-width:1px,color:#ffffff
-    style Token fill:#1B2A41,stroke:#000000,stroke-width:1px,color:#ffffff
-    style STS fill:#2A6F77,stroke:#000000,stroke-width:1px,color:#ffffff
-    style Role fill:#D2562B,stroke:#000000,stroke-width:1px,color:#ffffff
-    style Creds fill:#2A6F77,stroke:#000000,stroke-width:1px,color:#ffffff
-    style Access fill:#5B8C5A,stroke:#000000,stroke-width:1px,color:#ffffff
 ```
 
 Setting this up takes three steps in AWS (an identity provider, a role, and a permissions policy) and two repository variables. The AWS commands use the `dev-deploy` profile, which has `IAMFullAccess` from [Stand up an EC2 instance](aws-ec2.qmd).

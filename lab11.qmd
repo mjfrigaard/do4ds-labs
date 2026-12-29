@@ -94,10 +94,10 @@ flowchart TD
     Job(["One job"])
     Split{"Can the job split into<br>independent pieces?"}
     subgraph Many["<strong>Four cores</strong>"]
-        C1("Core 1")
-        C2("Core 2")
-        C3("Core 3")
-        C4("Core 4")
+        C1@{ icon: "lab:cpu", label: "Core 1", pos: "b", h: 60 }
+        C2@{ icon: "lab:cpu", label: "Core 2", pos: "b", h: 60 }
+        C3@{ icon: "lab:cpu", label: "Core 3", pos: "b", h: 60 }
+        C4@{ icon: "lab:cpu", label: "Core 4", pos: "b", h: 60 }
     end
     One("One core does all the work<br>while the others sit idle")
     Join(["Combine the results"])
@@ -105,6 +105,8 @@ flowchart TD
     Split -->|"Yes"| C1 & C2 & C3 & C4
     C1 & C2 & C3 & C4 --> Join
     Split -->|"No"| One
+
+    style Many fill:none,stroke:#999,stroke-width:1px
 ```
 
 Most R and Python code runs on a single core unless we tell it otherwise (with packages like [`{future}` in R](https://future.futureverse.org/) or [`multiprocessing` in Python](https://docs.python.org/3/library/multiprocessing.html)). **If each step depends on the result of the step before it, the extra cores have nothing to do. This is why faster cores often help more than more cores.**
@@ -141,10 +143,10 @@ Parallel work has a RAM cost, too. Each worker process usually gets its own copy
 %%{init: {'theme': 'base', 'themeVariables': {'fontFamily': 'monospace', 'fontSize':'13px'}}}%%
 
 flowchart TD
-    Load(["Load a dataset"])
+    Load@{ icon: "lab:table", label: "Load a dataset", pos: "b", h: 60 }
     Fit{"Does it fit<br>in RAM?"}
-    Work("The analysis runs")
-    Crash(["The session crashes"])
+    Work@{ icon: "lab:ok", label: "The analysis runs", pos: "b", h: 60 }
+    Crash@{ icon: "lab:fail", label: "The session crashes", pos: "b", h: 60 }
     Load --> Fit
     Fit -->|"Yes"| Work
     Fit -->|"No"| Crash
@@ -180,15 +182,19 @@ Comparing these numbers to the file size on disk shows how close a dataset is to
 
 flowchart TD
     subgraph Proc["<strong>Runs the code</strong>"]
-        Cpu("CPU")
+        Cpu@{ icon: "lab:cpu", label: "CPU", pos: "b", h: 60 }
     end
     subgraph Mem["<strong>Fast, small, temporary</strong>"]
-        Ram[("RAM")]
+        Ram@{ icon: "lab:ram", label: "RAM", pos: "b", h: 60 }
     end
     subgraph Disk["<strong>Slower, large, permanent</strong>"]
-        Store[("Storage")]
+        Store@{ icon: "lab:disk", label: "Storage", pos: "b", h: 60 }
     end
     Proc <--> Mem <--> Disk
+
+    style Disk fill:none,stroke:#999,stroke-width:1px
+    style Mem fill:none,stroke:#999,stroke-width:1px
+    style Proc fill:none,stroke:#999,stroke-width:1px
 ```
 
 Because storage is slower, the computer copies data into RAM before the CPU works on it. On an EC2 instance, storage is an [Elastic Block Store (EBS)](https://docs.aws.amazon.com/ebs/latest/userguide/what-is-ebs.html) volume attached to the server. We can make the volume bigger without changing the instance type.
@@ -218,19 +224,20 @@ A [graphics processing unit (GPU)](https://en.wikipedia.org/wiki/Graphics_proces
 flowchart TD
     subgraph Cpu["<strong>CPU: a few strong cores</strong>"]
         direction LR
-        c1("core") ~~~ c2("core") ~~~ c3("core") ~~~ c4("core")
+        c1@{ icon: "lab:cpu", label: "core", pos: "b", h: 60 } ~~~ c2@{ icon: "lab:cpu", label: "core", pos: "b", h: 60 } ~~~ c3@{ icon: "lab:cpu", label: "core", pos: "b", h: 60 } ~~~ c4@{ icon: "lab:cpu", label: "core", pos: "b", h: 60 }
     end
     subgraph Gpu["<strong>GPU: many small cores</strong>"]
         direction LR
-        g0("core") ~~~ g1("core") ~~~ g2("core") ~~~ g3("core") ~~~ g4("core") ~~~ g5("core")
-        g6("core") ~~~ g7("core") ~~~ g8("core") ~~~ g9("core") ~~~ g10("core") ~~~ g11("core")
-        g12("core") ~~~ g13("core") ~~~ g14("core") ~~~ g15("core") ~~~ g16("core") ~~~ g17("core")
+        g0@{ icon: "lab:gpu", label: "core", pos: "b", h: 60 } ~~~ g1@{ icon: "lab:gpu", label: "core", pos: "b", h: 60 } ~~~ g2@{ icon: "lab:gpu", label: "core", pos: "b", h: 60 } ~~~ g3@{ icon: "lab:gpu", label: "core", pos: "b", h: 60 } ~~~ g4@{ icon: "lab:gpu", label: "core", pos: "b", h: 60 } ~~~ g5@{ icon: "lab:gpu", label: "core", pos: "b", h: 60 }
+        g6@{ icon: "lab:gpu", label: "core", pos: "b", h: 60 } ~~~ g7@{ icon: "lab:gpu", label: "core", pos: "b", h: 60 } ~~~ g8@{ icon: "lab:gpu", label: "core", pos: "b", h: 60 } ~~~ g9@{ icon: "lab:gpu", label: "core", pos: "b", h: 60 } ~~~ g10@{ icon: "lab:gpu", label: "core", pos: "b", h: 60 } ~~~ g11@{ icon: "lab:gpu", label: "core", pos: "b", h: 60 }
+        g12@{ icon: "lab:gpu", label: "core", pos: "b", h: 60 } ~~~ g13@{ icon: "lab:gpu", label: "core", pos: "b", h: 60 } ~~~ g14@{ icon: "lab:gpu", label: "core", pos: "b", h: 60 } ~~~ g15@{ icon: "lab:gpu", label: "core", pos: "b", h: 60 } ~~~ g16@{ icon: "lab:gpu", label: "core", pos: "b", h: 60 } ~~~ g17@{ icon: "lab:gpu", label: "core", pos: "b", h: 60 }
     end
     Cpu ~~~ Gpu
     classDef big font-size:18px
     classDef small font-size:12px
-    class c1,c2,c3,c4 big
-    class g0,g1,g2,g3,g4,g5,g6,g7,g8,g9,g10,g11,g12,g13,g14,g15,g16,g17 small
+
+    style Cpu fill:none,stroke:#999,stroke-width:1px
+    style Gpu fill:none,stroke:#999,stroke-width:1px
 ```
 
 GPUs come with three catches:
@@ -335,11 +342,11 @@ The order to try things in looks like this:
 
 flowchart TD
     Job(["<strong>Training takes 26 hours</strong>"])
-    Fast("Faster CPU cores<br/><em>C family instance</em>")
+    Fast@{ icon: "lab:cpu", label: "Faster CPU cores<br/><em>C family instance</em>", pos: "b", h: 60 }
     Check{"Fits in a day?"}
     Par{"Highly parallel model?<br/><em>deep learning, trees</em>"}
-    GPU("GPU instance<br/><em>P family, set in the code</em>")
-    Done(["<strong>Retrain daily</strong>"])
+    GPU@{ icon: "lab:gpu", label: "GPU instance<br/><em>P family, set in the code</em>", pos: "b", h: 60 }
+    Done@{ icon: "lab:ok", label: "<strong>Retrain daily</strong>", pos: "b", h: 60 }
     Rethink("Rethink the job<br/><em>less data, fewer features</em>")
 
     Job --> Fast --> Check
@@ -349,12 +356,9 @@ flowchart TD
     Par --"no"--> Rethink
 
     style Job fill:#D2562B,stroke:#fff,stroke-width:2px,color:#fff
-    style Fast fill:#2A6F77,stroke:#fff,stroke-width:1px,color:#fff
     style Check fill:#E8A33D,stroke:#000,stroke-width:1px,color:#000
     style Par fill:#E8A33D,stroke:#000,stroke-width:1px,color:#000
-    style GPU fill:#5B8C5A,stroke:#fff,stroke-width:1px,color:#fff
     style Rethink fill:#666,stroke:#999,stroke-width:1px,color:#fff
-    style Done fill:#1B2A41,stroke:#fff,stroke-width:2px,color:#fff
 ```
 
 > "3. *You design a visualization using the `{matplotlib}` package and want to create one version of the visualization for each US state. You could do it in a loop, but it would be faster to parallelize the plot creation. Right now, you're running on a `t2.small` with 1 CPU.*"
@@ -466,14 +470,13 @@ flowchart TD
     Ps("<code>ps aux</code><br/><em>every process, one per line</em>")
     G1("<code>grep jupyterhub</code><br/><em>only lines mentioning jupyterhub</em>")
     G2("<code>grep alexkgold</code><br/><em>only lines owned by alexkgold</em>")
-    Out[/"JupyterHub processes owned by alexkgold"/]
+    Out@{ icon: "lab:doc", label: "JupyterHub processes owned by alexkgold", pos: "b", h: 60 }
 
     Ps -->|"pipe"| G1 -->|"pipe"| G2 --> Out
 
     style Ps fill:#2A6F77,stroke:#fff,stroke-width:1px,color:#fff
     style G1 fill:#2A6F77,stroke:#fff,stroke-width:1px,color:#fff
     style G2 fill:#2A6F77,stroke:#fff,stroke-width:1px,color:#fff
-    style Out fill:#E8A33D,stroke:#000,stroke-width:1px,color:#000
 ```
 
 `ps -u alexkgold` lists only that user's processes, so `ps -u alexkgold | grep jupyterhub` gets to the same place. Our instance doesn't run JupyterHub, but the same pattern finds the app from [Installing a Real Application](install-real-app.qmd), which runs as its service account:
@@ -556,19 +559,17 @@ Each stage of the pipeline narrows the list:
 %%{init: {'theme': 'base', 'themeVariables': {'fontFamily': 'monospace', 'fontSize':'13px'}}}%%
 
 flowchart TD
-    Home[("<strong>/home</strong>")]
+    Home@{ icon: "lab:home", label: "<strong>/home</strong>", pos: "b", h: 60 }
     Du("<code>sudo du -ah</code><br/><em>size of every file and folder</em>")
     Sort("<code>sort -rh</code><br/><em>biggest first, reads K, M, G</em>")
     Head("<code>head -n 20</code><br/><em>keep the top 20</em>")
-    Out[/"Top 20 files and folders"/]
+    Out@{ icon: "lab:doc", label: "Top 20 files and folders", pos: "b", h: 60 }
 
     Home --> Du --> Sort --> Head --> Out
 
-    style Home fill:#666,stroke:#999,stroke-width:1px,color:#fff
     style Du fill:#2A6F77,stroke:#fff,stroke-width:1px,color:#fff
     style Sort fill:#2A6F77,stroke:#fff,stroke-width:1px,color:#fff
     style Head fill:#2A6F77,stroke:#fff,stroke-width:1px,color:#fff
-    style Out fill:#E8A33D,stroke:#000,stroke-width:1px,color:#000
 ```
 
 ## Recap
