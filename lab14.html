@@ -80,6 +80,10 @@ ul.task-list li input[type="checkbox"] {
     "search-label": "Search"
   }
 }</script>
+<meta name="mermaid-theme" content="default">
+<script src="site_libs/quarto-diagram/mermaid.min.js"></script>
+<script src="site_libs/quarto-diagram/mermaid-init.js"></script>
+<link href="site_libs/quarto-diagram/mermaid.css" rel="stylesheet">
 
 
 </head>
@@ -664,8 +668,24 @@ ul.task-list li input[type="checkbox"] {
 </nav>
 <div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
 <!-- margin-sidebar -->
-    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar zindex-bottom">
-        
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active" data-toc-expanded="99">
+    <h2 id="toc-title">Contents</h2>
+   
+  <ul>
+  <li><a href="#comprehension-questions" id="toc-comprehension-questions" class="nav-link active" data-scroll-target="#comprehension-questions">Comprehension questions</a>
+  <ul>
+  <li><a href="#the-two-risks-of-plain-http" id="toc-the-two-risks-of-plain-http" class="nav-link" data-scroll-target="#the-two-risks-of-plain-http">The two risks of plain HTTP</a></li>
+  <li><a href="#mental-map-how-ssl-secures-web-traffic" id="toc-mental-map-how-ssl-secures-web-traffic" class="nav-link" data-scroll-target="#mental-map-how-ssl-secures-web-traffic">Mental map: how SSL secures web traffic</a>
+  <ul class="collapse">
+  <li><a href="#the-pieces" id="toc-the-pieces" class="nav-link" data-scroll-target="#the-pieces">The pieces</a></li>
+  <li><a href="#the-sequence" id="toc-the-sequence" class="nav-link" data-scroll-target="#the-sequence">The sequence</a></li>
+  <li><a href="#on-posit-services" id="toc-on-posit-services" class="nav-link" data-scroll-target="#on-posit-services">On Posit services</a></li>
+  </ul></li>
+  </ul></li>
+  <li><a href="#recap" id="toc-recap" class="nav-link" data-scroll-target="#recap">Recap</a></li>
+  </ul>
+</nav>
     </div>
 <!-- main -->
 <main class="content" id="quarto-document-content" tabindex="-1">
@@ -696,26 +716,250 @@ ul.task-list li input[type="checkbox"] {
 </header>
 
 
-<div class="callout callout-style-default callout-warning no-icon callout-titled">
-<div class="callout-header d-flex align-content-center" data-bs-toggle="collapse" data-bs-target=".callout-1-contents" aria-controls="callout-1" aria-expanded="true" aria-label="Toggle callout">
-<div class="callout-icon-container">
-<i class="callout-icon no-icon"></i>
+<p>This lab answers the comprehension questions from <a href="https://do4ds.com/chapters/sec2/2-8-ssl.html">Chapter 14</a> of DO4DS (SSL/TLS and HTTPS). In <a href="./configure-dns.html">Configure DNS</a>, we gave our server a name. That let us open RStudio, Jupyter, and our app (<code>baseball-trajectory</code>) in the browser, but the connection wasn’t secure (i.e., it used <code>http://</code>, not <code>https://</code>). SSL/TLS is how we make these connections secure.</p>
+<p>We do the hands on part in <a href="./configure-ssl.html">Configure SSL</a>.</p>
+<section id="comprehension-questions" class="level2">
+<h2 class="anchored" data-anchor-id="comprehension-questions">Comprehension questions</h2>
+<section id="the-two-risks-of-plain-http" class="level3">
+<h3 class="anchored" data-anchor-id="the-two-risks-of-plain-http">The two risks of plain HTTP</h3>
+<blockquote class="blockquote">
+<p>“<em>1. What are the two risks of using plain HTTP, and how does HTTPS mitigate them?</em>”</p>
+</blockquote>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Risk</th>
+<th>What can happen</th>
+<th>How HTTPS mitigates it</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>Impersonation</strong>: you can’t verify who you’re talking to</td>
+<td>An attacker poses as your Workbench or Connect server and collects credentials</td>
+<td><strong>Authentication:</strong> the server presents a certificate signed by a trusted certificate authority (CA) and proves it holds the matching private key</td>
+</tr>
+<tr class="even">
+<td><strong>Interception</strong>: traffic travels in plain text</td>
+<td>Anyone on the network path can read or alter passwords, session cookies, API keys, and data</td>
+<td><strong>Encryption and integrity checks:</strong> intercepted traffic is unreadable, and tampering is detected</td>
+</tr>
+</tbody>
+</table>
+<div class="cell" data-fig-width="7" data-layout-align="center">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">%%{init: {'theme': 'base', 'themeVariables': {'fontFamily': 'monospace', 'fontSize':'15px'}, 'flowchart': {'wrappingWidth': 320}}}%%
+
+flowchart TD
+    subgraph SecureHttps["&lt;strong&gt;HTTPS&lt;/strong&gt;"]
+        direction TB
+        TlsUser(["&lt;strong&gt;Browser&lt;/strong&gt;"])
+        TlsSnoop("&lt;strong&gt;Attacker&lt;/strong&gt;&lt;br/&gt;&lt;em&gt;sees only ciphertext&lt;/em&gt;")
+        TlsServer("&lt;strong&gt;Server&lt;/strong&gt;&lt;br/&gt;&lt;em&gt;identity verified&lt;/em&gt;")
+        TlsUser --"&lt;em&gt;x9f3kQ2...&lt;/em&gt;"--&gt; TlsSnoop --&gt; TlsServer
+    end
+    subgraph PlainHttp["&lt;strong&gt;HTTP&lt;/strong&gt;"]
+        direction TB
+        HttpUser(["&lt;strong&gt;Browser&lt;/strong&gt;"])
+        HttpSnoop("&lt;strong&gt;Attacker&lt;/strong&gt;&lt;br/&gt;&lt;em&gt;reads or alters it&lt;/em&gt;")
+        HttpServer("&lt;strong&gt;Server&lt;/strong&gt;&lt;br/&gt;&lt;em&gt;real or fake?&lt;/em&gt;")
+        HttpUser --"&lt;em&gt;password=hunter2&lt;/em&gt;"--&gt; HttpSnoop --&gt; HttpServer
+    end
+
+    style PlainHttp fill:none,stroke:#999
+    style SecureHttps fill:none,stroke:#999
+    style HttpUser fill:#E8A33D,stroke:#000,color:#000
+    style TlsUser fill:#E8A33D,stroke:#000,color:#000
+    style HttpSnoop fill:#D2562B,stroke:#fff,color:#fff
+    style TlsSnoop fill:#D2562B,stroke:#fff,color:#fff
+    style HttpServer fill:#1B2A41,stroke:#fff,color:#fff
+    style TlsServer fill:#5B8C5A,stroke:#fff,color:#fff
+</pre>
 </div>
-<div class="callout-title-container flex-fill">
-<span class="screen-reader-only">Warning</span><span style="font-weight: bold; font-size: 1.25em;">Caution</span>
-</div>
-<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
-</div>
-<div id="callout-1" class="callout-1-contents callout-collapse collapse show">
-<div class="callout-body-container callout-body">
-<div style="font-size: 1.00em; color: var(--callout-body-color, #282b2d);">
-<p>This chapter is under review. Thank you for your patience.</p>
+<p></p><figcaption> HTTP vs.&nbsp;HTTPS</figcaption> </figure><p></p>
 </div>
 </div>
 </div>
+<p>HTTPS proves you reached the domain named in the certificate and protects data <strong>in transit</strong>. It doesn’t prove the site is trustworthy, protect data at rest, or hide which server you’re connecting to.</p>
+</section>
+<section id="mental-map-how-ssl-secures-web-traffic" class="level3">
+<h3 class="anchored" data-anchor-id="mental-map-how-ssl-secures-web-traffic">Mental map: how SSL secures web traffic</h3>
+<blockquote class="blockquote">
+<p>“<em>2. Write down a mental map of how SSL secures your web traffic. Include the following: public certificate, private certificate, certificate authority, encrypted traffic, port 80, port 443.</em>”</p>
+</blockquote>
+<p>SSL’s modern version is called <strong>TLS</strong>, though people still say “SSL”.</p>
+<section id="the-pieces" class="level4">
+<h4 class="anchored" data-anchor-id="the-pieces">The pieces</h4>
+<div class="cell" data-fig-width="7" data-layout-align="center">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">%%{init: {'theme': 'base', 'themeVariables': {'fontFamily': 'monospace', 'fontSize':'15px'}, 'flowchart': {'wrappingWidth': 320}}}%%
+
+flowchart TD
+    CertAuth["&lt;strong&gt;Certificate authority&lt;/strong&gt;"]
+    PubCert("&lt;strong&gt;Public certificate&lt;/strong&gt;&lt;br/&gt;&lt;em&gt;domain, public key,&lt;br/&gt;CA signature&lt;/em&gt;")
+    PrivKey("&lt;strong&gt;Private certificate&lt;/strong&gt;&lt;br/&gt;&lt;em&gt;the private key, never&lt;br/&gt;leaves the server&lt;/em&gt;")
+    TrustStore[("&lt;strong&gt;Trusted CA list&lt;/strong&gt;&lt;br/&gt;&lt;em&gt;OS or browser&lt;/em&gt;")]
+    UserBrowser(["&lt;strong&gt;Browser&lt;/strong&gt;&lt;br/&gt;&lt;em&gt;checks the CA signature,&lt;br/&gt;domain, expiry, and proof&lt;/em&gt;"])
+    EncTraffic("&lt;strong&gt;Encrypted traffic on port 443&lt;/strong&gt;&lt;br/&gt;&lt;em&gt;uses temporary session keys&lt;/em&gt;")
+
+    CertAuth --"&lt;em&gt;checks domain&lt;br/&gt;and signs&lt;/em&gt;"--&gt; PubCert
+    PubCert &lt;-.-&gt;|"&lt;em&gt;key pair&lt;/em&gt;"| PrivKey
+    TrustStore --"&lt;em&gt;CAs to trust&lt;/em&gt;"--&gt; UserBrowser
+    PubCert --"&lt;em&gt;sent to every&lt;br/&gt;visitor&lt;/em&gt;"--&gt; UserBrowser
+    PrivKey --"&lt;em&gt;signs the&lt;br/&gt;proof&lt;/em&gt;"--&gt; UserBrowser
+    UserBrowser --"&lt;em&gt;identity verified&lt;/em&gt;"--&gt; EncTraffic
+
+    style CertAuth fill:#2A6F77,stroke:#fff,color:#fff
+    style TrustStore fill:#2A6F77,stroke:#fff,color:#fff
+    style PubCert fill:#5B8C5A,stroke:#fff,color:#fff
+    style PrivKey fill:#D2562B,stroke:#fff,color:#fff
+    style UserBrowser fill:#E8A33D,stroke:#000,color:#000
+    style EncTraffic fill:#1B2A41,stroke:#fff,color:#fff
+</pre>
 </div>
+<p></p><figcaption> Certificates</figcaption> </figure><p></p>
+</div>
+</div>
+</div>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Term</th>
+<th>Role</th>
+<th>Analogy</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>Public certificate</strong></td>
+<td>Shared with everyone; binds a domain to a public key</td>
+<td>Passport</td>
+</tr>
+<tr class="even">
+<td><strong>Private certificate</strong></td>
+<td>More accurately, the <strong>private key</strong>; a secret that proves the server owns the public certificate</td>
+<td>The face matching the passport photo</td>
+</tr>
+<tr class="odd">
+<td><strong>Certificate authority</strong></td>
+<td>Trusted third party that verifies domain control and signs the certificate</td>
+<td>Passport office</td>
+</tr>
+<tr class="even">
+<td><strong>Encrypted traffic</strong></td>
+<td>Data scrambled with temporary keys known only to the browser and server</td>
+<td>Sealed, tamper-evident envelope</td>
+</tr>
+<tr class="odd">
+<td><strong>Port 80</strong></td>
+<td>Default for HTTP (unencrypted); best used only to redirect to 443 and answer the Let’s Encrypt check</td>
+<td>Front door with a “use the secure entrance” sign</td>
+</tr>
+<tr class="even">
+<td><strong>Port 443</strong></td>
+<td>Default for HTTPS (encrypted)</td>
+<td>Secure entrance</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="the-sequence" class="level4">
+<h4 class="anchored" data-anchor-id="the-sequence">The sequence</h4>
+<div class="cell" data-fig-width="7" data-layout-align="center">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">%%{init: {'theme': 'base', 'themeVariables': {'fontFamily': 'monospace', 'fontSize':'15px'}, 'sequence': {'width': 220, 'actorMargin': 110}}}%%
+
+sequenceDiagram
+    participant UserBrowser as Browser
+    participant WebServer as Server
+    UserBrowser-&gt;&gt;WebServer: HTTP request (port 80)
+    WebServer--&gt;&gt;UserBrowser: Redirect to https:// (port 443)
+    UserBrowser-&gt;&gt;WebServer: Start TLS handshake (port 443)
+    Note over UserBrowser,WebServer: Both derive the same session keys
+    WebServer--&gt;&gt;UserBrowser: Public certificate&lt;br/&gt;and signed proof
+    Note over UserBrowser: Check CA signature,&lt;br/&gt;domain, expiry,&lt;br/&gt;and signed proof
+    UserBrowser-&gt;&gt;WebServer: Encrypted request
+    WebServer--&gt;&gt;UserBrowser: Encrypted response
+</pre>
+</div>
+<p></p><figcaption> The Sequence</figcaption> </figure><p></p>
+</div>
+</div>
+</div>
+<p><strong>A common misconception</strong> is that the certificate’s keys encrypt all your traffic. In modern TLS, they prove the server’s <strong>identity</strong>. The browser and server agree on temporary <strong>session keys</strong> during the handshake, and those keys encrypt the traffic.</p>
+</section>
+<section id="on-posit-services" class="level4">
+<h4 class="anchored" data-anchor-id="on-posit-services">On Posit services</h4>
+<p>The free RStudio Server we installed has no SSL settings of its own, which is one reason we handle TLS in <code>nginx</code>. Posit’s commercial products can hold the certificate themselves:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Piece</th>
+<th>Workbench (<code>rserver.conf</code>)</th>
+<th>Connect (<code>rstudio-connect.gcfg</code>)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Public certificate</td>
+<td><code>ssl-certificate</code></td>
+<td><code>Certificate</code> under <code>[HTTPS]</code></td>
+</tr>
+<tr class="even">
+<td>Private key</td>
+<td><code>ssl-certificate-key</code></td>
+<td><code>Key</code> under <code>[HTTPS]</code></td>
+</tr>
+<tr class="odd">
+<td>Port 443</td>
+<td><code>ssl-enabled=1</code></td>
+<td><code>Listen = :443</code> under <code>[HTTPS]</code></td>
+</tr>
+<tr class="even">
+<td>Port 80 redirect</td>
+<td><code>ssl-redirect-http=1</code> (the default)</td>
+<td><code>Listen = :80</code> under <code>[HTTPRedirect]</code></td>
+</tr>
+</tbody>
+</table>
+<p>If a load balancer or reverse proxy handles TLS instead, the certificate and key live there. Traffic from the proxy to the Posit server is then plain HTTP unless you encrypt that hop too.</p>
+</section>
+</section>
+</section>
+<section id="recap" class="level2">
+<h2 class="anchored" data-anchor-id="recap">Recap</h2>
+<p>The CA vouches for the public certificate, and the private key proves the server owns it. The browser and server create session keys to encrypt the traffic on port 443. Port 80 just redirects there.</p>
+<p><a href="./configure-ssl.html">Configure SSL</a> puts this to work: a certificate from Let’s Encrypt, a redirect from port 80, and a timer that renews the certificate.</p>
 
 
+</section>
 
 </main> <!-- /main -->
 <script>
