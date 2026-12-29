@@ -6,7 +6,7 @@
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
-<meta name="dcterms.date" content="2026-12-28">
+<meta name="dcterms.date" content="2026-12-29">
 <meta name="description" content="DevOps for Data Science: Lab Solutions">
 
 <title>Configure DNS – DO4DS: Lab Solutions</title>
@@ -27,6 +27,41 @@ ul.task-list li input[type="checkbox"] {
   width: 0.8em;
   margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
   vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
 }
 </style>
 
@@ -53,6 +88,9 @@ ul.task-list li input[type="checkbox"] {
 <link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
 <link href="site_libs/bootstrap/bootstrap-4fc213934039d4d2f16e9436f65d2019.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
 <link href="site_libs/bootstrap/bootstrap-dark-57934c18730c6ed547e7ee1a46d476ca.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<script src="site_libs/quarto-contrib/glightbox/glightbox.min.js"></script>
+<link href="site_libs/quarto-contrib/glightbox/glightbox.min.css" rel="stylesheet">
+<link href="site_libs/quarto-contrib/glightbox/lightbox.css" rel="stylesheet">
 <script id="quarto-search-options" type="application/json">{
   "location": "sidebar",
   "copy-button": false,
@@ -80,6 +118,10 @@ ul.task-list li input[type="checkbox"] {
     "search-label": "Search"
   }
 }</script>
+<meta name="mermaid-theme" content="default">
+<script src="site_libs/quarto-diagram/mermaid.min.js"></script>
+<script src="site_libs/quarto-diagram/mermaid-init.js"></script>
+<link href="site_libs/quarto-diagram/mermaid.css" rel="stylesheet">
 
 
 </head>
@@ -670,6 +712,23 @@ ul.task-list li input[type="checkbox"] {
    
   <ul>
   <li><a href="#why-an-elastic-ip-matters-for-dns" id="toc-why-an-elastic-ip-matters-for-dns" class="nav-link active" data-scroll-target="#why-an-elastic-ip-matters-for-dns">Why an Elastic IP matters for DNS</a></li>
+  <li><a href="#allocate-an-elastic-ip" id="toc-allocate-an-elastic-ip" class="nav-link" data-scroll-target="#allocate-an-elastic-ip">Allocate an Elastic IP</a>
+  <ul>
+  <li><a href="#attach-it-to-the-instance" id="toc-attach-it-to-the-instance" class="nav-link" data-scroll-target="#attach-it-to-the-instance">Attach it to the instance</a></li>
+  </ul></li>
+  <li><a href="#awss-route-53-service" id="toc-awss-route-53-service" class="nav-link" data-scroll-target="#awss-route-53-service">AWS’s Route 53 service</a></li>
+  <li><a href="#configuring-dns" id="toc-configuring-dns" class="nav-link" data-scroll-target="#configuring-dns">Configuring DNS</a>
+  <ul>
+  <li><a href="#what-stays-the-same" id="toc-what-stays-the-same" class="nav-link" data-scroll-target="#what-stays-the-same">What stays the same</a></li>
+  </ul></li>
+  <li><a href="#wait" id="toc-wait" class="nav-link" data-scroll-target="#wait">Wait</a>
+  <ul>
+  <li><a href="#open-the-site" id="toc-open-the-site" class="nav-link" data-scroll-target="#open-the-site">Open the site</a></li>
+  <li><a href="#check-the-services" id="toc-check-the-services" class="nav-link" data-scroll-target="#check-the-services">Check the services</a></li>
+  <li><a href="#check-the-app" id="toc-check-the-app" class="nav-link" data-scroll-target="#check-the-app">Check the app</a></li>
+  </ul></li>
+  <li><a href="#adding-the-shiny-app-as-an-iframe" id="toc-adding-the-shiny-app-as-an-iframe" class="nav-link" data-scroll-target="#adding-the-shiny-app-as-an-iframe">Adding the Shiny app as an <code>iframe</code></a></li>
+  <li><a href="#recap" id="toc-recap" class="nav-link" data-scroll-target="#recap">Recap</a></li>
   </ul>
 </nav>
     </div>
@@ -690,7 +749,7 @@ ul.task-list li input[type="checkbox"] {
     <div>
     <div class="quarto-title-meta-heading">Published</div>
     <div class="quarto-title-meta-contents">
-      <p class="date">2026-12-28</p>
+      <p class="date">2026-12-29</p>
     </div>
   </div>
   
@@ -702,27 +761,391 @@ ul.task-list li input[type="checkbox"] {
 </header>
 
 
-<div class="callout callout-style-default callout-warning no-icon callout-titled">
-<div class="callout-header d-flex align-content-center" data-bs-toggle="collapse" data-bs-target=".callout-1-contents" aria-controls="callout-1" aria-expanded="true" aria-label="Toggle callout">
+<p>Who wants to type an IP address to open an app? In <a href="./accessibility.html">Accessibility</a>, we put RStudio Server, JupyterHub, and <code>baseball-trajectory</code> behind one <code>nginx</code> proxy. The only way in is <code>http://YOUR_PUBLIC_IP_ADDRESS/</code>, and that address changes every time the instance stops.</p>
+<p>In this chapter we give the instance an address that stays put, buy a domain, and point the domain at the server. <a href="./lab13.html">Lab 13</a> covers how DNS works; here we use it. The examples use <code>example.com</code> and <code>203.0.113.10</code>, so replace them with your own domain and address.</p>
+<section id="why-an-elastic-ip-matters-for-dns" class="level2">
+<h2 class="anchored" data-anchor-id="why-an-elastic-ip-matters-for-dns">Why an Elastic IP matters for DNS</h2>
+<p>A reverse proxy that terminates TLS (see <a href="./configure-ssl.html">Configure SSL</a>) needs a hostname that reliably points at the instance. An <a href="https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/elastic-ip-addresses-eip.html">Elastic IP</a> is a static public address that stays with your AWS account. Allocate one before you create the <a href="./lab13.html#dns-records">DNS record</a>. Without it, a stopped and restarted instance comes back with a new public address, and the record goes stale until someone repoints it.</p>
+<p>With an Elastic IP, the DNS record points at an address that doesn’t change:</p>
+<div class="cell" data-fig-width="7" data-layout-align="center">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">%%{init: {'theme': 'base', 'themeVariables': {'fontFamily': 'monospace', 'fontSize':'15px'}, 'flowchart': {'wrappingWidth': 320}}}%%
+
+flowchart TD
+    Browser(["&lt;strong&gt;Browser&lt;/strong&gt;&lt;br/&gt;https://ds.example.com"])
+    Record[("&lt;strong&gt;DNS A record&lt;/strong&gt;&lt;br/&gt;ds.example.com is 203.0.113.10")]
+    EIP("&lt;strong&gt;Elastic IP&lt;/strong&gt;&lt;br/&gt;203.0.113.10&lt;br/&gt;&lt;em&gt;stays with the AWS account&lt;/em&gt;")
+    Proxy("&lt;strong&gt;EC2 instance&lt;/strong&gt;&lt;br/&gt;reverse proxy, terminates TLS")
+
+    Browser --"&lt;em&gt;looks up the name&lt;/em&gt;"--&gt; Record
+    Record --"&lt;em&gt;points at&lt;/em&gt;"--&gt; EIP
+    EIP --"&lt;em&gt;same after a&lt;br/&gt;stop and start&lt;/em&gt;"--&gt; Proxy
+
+    style Browser fill:#E8A33D,stroke:#000,stroke-width:1px,color:#000
+    style Record fill:#2A6F77,stroke:#fff,stroke-width:1px,color:#fff
+    style EIP fill:#5B8C5A,stroke:#fff,stroke-width:1px,color:#fff
+    style Proxy fill:#1B2A41,stroke:#fff,stroke-width:1px,color:#fff
+</pre>
+</div>
+<p></p><figcaption> With an Elastic IP, the record stays correct</figcaption> </figure><p></p>
+</div>
+</div>
+</div>
+<p>Without one, a stop and start gives the instance a new address, and the record still points at the old one:</p>
+<div class="cell" data-fig-width="7" data-layout-align="center">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">%%{init: {'theme': 'base', 'themeVariables': {'fontFamily': 'monospace', 'fontSize':'15px'}, 'flowchart': {'wrappingWidth': 320}}}%%
+
+flowchart TD
+    Browser(["&lt;strong&gt;Browser&lt;/strong&gt;&lt;br/&gt;https://ds.example.com"])
+    Record[("&lt;strong&gt;DNS A record&lt;/strong&gt;&lt;br/&gt;ds.example.com is 203.0.113.10")]
+    Old("&lt;strong&gt;Old address&lt;/strong&gt;&lt;br/&gt;203.0.113.10&lt;br/&gt;&lt;em&gt;released at the stop&lt;/em&gt;")
+    New("&lt;strong&gt;New address&lt;/strong&gt;&lt;br/&gt;203.0.113.25&lt;br/&gt;&lt;em&gt;assigned at the start&lt;/em&gt;")
+    Proxy("&lt;strong&gt;EC2 instance&lt;/strong&gt;&lt;br/&gt;reverse proxy, terminates TLS")
+
+    Browser --"&lt;em&gt;looks up the name&lt;/em&gt;"--&gt; Record
+    Record --"&lt;em&gt;stale&lt;/em&gt;"--x Old
+    Record -."&lt;em&gt;only after someone&lt;br/&gt;repoints it&lt;/em&gt;".-&gt; New
+    New --&gt; Proxy
+
+    style Browser fill:#E8A33D,stroke:#000,stroke-width:1px,color:#000
+    style Record fill:#2A6F77,stroke:#fff,stroke-width:1px,color:#fff
+    style Old fill:#D2562B,stroke:#fff,stroke-width:1px,color:#fff
+    style New fill:#5B8C5A,stroke:#fff,stroke-width:1px,color:#fff
+    style Proxy fill:#1B2A41,stroke:#fff,stroke-width:1px,color:#fff
+</pre>
+</div>
+<p></p><figcaption> Without an Elastic IP, the record goes stale</figcaption> </figure><p></p>
+</div>
+</div>
+</div>
+</section>
+<section id="allocate-an-elastic-ip" class="level2">
+<h2 class="anchored" data-anchor-id="allocate-an-elastic-ip">Allocate an Elastic IP</h2>
+<p>We’re going to use our AL2023 instance from <a href="./accessibility.html">Accessibility</a>. Giving it an Elastic IP takes two steps: allocate the address to our AWS account, then associate it with the instance.</p>
+<p>Allocate the address and give it a name, so we can look it up later:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ex">aws</span> ec2 allocate-address <span class="dt">\</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--domain</span> vpc <span class="dt">\</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--tag-specifications</span> <span class="st">'ResourceType=elastic-ip,Tags=[{Key=Name,Value=dev-eip}]'</span> <span class="dt">\</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">--profile</span> dev-deploy</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div style="font-style: italic;">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode default code-with-copy"><code class="sourceCode default"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>{</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>    "AllocationId": "eipalloc-0123456789abcdef0",</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>    "PublicIpv4Pool": "amazon",</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>    "NetworkBorderGroup": "us-east-1",</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>    "Domain": "vpc",</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>    "PublicIp": "203.0.113.10"</span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The response has two values we need. <code>PublicIp</code> is the new address, and <code>AllocationId</code> is how AWS refers to it in other commands. Save the allocation ID and the instance ID in variables:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="va">ALLOCATION_ID</span><span class="op">=</span><span class="va">$(</span><span class="ex">aws</span> ec2 describe-addresses <span class="at">--profile</span> dev-deploy <span class="dt">\</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--filters</span> Name=tag:Name,Values=dev-eip <span class="dt">\</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--query</span> <span class="st">'Addresses[].AllocationId'</span> <span class="dt">\</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">--output</span> text<span class="va">)</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a><span class="va">INSTANCE_ID</span><span class="op">=</span><span class="va">$(</span><span class="ex">aws</span> ec2 describe-instances <span class="at">--profile</span> dev-deploy <span class="dt">\</span></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">--filters</span> Name=tag:Name,Values=dev-al2023 <span class="dt">\</span></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">--query</span> <span class="st">'Reservations[].Instances[].InstanceId'</span> <span class="dt">\</span></span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">--output</span> text<span class="va">)</span></span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a><span class="bu">echo</span> <span class="st">"</span><span class="va">$ALLOCATION_ID</span><span class="st">"</span> <span class="st">"</span><span class="va">$INSTANCE_ID</span><span class="st">"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div style="font-style: italic;">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode default code-with-copy"><code class="sourceCode default"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>eipalloc-0123456789abcdef0 i-0123456789abcdef0</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<section id="attach-it-to-the-instance" class="level3">
+<h3 class="anchored" data-anchor-id="attach-it-to-the-instance">Attach it to the instance</h3>
+<p>Now associate the two. The old public address goes back to AWS as soon as this runs, so close any open SSH sessions first:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="ex">aws</span> ec2 associate-address <span class="dt">\</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--allocation-id</span> <span class="st">"</span><span class="va">$ALLOCATION_ID</span><span class="st">"</span> <span class="dt">\</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--instance-id</span> <span class="st">"</span><span class="va">$INSTANCE_ID</span><span class="st">"</span> <span class="dt">\</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">--profile</span> dev-deploy</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div style="font-style: italic;">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode default code-with-copy"><code class="sourceCode default"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>{</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>    "AssociationId": "eipassoc-0123456789abcdef0"</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>We can confirm it worked by asking for the instance’s public address, which should now match <code>PublicIp</code>:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="ex">aws</span> ec2 describe-instances <span class="at">--profile</span> dev-deploy <span class="dt">\</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--instance-ids</span> <span class="st">"</span><span class="va">$INSTANCE_ID</span><span class="st">"</span> <span class="dt">\</span></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--query</span> <span class="st">'Reservations[].Instances[].PublicIpAddress'</span> <span class="dt">\</span></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">--output</span> text</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div style="font-style: italic;">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="sourceCode default code-with-copy"><code class="sourceCode default"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>203.0.113.10</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p><code>awsdev</code> from <a href="./ssh-config.html">SSH config</a> still works, because it looks up the current address each time. We can also put the Elastic IP on the <code>HostName</code> line in <code>~/.ssh/config</code> and stop looking it up. SSH asks us to confirm the host the first time, since it hasn’t seen this address before.</p>
+<div class="callout callout-style-simple callout-warning no-icon callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-1-contents" aria-controls="callout-1" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
 <i class="callout-icon no-icon"></i>
 </div>
 <div class="callout-title-container flex-fill">
-<span class="screen-reader-only">Warning</span><span style="font-weight: bold; font-size: 1.25em;">Caution</span>
+<span class="screen-reader-only">Warning</span>What does an Elastic IP cost?
 </div>
 <div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
 </div>
-<div id="callout-1" class="callout-1-contents callout-collapse collapse show">
+<div id="callout-1" class="callout-1-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
-<div style="font-size: 1.00em; color: var(--callout-body-color, #282b2d);">
-<p>This chapter is under review. Thank you for your patience.</p>
+<p>The DO4DS chapter says an Elastic IP is free while it’s attached to a running instance. That has changed: AWS now charges <a href="https://aws.amazon.com/vpc/pricing/">$0.005 per hour for every public IPv4 address</a>, attached or not. That’s about $3.65 a month.</p>
+<p>A running instance pays the same for its regular public address. The difference shows up when the instance stops: the regular address goes away, and the Elastic IP keeps billing. When we’re done with the server for good, we release the address:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="va">ASSOCIATION_ID</span><span class="op">=</span><span class="va">$(</span><span class="ex">aws</span> ec2 describe-addresses <span class="at">--profile</span> dev-deploy <span class="dt">\</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--allocation-ids</span> <span class="st">"</span><span class="va">$ALLOCATION_ID</span><span class="st">"</span> <span class="dt">\</span></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">--query</span> <span class="st">'Addresses[].AssociationId'</span> <span class="dt">\</span></span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">--output</span> text<span class="va">)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="ex">aws</span> ec2 disassociate-address <span class="at">--association-id</span> <span class="st">"</span><span class="va">$ASSOCIATION_ID</span><span class="st">"</span> <span class="at">--profile</span> dev-deploy</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="ex">aws</span> ec2 release-address <span class="at">--allocation-id</span> <span class="st">"</span><span class="va">$ALLOCATION_ID</span><span class="st">"</span> <span class="at">--profile</span> dev-deploy</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Delete the DNS records too. Otherwise they point at an address that AWS can give to someone else.</p>
 </div>
 </div>
 </div>
+</section>
+</section>
+<section id="awss-route-53-service" class="level2">
+<h2 class="anchored" data-anchor-id="awss-route-53-service">AWS’s Route 53 service</h2>
+<p>A domain comes from a registrar, and any registrar will do. We use <a href="https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/domain-register.html">Route 53</a>, AWS’s DNS service, because it’s also a registrar. When we buy the domain, Route 53 creates the hosted zone (the place our DNS records live) and points the domain at the right nameservers.</p>
+<p>The <code>dev-deploy</code> profile isn’t allowed to use Route 53, so we do this part in the AWS console:</p>
+<ol type="1">
+<li><p>Open <strong>Route 53</strong> and choose <strong>Get started</strong>. Select <strong>Register a domain</strong>, then choose <strong>Get started</strong> again. If Route 53 opens on a dashboard instead, choose <strong>Registered domains</strong>, then <strong>Register domains</strong>.</p>
+<p><a href="img/configure-dns-get-started.png" class="lightbox" data-gallery="quarto-lightbox-gallery-1"><img src="img/configure-dns-get-started.png" class="img-fluid" style="width:100.0%" alt="the Route 53 Get started page with Register a domain selected"></a></p></li>
+<li><p>Search for a name. The price depends on the ending (<code>.com</code>, <code>.org</code>, etc.), and it renews every year. Avoid <code>.dev</code> and <code>.app</code> for this lab: browsers only open those over HTTPS, and we don’t have a certificate yet.</p>
+<p><a href="img/configure-dns-search.png" class="lightbox" data-gallery="quarto-lightbox-gallery-2"><img src="img/configure-dns-search.png" class="img-fluid" style="width:100.0%" alt="the Register domains page with mjfrigaard-labs.com available for 16 USD a year"></a></p></li>
+<li><p>Choose <strong>Select</strong> next to the name, then <strong>Proceed to checkout</strong>. Pick the number of years. Auto-renew is on by default, so turn it off if the domain is only for the lab.</p>
+<p><a href="img/configure-dns-pricing.png" class="lightbox" data-gallery="quarto-lightbox-gallery-3"><img src="img/configure-dns-pricing.png" class="img-fluid" style="width:100.0%" alt="the Pricing step of checkout with a 1 year duration, auto-renew on, and a 16 USD subtotal"></a></p></li>
+<li><p>Fill in the contact details, and leave privacy protection on so they stay out of public lookups.</p></li>
+<li><p>Review and submit, then answer the email that asks us to verify the address.</p></li>
+</ol>
+<p>Registration isn’t instant. The domain is ready when it’s listed under <strong>Registered domains</strong> and a zone with the same name is listed under <strong>Hosted zones</strong>. The zone has its own small monthly fee (see <a href="./lab13.html#parts-of-a-fqdn">Lab 13</a>).</p>
+<p>The screenshots show our real domain, <code>mjfrigaard-labs.com</code>. The text and commands use <code>example.com</code> in its place.</p>
+<p><a href="img/configure-dns-registered.png" class="lightbox" data-gallery="quarto-lightbox-gallery-4"><img src="img/configure-dns-registered.png" class="img-fluid" style="width:100.0%" alt="the Registered domains page listing mjfrigaard-labs.com with its expiration date and auto-renew on"></a></p>
+<div class="callout callout-style-simple callout-note no-icon callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-2-contents" aria-controls="callout-2" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon no-icon"></i>
 </div>
-<section id="why-an-elastic-ip-matters-for-dns" class="level2">
-<h2 class="anchored" data-anchor-id="why-an-elastic-ip-matters-for-dns">Why an Elastic IP matters for DNS</h2>
-<p>A reverse proxy that terminates TLS (see <a href="./configure-ssl.html">Configure SSL</a>) needs a hostname that reliably points at the instance. An <a href="https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/elastic-ip-addresses-eip.html">Elastic IP</a> is a static public address that stays with your AWS account. Allocate one before you create the DNS record. Without it, a stopped and restarted instance comes back with a new public address, and the record goes stale until someone repoints it.</p>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Already own a domain?
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-2" class="callout-2-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>Keep it where it is. Every registrar has a page for DNS records, and the three records below work the same on all of them. Only the form looks different. Many registrars write the bare domain as <code>@</code>, while Route 53 leaves the name blank.</p>
+</div>
+</div>
+</div>
+</section>
+<section id="configuring-dns" class="level2">
+<h2 class="anchored" data-anchor-id="configuring-dns">Configuring DNS</h2>
+<p>We need three <a href="./lab13.html#dns-records">records</a>. Open the hosted zone and choose <strong>Create record</strong>. Fill in the form for the first row, then use <strong>Add another record</strong> for the other two:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Record name</th>
+<th>Type</th>
+<th>Value</th>
+<th>What it covers</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>(blank)</td>
+<td>A</td>
+<td><code>203.0.113.10</code></td>
+<td>The bare domain, <code>example.com</code></td>
+</tr>
+<tr class="even">
+<td><code>*</code></td>
+<td>A</td>
+<td><code>203.0.113.10</code></td>
+<td>Every other name, including <code>ds.example.com</code></td>
+</tr>
+<tr class="odd">
+<td><code>www</code></td>
+<td>CNAME</td>
+<td><code>example.com</code></td>
+<td><code>www.example.com</code>, as an alias of the bare domain</td>
+</tr>
+</tbody>
+</table>
+<p>Leave the routing policy on <strong>Simple routing</strong>, and keep the default TTL. Don’t touch the NS and SOA records that are already there. Route 53 created them, and the domain stops working without them.</p>
+<p><a href="img/configure-dns-records.png" class="lightbox" data-gallery="quarto-lightbox-gallery-5"><img src="img/configure-dns-records.png" class="img-fluid" style="width:100.0%" alt="the hosted zone with five records: two A records, NS, SOA, and the www CNAME, with the Elastic IP covered"></a></p>
+<p>All three names end up at the same place:</p>
+<div class="cell" data-fig-width="7" data-layout-align="center">
+<div class="cell-output-display">
+<div>
+<p></p><figure class="figure"><p></p>
+<div>
+
+<pre class="mermaid mermaid-js">%%{init: {'theme': 'base', 'themeVariables': {'fontFamily': 'monospace', 'fontSize':'15px'}, 'flowchart': {'wrappingWidth': 320}}}%%
+
+flowchart TD
+    WWW("&lt;strong&gt;CNAME&lt;/strong&gt;&lt;br/&gt;www.example.com")
+    Bare("&lt;strong&gt;A&lt;/strong&gt;&lt;br/&gt;example.com")
+    Wild("&lt;strong&gt;A&lt;/strong&gt; (wildcard)&lt;br/&gt;ds.example.com")
+    EIP("&lt;strong&gt;Elastic IP&lt;/strong&gt;&lt;br/&gt;203.0.113.10")
+    SG{"&lt;strong&gt;Security group&lt;/strong&gt;&lt;br/&gt;&lt;em&gt;port 80 from&lt;br/&gt;our IP&lt;/em&gt;"}
+    Nginx("&lt;strong&gt;nginx&lt;/strong&gt;&lt;br/&gt;/rstudio/ /jupyter/ /trajectory/")
+
+    WWW --"&lt;em&gt;alias of&lt;/em&gt;"--&gt; Bare
+    Bare --&gt; EIP
+    Wild --&gt; EIP
+    EIP --&gt; SG --&gt; Nginx
+
+    style WWW fill:#2A6F77,stroke:#fff,stroke-width:1px,color:#fff
+    style Bare fill:#2A6F77,stroke:#fff,stroke-width:1px,color:#fff
+    style Wild fill:#2A6F77,stroke:#fff,stroke-width:1px,color:#fff
+    style EIP fill:#5B8C5A,stroke:#fff,stroke-width:1px,color:#fff
+    style SG fill:#D2562B,stroke:#fff,stroke-width:1px,color:#fff
+    style Nginx fill:#1B2A41,stroke:#fff,stroke-width:1px,color:#fff
+</pre>
+</div>
+<p></p><figcaption> Three records, one server</figcaption> </figure><p></p>
+</div>
+</div>
+</div>
+<section id="what-stays-the-same" class="level3">
+<h3 class="anchored" data-anchor-id="what-stays-the-same">What stays the same</h3>
+<p>DNS gets a request to the server, and the rest is unchanged from <a href="./accessibility.html">Accessibility</a>. The security group still allows port <code>80</code> from our IP only, so the domain resolves for everyone, but the pages load only for us.</p>
+<p><code>nginx</code> doesn’t need a change either. Its port <code>80</code> server uses <code>server_name _;</code>, and it’s the only one, so it answers for any hostname. We can check that without DNS by sending the name ourselves:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode bash instance code-with-copy"><code class="sourceCode bash"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="ex">curl</span> <span class="at">-sI</span> <span class="at">-H</span> <span class="st">"Host: ds.example.com"</span> http://127.0.0.1/trajectory/</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div style="font-style: italic;">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb13"><pre class="sourceCode default code-with-copy"><code class="sourceCode default"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>HTTP/1.1 200 OK</span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>Server: nginx/1.30.7</span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>Date: Mon, 28 Dec 2026 17:41:42 GMT</span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>Content-Type: text/html; charset=utf-8</span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>Content-Length: 9819</span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>Connection: keep-alive</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+</section>
+<section id="wait" class="level2">
+<h2 class="anchored" data-anchor-id="wait">Wait</h2>
+<p>The DO4DS chapter calls this step “Wait an annoyingly long time”. How long depends on what the caches already hold (see <a href="./lab13.html#why-could-it-sometimes-be-wrong">Lab 13</a>). A name nobody has looked up can work within a minute or so. A name we tried too early can fail until the “does not exist” answer expires.</p>
+<p>So we’re not going to start with the browser. Instead, we’ll ask the zone’s own nameservers first, because they have no cache to wait for. <code>dig</code> is already on the instance:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode bash instance code-with-copy"><code class="sourceCode bash"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="ex">dig</span> +short NS example.com</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div style="font-style: italic;">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb15"><pre class="sourceCode default code-with-copy"><code class="sourceCode default"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>ns-153.awsdns-19.com.</span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>ns-2021.awsdns-60.co.uk.</span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>ns-969.awsdns-57.net.</span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>ns-1452.awsdns-53.org.</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Pick one of the nameservers it prints, and ask it for our record:</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode bash instance code-with-copy"><code class="sourceCode bash"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="ex">dig</span> +short ds.example.com @YOUR_NAMESERVER</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div style="font-style: italic;">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb17"><pre class="sourceCode default code-with-copy"><code class="sourceCode default"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>203.0.113.10</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>If the Elastic IP comes back, the record is correct, and a lookup that still fails is waiting on a cache. If nothing comes back, the record is missing or in the wrong zone, and waiting won’t fix it.</p>
+<section id="open-the-site" class="level3">
+<h3 class="anchored" data-anchor-id="open-the-site">Open the site</h3>
+<p>Next, check what our local machine sees (macOS has no <code>getent</code>, so use <code>dig +short ds.example.com</code> there):</p>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode bash code-with-copy"><code class="sourceCode bash"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="fu">getent</span> hosts ds.example.com</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div style="font-style: italic;">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb19"><pre class="sourceCode default code-with-copy"><code class="sourceCode default"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>203.0.113.10    ds.example.com</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Once that prints the Elastic IP, open the same three paths as before, with the domain in place of the address.</p>
+</section>
+<section id="check-the-services" class="level3">
+<h3 class="anchored" data-anchor-id="check-the-services">Check the services</h3>
+<p>As admins, we want to check the tools our developers will use.</p>
+<ul>
+<li><p><code>http://ds.example.com/rstudio/</code></p>
+<p><a href="img/configure-dns-rstudio.png" class="lightbox" data-gallery="quarto-lightbox-gallery-6"><img src="img/configure-dns-rstudio.png" class="img-fluid" style="width:100.0%" alt="an RStudio Server session at ds.mjfrigaard-labs.com/rstudio/, signed in as datasci, with 1 + 1 run in the console"></a></p></li>
+<li><p><code>http://ds.example.com/jupyter/</code></p>
+<p><a href="img/configure-dns-jupyterlab.png" class="lightbox" data-gallery="quarto-lightbox-gallery-7"><img src="img/configure-dns-jupyterlab.png" class="img-fluid" style="width:100.0%" alt="a JupyterLab console at ds.mjfrigaard-labs.com/jupyter/user/datasci/lab with 1 + 1 returning 2"></a></p></li>
+</ul>
+</section>
+<section id="check-the-app" class="level3">
+<h3 class="anchored" data-anchor-id="check-the-app">Check the app</h3>
+<p>We also want to confirm that our <code>baseball-trajectory</code> app loads and works.</p>
+<ul>
+<li><p><code>http://ds.example.com/trajectory/</code></p>
+<p><a href="img/configure-dns-trajectory.png" class="lightbox" data-gallery="quarto-lightbox-gallery-8"><img src="img/configure-dns-trajectory.png" class="img-fluid" style="width:100.0%" alt="the Baseball Trajectory app at ds.mjfrigaard-labs.com/trajectory/ with a chart of Mike Trout OPS by age, and Not Secure next to the address"></a></p></li>
+</ul>
+<p>Type <code>http://</code> in full, because nothing listens on <code>443</code> yet. The browser still says <code>Not secure</code>, and it’s right: a domain gives the server a name, but it doesn’t encrypt anything.</p>
+<p>If the browser fails while <code>getent</code> works, try a private window, which skips the browser’s own cache.</p>
+<div class="callout callout-style-simple callout-tip no-icon callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-3-contents" aria-controls="callout-3" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon no-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>The page times out
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-3" class="callout-3-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>A timeout means the request never got an answer, so check two things:</p>
+<ol type="1">
+<li><strong>Our IP address:</strong> open <a href="https://checkip.amazonaws.com" class="uri">https://checkip.amazonaws.com</a> in the same browser. The address has to match the port <code>80</code> rule in the security group. A VPN or a new network changes it.</li>
+<li><strong>HTTPS:</strong> some browsers switch <code>http://</code> addresses to <code>https://</code>. Nothing answers on port <code>443</code> yet, so the page never loads. Brave did this to us, even with the right IP address. Try another browser, or turn the upgrade off in the browser’s settings until we <a href="./configure-ssl.html">configure SSL</a>.</li>
+</ol>
+<p>If <code>curl -I http://ds.example.com/trajectory/</code> works in the terminal, the server is fine and the problem is in the browser.</p>
+</div>
+</div>
+</div>
+</section>
+</section>
+<section id="adding-the-shiny-app-as-an-iframe" class="level2">
+<h2 class="anchored" data-anchor-id="adding-the-shiny-app-as-an-iframe">Adding the Shiny app as an <code>iframe</code></h2>
+<p>The app now has an address that won’t change, so we can put it on a web page. An <code>iframe</code> is an HTML element that shows one page inside another. In a Quarto document, it goes in a raw HTML block:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb20"><pre class="sourceCode default code-with-copy"><code class="sourceCode default"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a>```{=html}</span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a>&lt;iframe</span>
+<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a>  src="https://ds.example.com/trajectory/"</span>
+<span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a>  title="Baseball trajectory app"</span>
+<span id="cb20-5"><a href="#cb20-5" aria-hidden="true" tabindex="-1"></a>  width="100%"</span>
+<span id="cb20-6"><a href="#cb20-6" aria-hidden="true" tabindex="-1"></a>  height="600"&gt;</span>
+<span id="cb20-7"><a href="#cb20-7" aria-hidden="true" tabindex="-1"></a>&lt;/iframe&gt;</span>
+<span id="cb20-8"><a href="#cb20-8" aria-hidden="true" tabindex="-1"></a>```</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>The DO4DS chapter uses <code>http://</code> in <code>src</code>. That won’t work for a site like this one, for two reasons:</p>
+<ol type="1">
+<li><strong>HTTPS:</strong> GitHub Pages serves this book over <code>https://</code>, and browsers <a href="https://developer.mozilla.org/en-US/docs/Web/Security/Mixed_content">block an <code>http://</code> page inside an <code>https://</code> one</a>. The app needs a certificate first, which is the next chapter.</li>
+<li><strong>The security group:</strong> the reader’s browser loads the app, not GitHub’s server. Our rule allows only our IP, so every other reader would see an empty frame.</li>
+</ol>
+<p>Save the block for now. We’ll add it to a page after <a href="./configure-ssl.html">Configure SSL</a>.</p>
+</section>
+<section id="recap" class="level2">
+<h2 class="anchored" data-anchor-id="recap">Recap</h2>
+<ol type="1">
+<li><p>An Elastic IP keeps the same address when the instance stops and starts, so the DNS records stay correct. It bills by the hour, even while the instance is stopped.</p></li>
+<li><p>Route 53 sells the domain and creates the hosted zone. Three records cover every name we need: an A record for the bare domain, a wildcard A record for everything else, and a CNAME for <code>www</code>.</p></li>
+<li><p><code>nginx</code> and the security group stay the same. <code>nginx</code> answers for any hostname, and port <code>80</code> is still open to our IP only.</p></li>
+<li><p>When a name doesn’t work, ask the zone’s nameserver with <code>dig</code> first. If it has the right address, wait for the caches; if it doesn’t, fix the record.</p></li>
+</ol>
+<p>The server has a name, but passwords still cross the internet unencrypted. <a href="./configure-ssl.html">Configure SSL</a> fixes that with a certificate for the domain.</p>
 
 
 </section>
@@ -1432,6 +1855,38 @@ ul.task-list li input[type="checkbox"] {
   </div>
 </nav>
 </div> <!-- /content -->
+<script>var lightboxQuarto = GLightbox({"closeEffect":"zoom","descPosition":"bottom","loop":false,"openEffect":"zoom","selector":".lightbox"});
+(function() {
+  let previousOnload = window.onload;
+  window.onload = () => {
+    if (previousOnload) {
+      previousOnload();
+    }
+    lightboxQuarto.on('slide_before_load', (data) => {
+      const { slideIndex, slideNode, slideConfig, player, trigger } = data;
+      const href = trigger.getAttribute('href');
+      if (href !== null) {
+        const imgEl = window.document.querySelector(`a[href="${href}"] img`);
+        if (imgEl !== null) {
+          const srcAttr = imgEl.getAttribute("src");
+          if (srcAttr && srcAttr.startsWith("data:")) {
+            slideConfig.href = srcAttr;
+          }
+        }
+      } 
+    });
+  
+    lightboxQuarto.on('slide_after_load', (data) => {
+      const { slideIndex, slideNode, slideConfig, player, trigger } = data;
+      if (window.Quarto?.typesetMath) {
+        window.Quarto.typesetMath(slideNode);
+      }
+    });
+  
+  };
+  
+})();
+          </script>
 
 
 
