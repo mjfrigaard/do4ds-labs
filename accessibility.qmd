@@ -22,13 +22,13 @@ co_box(
 )
 ```
 
-How do we reach RStudio Server, JupyterHub, and `baseball-trajectory` on the same instance without opening a port for each one? The answer is a proxy (which we covered [Lab 12](lab12.qmd)). 
+How do we reach RStudio Server, JupyterHub, and `baseball-trajectory` on one instance without opening a port for each? We put a proxy in front of them (we covered proxies in [Lab 12](lab12.qmd)). The proxy listens on the one open port and passes each request to the correct service.
 
 In this chapter we install two new services (RStudio Server and JuptyerHub), keep every port but `80` closed to the outside, and put `nginx` (a web server we use as a [proxy](lab12.qmd#networking-terms)) in front. RStudio Server lives at `/rstudio`, JupyterHub at `/jupyter`, and the app from [Installing a Real Application](install-real-app.qmd) at `/trajectory`.
 
-## What we're building
+## Where we're headed
 
-Only port `80` opens in the security group. `nginx` listens there and reads the path of each request. It forwards `/rstudio/` to RStudio Server on `8787`, `/jupyter/` to JupyterHub on `8001`, and `/trajectory/` to the app on `8000`. Everything else gets the `nginx` welcome page:
+Only port `80` opens in the security group. `nginx` listens there and reads the [path](glossary.qmd#url-path) of each request. It forwards `/rstudio/` to RStudio Server on `8787`, `/jupyter/` to JupyterHub on `8001`, and `/trajectory/` to the app on `8000`. Everything else gets the `nginx` welcome page:
 
 ```{mermaid}
 %%| fig-cap: 'One Port, Four Destinations'
@@ -56,7 +56,9 @@ flowchart TD
     style Instance fill:none,stroke:#999,stroke-width:1px
 ```
 
-`baseball-trajectory` already holds `8000`, and JupyterHub uses `8000` by default. JupyterHub moves to `8001` so both can run. In [Installing a Real Application](install-real-app.qmd#sec-viewing-the-app) only we could see the app, through an SSH tunnel; here anyone the security group allows can reach it. [Configure SSL](configure-ssl.qmd) later moves it to `443`.
+`baseball-trajectory` already holds `8000`, and JupyterHub uses `8000` by default. They can't share the same port, so we'll move JupyterHub to `8001`. 
+
+When we set up `baseball-trajectory` in [Installing a Real Application](install-real-app.qmd#sec-viewing-the-app), only we could see the app through an SSH tunnel. When we're done here,  anyone the [security group](glossary.qmd#security-group) allows will be able to reach it. [Configure SSL](configure-ssl.qmd) later moves `baseball-trajectory` to port `443`.
 
 ## Logging into the instance
 

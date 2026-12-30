@@ -322,6 +322,31 @@ uid=995(baseball-trajectory) gid=993(baseball-trajectory) groups=993(baseball-tr
 
 :::
 
+```{r}
+#| label: co_box_service_account_practices
+#| echo: false
+#| results: asis
+#| eval: true
+co_box(
+  color = "b",
+  look = "default",
+  hsize = "1.15",
+  size = "1.00",
+  header = "Best practices for a service account",
+  fold = TRUE,
+  contents = "
+A few things worth holding to for any service account, not just this one:
+
+* No login shell and no password. The account exists to run a process, not to be logged into, so `/sbin/nologin` and a locked password are the default, not an exception you add later.
+* System UID range (`-r`). Keeps it out of the human login range and out of any audit that lists who can access the box.
+* Own the state, not the code. The account should be able to write to its own data directory and have no write access to the application files it's running.
+* No `sudo` unless the app truly needs it. If it does, grant it by allowlist in `/etc/sudoers.d/`, one line per verb and unit, never a bare `ALL` grant.
+
+Decide which side of it you want to live on before you hand out logins, not after. Retrofitting a scoped account onto a team that's already used to `root` access is a far harder conversation than starting there.
+  "
+)
+```
+
 ### Ownership and privilege
 
 Give it ownership of the state it writes to, but not the code it runs. `baseball-trajectory` makes that easy: it keeps nothing on disk yet, so the account owns nothing for now. [Installing a Real Application](install-real-app.qmd) adds a cache folder it can write to. `/opt/baseball-trajectory` stays owned by `root`, so a compromised process can't rewrite its own source.
@@ -344,31 +369,6 @@ co_box(
 Running a service as `root` is the fastest way to a working deployment, and it's a reasonable way to confirm the plumbing works end to end. It is not what I'd leave in place.
 
 The tighter option is a dedicated service account with no privilege beyond what the app actually uses.
-  "
-)
-```
-
-```{r}
-#| label: co_box_service_account_practices
-#| echo: false
-#| results: asis
-#| eval: true
-co_box(
-  color = "b",
-  look = "default",
-  hsize = "1.15",
-  size = "1.00",
-  header = "Best practices for a service account",
-  fold = TRUE,
-  contents = "
-A few things worth holding to for any service account, not just this one:
-
-* No login shell and no password. The account exists to run a process, not to be logged into, so `/sbin/nologin` and a locked password are the default, not an exception you add later.
-* System UID range (`-r`). Keeps it out of the human login range and out of any audit that lists who can access the box.
-* Own the state, not the code. The account should be able to write to its own data directory and have no write access to the application files it's running.
-* No `sudo` unless the app truly needs it. If it does, grant it by allowlist in `/etc/sudoers.d/`, one line per verb and unit, never a bare `ALL` grant.
-
-Decide which side of it you want to live on before you hand out logins, not after. Retrofitting a scoped account onto a team that's already used to `root` access is a far harder conversation than starting there.
   "
 )
 ```

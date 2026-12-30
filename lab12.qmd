@@ -50,18 +50,15 @@ co_box(
 
 Some of these came up in earlier labs, but I've included a refresher here: 
   
-A **security group** is just the firewall AWS keeps for the instance: a list of the ports that outside traffic is allowed to reach.
++ A **security group** is just the firewall AWS keeps for the instance (*a list of the ports that outside traffic is allowed to reach*).
   
-A **proxy** is a program that sits in front of other services. It takes each request on one open port and passes it to the right service behind it. 
++ A **proxy** is a program that sits in front of other services. It takes each request on one open port and passes it to the right service behind it. 
 
-The **protocol** is the set of rules a browser and a server follow to exchange a request. `http://` sends it as plain text, and `https://` encrypts it.
++ The **protocol** is the set of rules a browser and a server follow to exchange a request. `http://` sends it as plain text, and `https://` encrypts it.
 
-The **domain** is the name of a server, like `github.com`. Names are for people; computers find each other by IP address.
++ The **domain** is the name of a server, like `github.com`. Names are for people; computers find each other by IP address.
 
-**IP addresses** are the numbers computers use to find each other on a network. `127.0.0.1` always means the machine you're on. DNS turns a domain into its IP address (we'll set it up in [Lab 13](lab13.qmd)).
-
-
-
++ **IP addresses** are the numbers computers use to find each other on a network. `127.0.0.1` always means the machine you're on. DNS turns a domain into its IP address (we'll set it up in [Lab 13](lab13.qmd)).
 
   "
 )
@@ -69,9 +66,13 @@ The **domain** is the name of a server, like `github.com`. Names are for people;
 
 ## Comprehension questions
 
+The comprehension questions from this chapter are covered below. 
+
+### Parts of a URL
+
 > "*1. What are the four parts of a URL, and what does each one do?*"
 
-A URL has:  
+A [URL](glossary.qmd#url) has:  
 
 1. a protocol   
 2. a domain   
@@ -102,18 +103,32 @@ block-beta
 
 The **protocol** says what kind of traffic it is (`http://` or `https://`), and the **domain** says which server (often the name of the company or organization). The domain is the name for an IP address, and DNS turns the name into the address, which is covered in [Lab 13](lab13.qmd).
 
-The **port** picks a service on that server, but we don't typically see the port. The protocol and port are connected via the browser, because it will automatically fill in `80` for `http://` and `443` for `https://`, so `https://github.com/mjfrigaard/do4ds-labs` and `https://github.com:443/mjfrigaard/do4ds-labs` are the same address. A port only shows up in the URL when the service listens somewhere else, like `http://127.0.0.1:8000` for `baseball-trajectory` in [Installing a Real Application](install-real-app.qmd). Finally, the **path** picks the resource the server returns. 
+The **port** picks a service on that server, but we don't typically see it. The protocol and port are connected via the browser, because it will automatically fill in `80` for `http://` and `443` for `https://`. 
+
+  * So `https://github.com/mjfrigaard/do4ds-labs` and `https://github.com:443/mjfrigaard/do4ds-labs` are the same address. 
+
+The port only shows up in the URL when the service listens somewhere else, like `http://127.0.0.1:8000` for `baseball-trajectory` in [Installing a Real Application](install-real-app.qmd). 
+
+Finally, the [**path**](glossary.qmd#url-path) picks the resource the server returns. 
+
+### Service ports
 
 > "*2. When you configure a service on a server, how do you get it onto the right port?*"
 
 Ports are picked by each service, not the operating system. The service reads the port from its own configuration, so the fix is always to change that setting and restart the service:
 
 | Service | Default port | Where the port is set |
-|---|---|---|
-| RStudio Server | `8787` | `www-port` in `/etc/rstudio/rserver.conf` |
-| JupyterHub | `8000` | `c.JupyterHub.bind_url` in `jupyterhub_config.py` |
+|---------|--------------|-----------------------|
+| RStudio Server[^wb-port] | `8787` | `www-port` in `/etc/rstudio/rserver.conf` |
+| JupyterHub[^jup-port] | `8000` | `c.JupyterHub.bind_url` in `jupyterhub_config.py` |
 | `baseball-trajectory` | `8000` | `--port` in the unit file's `ExecStart` line |
 | `nginx` | `80` | `listen` in a `server` block |
+
+
+[^wb-port]: The ports for Posit services are listed in their [documentation](https://docs.posit.co/getting-started/networking.html). 
+
+[^jup-port]: The ports for Jupyter are described in their [documentation](https://jupyterhub.readthedocs.io/en/stable/tutorial/getting-started/networking-basics.html). That page sets `c.JupyterHub.ip` and `c.JupyterHub.port` separately; `bind_url` combines the address, port, and path in one setting.
+
 
 The `baseball-trajectory` unit file from [Lab 10](lab10.qmd) shows the pattern. The port (and the address it binds to) is an argument on the command that starts the app:
 
@@ -121,7 +136,42 @@ The `baseball-trajectory` unit file from [Lab 10](lab10.qmd) shows the pattern. 
 ExecStart=/opt/baseball-trajectory/.venv/bin/shiny run baseball_trajectory.app:app --host 127.0.0.1 --port 8000
 ```
 
-Two services can't share a port on the same address. JupyterHub and `baseball-trajectory` both default to `8000`, so one of them has to move before both can run on our instance.
+Two services can't share a port on the same address. JupyterHub and `baseball-trajectory` both default to `8000`, so one of them has to move before both can run on our instance. We move JupyterHub to `8001` in [Accessibility](accessibility.qmd).
+
+
+```{r}
+#| label: co_box_important_ports
+#| echo: false
+#| results: asis
+#| eval: true
+co_box(
+  color = "g",
+  look = "default",
+  hsize = "1.15",
+  size = "1.00",
+  header = "Important Ports",
+  fold = TRUE,
+  contents = "
+Below is a table of common ports and services: 
+
+| Port | Service |
+|---|---|
+| `22` | SSH |
+| `53` | DNS |
+| `80` | HTTP |
+| `443` | HTTPS |
+| `3838` | Shiny Server |
+| `3939` | Posit Connect |
+| `4242` | Posit Package Manager |
+| `8000` | JupyterHub and `shiny run` (Shiny for Python) |
+| `8080` | The penguin model API in earlier labs |
+| `8787` | RStudio Server and Posit Workbench |
+| `8888` | Jupyter Notebook and JupyterLab |
+| `5432` | PostgreSQL |
+| `3306` | MySQL |
+
+  ")
+```
 
 Once a service is listening, `ss` (the replacement for `netstat` on AL2023) confirms which port it holds:
 
@@ -158,26 +208,11 @@ co_box(
   look = "default",
   hsize = "1.15",
   size = "1.00",
-  header = "Important Ports",
+  header = "A few more things to know about ports",
   fold = TRUE,
   contents = "
-| Port | Service |
-|---|---|
-| `22` | SSH |
-| `53` | DNS |
-| `80` | HTTP |
-| `443` | HTTPS |
-| `3838` | Shiny Server |
-| `3939` | Posit Connect |
-| `4242` | Posit Package Manager |
-| `8000` | JupyterHub and `shiny run` (Shiny for Python) |
-| `8080` | The penguin model API in earlier labs |
-| `8787` | RStudio Server and Posit Workbench |
-| `8888` | Jupyter Notebook and JupyterLab |
-| `5432` | PostgreSQL |
-| `3306` | MySQL |
 
-A few things to know about ports:
+A few more things to know about ports:
 
 * Ports below `1024` are privileged on Linux, which means only `root` can bind them by default.   
   * This is one reason apps run on a high port behind a proxy listening on `80` or `443`.
@@ -188,9 +223,12 @@ A few things to know about ports:
   * `80` and `443` for the proxy
   * Database ports like `5432` and `3306` should never be open to the internet   
 * `sudo ss -tlnp` shows which ports are in use and which process holds each one (see the output above).
+
 "
 )
 ```
+
+### Accessing resources
 
 > "*3. Draw a mind map of accessing a resource in a browser. Include URL, domain, IP address, port, path, 80, 443, 8000, proxy, server, HTTP, HTTPS, status code, and protocol.*"
 
