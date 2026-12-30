@@ -6,7 +6,7 @@
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
-<meta name="dcterms.date" content="2026-12-29">
+<meta name="dcterms.date" content="2026-12-30">
 <meta name="description" content="DevOps for Data Science: Lab Solutions">
 
 <title>Accessibility – DO4DS: Lab Solutions</title>
@@ -711,7 +711,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
     <h2 id="toc-title">Contents</h2>
    
   <ul>
-  <li><a href="#what-were-building" id="toc-what-were-building" class="nav-link active" data-scroll-target="#what-were-building">What we’re building</a></li>
+  <li><a href="#where-were-headed" id="toc-where-were-headed" class="nav-link active" data-scroll-target="#where-were-headed">Where we’re headed</a></li>
   <li><a href="#logging-into-the-instance" id="toc-logging-into-the-instance" class="nav-link" data-scroll-target="#logging-into-the-instance">Logging into the instance</a></li>
   <li><a href="#a-user-to-log-in-with" id="toc-a-user-to-log-in-with" class="nav-link" data-scroll-target="#a-user-to-log-in-with">A user to log in with</a></li>
   <li><a href="#installing-rstudio-server" id="toc-installing-rstudio-server" class="nav-link" data-scroll-target="#installing-rstudio-server">Installing RStudio Server</a>
@@ -752,7 +752,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
     <div>
     <div class="quarto-title-meta-heading">Published</div>
     <div class="quarto-title-meta-contents">
-      <p class="date">2026-12-29</p>
+      <p class="date">2026-12-30</p>
     </div>
   </div>
   
@@ -764,11 +764,11 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </header>
 
 
-<p>How do we reach RStudio Server, JupyterHub, and <code>baseball-trajectory</code> on the same instance without opening a port for each one? The answer is a proxy (which we covered <a href="./lab12.html">Lab 12</a>).</p>
+<p>How do we reach RStudio Server, JupyterHub, and <code>baseball-trajectory</code> on one instance without opening a port for each? We put a proxy in front of them (we covered proxies in <a href="./lab12.html">Lab 12</a>). The proxy listens on the one open port and passes each request to the correct service.</p>
 <p>In this chapter we install two new services (RStudio Server and JuptyerHub), keep every port but <code>80</code> closed to the outside, and put <code>nginx</code> (a web server we use as a <a href="./lab12.html#networking-terms">proxy</a>) in front. RStudio Server lives at <code>/rstudio</code>, JupyterHub at <code>/jupyter</code>, and the app from <a href="./install-real-app.html">Installing a Real Application</a> at <code>/trajectory</code>.</p>
-<section id="what-were-building" class="level2">
-<h2 class="anchored" data-anchor-id="what-were-building">What we’re building</h2>
-<p>Only port <code>80</code> opens in the security group. <code>nginx</code> listens there and reads the path of each request. It forwards <code>/rstudio/</code> to RStudio Server on <code>8787</code>, <code>/jupyter/</code> to JupyterHub on <code>8001</code>, and <code>/trajectory/</code> to the app on <code>8000</code>. Everything else gets the <code>nginx</code> welcome page:</p>
+<section id="where-were-headed" class="level2">
+<h2 class="anchored" data-anchor-id="where-were-headed">Where we’re headed</h2>
+<p>Only port <code>80</code> opens in the security group. <code>nginx</code> listens there and reads the <a href="./glossary.html#url-path">path</a> of each request. It forwards <code>/rstudio/</code> to RStudio Server on <code>8787</code>, <code>/jupyter/</code> to JupyterHub on <code>8001</code>, and <code>/trajectory/</code> to the app on <code>8000</code>. Everything else gets the <code>nginx</code> welcome page:</p>
 <div class="cell" data-fig-width="7" data-layout-align="center">
 <div class="cell-output-display">
 <div>
@@ -801,7 +801,8 @@ flowchart TD
 </div>
 </div>
 </div>
-<p><code>baseball-trajectory</code> already holds <code>8000</code>, and JupyterHub uses <code>8000</code> by default. JupyterHub moves to <code>8001</code> so both can run. In <a href="./install-real-app.html#sec-viewing-the-app">Installing a Real Application</a> only we could see the app, through an SSH tunnel; here anyone the security group allows can reach it. <a href="./configure-ssl.html">Configure SSL</a> later moves it to <code>443</code>.</p>
+<p><code>baseball-trajectory</code> already holds <code>8000</code>, and JupyterHub uses <code>8000</code> by default. They can’t share the same port, so we’ll move JupyterHub to <code>8001</code>.</p>
+<p>When we set up <code>baseball-trajectory</code> in <a href="./install-real-app.html#sec-viewing-the-app">Installing a Real Application</a>, only we could see the app through an SSH tunnel. When we’re done here, anyone the <a href="./glossary.html#security-group">security group</a> allows will be able to reach it. <a href="./configure-ssl.html">Configure SSL</a> later moves <code>baseball-trajectory</code> to port <code>443</code>.</p>
 </section>
 <section id="logging-into-the-instance" class="level2">
 <h2 class="anchored" data-anchor-id="logging-into-the-instance">Logging into the instance</h2>
